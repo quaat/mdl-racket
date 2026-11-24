@@ -1,5 +1,8 @@
 # Status — 2026-11-26 (`main` = `1fcebf9`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06; INV-07 resolved by #173 B1/B2); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
 
+The parallel [language conformance status](conformance/STATUS.md) records L0
+and its regression evidence. Gameplay acceptance remains with epic #163.
+
 ## Current state (2026-11-26)
 
 States used below: **PASS (mainline)** = verified on `main`; **PASS (branch
