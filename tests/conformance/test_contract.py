@@ -57,17 +57,35 @@ def retained():
             for name in ("manual-summary", "native-examples", "native-agreement")}
 
 
-def test_retained_evidence_validates(manifest, retained):
-    evidence.validate_manual(retained["manual-summary"], manifest, historical=True)
-    evidence.validate_native(retained["native-examples"], retained["native-agreement"], manifest)
+@pytest.fixture
+def retained_manifest():
+    return evidence.read_json(evidence.ROOT / "docs/evidence/L0/manifest-522b563.json")
 
 
-def test_changed_fixture_under_same_id_is_stale(manifest, retained):
-    manifest["cases"][0]["expression"] = "777"
+def test_retained_evidence_validates(retained_manifest, retained):
+    evidence.validate_manifest(retained_manifest)
+    evidence.validate_manual(retained["manual-summary"], retained_manifest, historical=True)
+    evidence.validate_native(retained["native-examples"], retained["native-agreement"], retained_manifest)
+
+
+def test_rebase_only_resolves_print_expected_failures(manifest, retained_manifest):
+    old = {case["id"]: case for case in retained_manifest["cases"]}
+    current = {case["id"]: case for case in manifest["cases"]}
+    assert old.keys() == current.keys()
+    assert set(old["print"]["gaps"]) == {"loader", "lang"}
+    for name, case in current.items():
+        expected = copy.deepcopy(old[name])
+        if name == "print":
+            del expected["gaps"]
+        assert case == expected
+
+
+def test_changed_fixture_under_same_id_is_stale(retained_manifest, retained):
+    retained_manifest["cases"][0]["expression"] = "777"
     report = retained["manual-summary"]
-    report["provenance"].update(evidence.manifest_provenance(manifest))
+    report["provenance"].update(evidence.manifest_provenance(retained_manifest))
     with pytest.raises(ValueError, match="stale fixture digest"):
-        evidence.validate_manual(report, manifest, historical=True)
+        evidence.validate_manual(report, retained_manifest, historical=True)
 
 
 @pytest.mark.parametrize(("mutation", "message"), [
@@ -77,7 +95,7 @@ def test_changed_fixture_under_same_id_is_stale(manifest, retained):
     ("no-toolchain", "invalid runtime or toolchain provenance"),
     ("runtime-hash", "inconsistent runtime digest"),
 ])
-def test_rejects_incomplete_or_inconsistent_manual_evidence(manifest, retained, mutation, message):
+def test_rejects_incomplete_or_inconsistent_manual_evidence(retained_manifest, retained, mutation, message):
     report = retained["manual-summary"]
     row = report["results"][0]
     if mutation == "missing":
@@ -95,11 +113,11 @@ def test_rejects_incomplete_or_inconsistent_manual_evidence(manifest, retained, 
     elif mutation == "runtime-hash":
         report["provenance"]["runtime_sha256"] = "0" * 64
     with pytest.raises(ValueError, match=message):
-        evidence.validate_manual(report, manifest, historical=True)
+        evidence.validate_manual(report, retained_manifest, historical=True)
 
 
 @pytest.mark.parametrize("kind", ["native-input", "native-output", "native-executable"])
-def test_stale_native_agreement_is_rejected(manifest, retained, kind):
+def test_stale_native_agreement_is_rejected(retained_manifest, retained, kind):
     report = retained["native-examples"]
     agreement = retained["native-agreement"]
     row = next(item for item in report["observations"] if item["id"] in agreement["agreements"])
@@ -110,7 +128,7 @@ def test_stale_native_agreement_is_rejected(manifest, retained, kind):
     else:
         report["provenance"]["exe_sha256"] = "0" * 64
     with pytest.raises(ValueError, match="stale native"):
-        evidence.validate_native(report, agreement, manifest)
+        evidence.validate_native(report, agreement, retained_manifest)
 
 
 def test_git_snapshot_excludes_untracked_and_modified_manual_pages(tmp_path):

@@ -5,8 +5,12 @@ reviewable. The remaining L0 work is to audit semantic contracts beyond the
 initial annotations and classify or convert the remaining manual examples.
 Track that work in [#178](https://github.com/quaat/mdl-racket/issues/178)
 under the language epic [#177](https://github.com/quaat/mdl-racket/issues/177).
+PR #180's original head is retained at `89588d3`; the local rebase on
+`98ed6c4` is documented in [REBASE-98ed6c4](../evidence/L0/REBASE-98ed6c4.md).
+The PRINT fixture now passes on both paths. The original 72 PASS / 16 XFAIL
+result and its manifest remain revision-bound historical evidence.
 
-## Repository and toolchain
+## Original PR baseline and toolchain (2026-11-23)
 
 The clean local `main` matched the fetched `origin/main` at
 `522b56339865ed1226550e00968f330807d74525` before development. The remote is
@@ -24,7 +28,7 @@ historical source checks. The initial Racket 9.3 CS run exposed six
 host-loop assertion failures on the baseline. See the commands, lock SHAs,
 and 11 passing M4 scenarios in the [verification record](../evidence/L0/BASELINE.md).
 
-## Coverage
+## Original L0 snapshot coverage
 
 - The generated inventory indexes all 35 manual pages, 418 headings, 599
   distinct documented names and 308 transcript prompt candidates. The name
@@ -40,7 +44,9 @@ and 11 passing M4 scenarios in the [verification record](../evidence/L0/BASELINE
   in isolation. There is no overall conformance percentage.
 - `make test-manual` exercises 44 fixtures across 21 chapters in the
   executable loader and `#lang mdl`. On 8.10 BC, 72 checks passed and 16
-  matched tracked gaps. The runner reports fixture, chapter, feature and
+  matched tracked gaps at the original PR head. On the rebased current
+  runtime, `PRINT` passes on both paths: 74 PASS and 14 XFAIL under Racket
+  7.9 BC. The runner reports fixture, chapter, feature and
   execution path. See the [fixture manifest](../../tests/conformance/manifest.json).
 - The supplied candidate Racket tests passed all 10 test cases when run with
   adjusted import paths. The new corpus incorporates and labels relevant

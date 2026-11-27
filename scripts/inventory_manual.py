@@ -269,7 +269,9 @@ def main():
         if evidence.git("rev-parse", "HEAD", root=args.manual_checkout).decode().strip() != MANUAL_COMMIT:
             parser.error(f"expected manual checkout revision {MANUAL_COMMIT}")
         reports = ROOT / "docs/evidence/L0"
-        data = evidence.load_manifest()
+        # This inventory is a revision-bound snapshot. Live fixtures can
+        # resolve gaps as the runtime advances without rewriting old evidence.
+        data = evidence.read_json(reports / "manifest-522b563.json")
         manual = evidence.validate_manual(evidence.read_json(reports / "manual-summary.json"),
                                           data, historical=True)
         native_report = evidence.read_json(reports / "native-examples.json")

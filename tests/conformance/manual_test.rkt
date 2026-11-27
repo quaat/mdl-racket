@@ -66,7 +66,9 @@
              #f))
          (if failure
              (hash 'status "FAIL" 'failure (hash 'exception failure))
-             (observations mdl-gval mdl-apply)))]
+             (observations (lambda (name) (mdl-gval (mdl-find-atom name)))
+                           (lambda (name . args)
+                             (apply mdl-apply (mdl-root-atom name) args)))))]
       [else (error 'manual-test "unknown execution path ~a" mode)])))
 (write-json (hash 'schema_version 1
                   'observation (hash-set report 'output (get-output-string output)))

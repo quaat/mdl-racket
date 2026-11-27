@@ -1,7 +1,10 @@
-# Status — 2026-11-26 (`main` = `1fcebf9`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06; INV-07 resolved by #173 B1/B2); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
+# Status — 2026-11-27 (`main` = `98ed6c4`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
 
 The parallel [language conformance status](conformance/STATUS.md) records L0
 and its regression evidence. Gameplay acceptance remains with epic #163.
+PR #180's infrastructure is being rebased on `98ed6c4`; its local conformance
+result is recorded separately in [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
+The historical milestone sections below retain their original audited commits.
 
 ## Current state (2026-11-26)
 
@@ -27,7 +30,7 @@ Racket v7.9 BC; CI: racket:8.10-bc (runs 45176163020, 45176121779).
 | Local session smoke | **PASS (mainline)** | quit/n, inventory, quit/y through the game's FINISH → RECORD → QUIT, byte-identical to native, no files written (`make test-m3-session`, `make test-m3-launcher`) |
 | PLAYABLE | NOT RUN | M4 ([backlog](evidence/M4/SCENARIO-BACKLOG.md)) |
 
-### M4 on `main` (`5b27177`, 2026-11-26)
+### M4 integration history (audited snapshot at `5b27177`, 2026-11-26)
 
 Verified 2026-11-26: `origin/main` = `5b27177`; every PR below is merged.
 Two hosted workflows run, on different events: "Harness checks" (`ci.yml`,
@@ -69,7 +72,8 @@ evidence, test only) merged as `fe05f86`, #205 (Phase A decisions) as
 | Phase A decisions, approved baseline v1 | #205, `3786e6c` | no runtime change |
 | #173 B1 PRINT | #207, `da973a7` | no scenario change |
 | #173 B2 OBLIST trailers; HANDLE path (INV-07 resolved) | #208, `1fcebf9` | no scenario change |
-| Unnamed-OBLIST decision record and regressions | this PR | no runtime change |
+| Unnamed-OBLIST decision record and regressions | #209, `f8312c1` | no runtime change |
+| C1 native SAVE/RESTORE investigation | #210, `98ed6c4` | native evidence only; game-command decision still open at this snapshot |
 | WP4 replay persistence (ADR-0061) | #165 | host proof of concept |
 
 #### Acceptance terms (epic [#163](https://github.com/quaat/mdl-racket/issues/163))

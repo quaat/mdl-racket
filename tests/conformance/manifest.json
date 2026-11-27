@@ -837,24 +837,6 @@
         },
         "output": "\n17 "
       },
-      "gaps": {
-        "loader": {
-          "issue": "#173",
-          "exception": "mdl-eval: unassigned or non-applicable MDL operator PRINT",
-          "output": "",
-          "classification": "runtime",
-          "stage": "execute",
-          "construct": "SETG",
-          "line": 1,
-          "column": 1,
-          "expression_index": 1
-        },
-        "lang": {
-          "issue": "#173",
-          "exception": "mdl-eval: unassigned or non-applicable MDL operator PRINT",
-          "output": ""
-        }
-      },
       "source": "https://github.com/taradinoc/mdl-docs/blob/89707367b951ea79bedc71f51ab213886e0f62ce/docs/11-input-output.md#L72"
     },
     {
