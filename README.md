@@ -1,6 +1,6 @@
 # MDL on Racket — original Zork preservation harness
 
-> **Status (2026-11-26): `main` (`5b27177`) — M0, M1, M2 PASS; M4 in progress (SCENARIO_PARITY PASS for 26 scenarios; GAMEPLAY_RELIABILITY NOT YET, 20 of 23; PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET). M3 (accepted on mainline at `2a86d5d`, 2026-11-23): the original 1977 game loads, initializes, matches native Confusion exactly on the fixed-clock fresh-boot house smoke (SMOKE_PARITY PASS, scoped) and completes a local session that quits through its own code (local session smoke PASS). PLAYABLE NOT RUN. NOT a complete playable game.** This repository is a starting
+> **Status (2026-11-27): `main` (`98ed6c4`) — M0, M1, M2 PASS; M4 in progress (SCENARIO_PARITY PASS for 26 scenarios; GAMEPLAY_RELIABILITY NOT YET, 20 of 23; PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET). M3 (accepted on mainline at `2a86d5d`, 2026-11-23): the original 1977 game loads, initializes, matches native Confusion exactly on the fixed-clock fresh-boot house smoke (SMOKE_PARITY PASS, scoped) and completes a local session that quits through its own code (local session smoke PASS). PLAYABLE NOT RUN. NOT a complete playable game.** This repository is a starting
 > point for developing an MDL-compatible `#lang mdl` in Racket and validating it
 > against the reconstructed December 1977 Zork running in Confusion.
 >
@@ -9,7 +9,7 @@
 > available. All verification below is local and reproducible, modulo toolchain
 > versions and original input/time/randomness.
 
-## Verified status (2026-11-26)
+## Verified status (2026-11-27)
 
 **Mainline (`main` = `2a86d5d`, M3 acceptance 2026-11-23).** M0, M1, M2:
 **PASS (mainline)**. M3, gate rerun on `main` with `M3_NATIVE=require` (local
@@ -82,13 +82,13 @@ The reference CI workflow runs all of these.
 [scenario manifest](tests/scenarios/m4-manifest.json) and
 [gameplay branches](docs/evidence/M4/gameplay-branches.json) and reports
 them separately ([TESTING](docs/TESTING.md),
-[record](docs/evidence/M4/M4-CHECK.md)). State on **`main` `5b27177`**
+[record](docs/evidence/M4/M4-CHECK.md)). State on **`main` `98ed6c4`**
 (2026-11-26; local Racket v7.9 BC exit 0, and the hosted reference run on
 PR #202 before its merge (the reference workflow runs on pull requests, not
 on pushes to `main`); the technical result of that content, not milestone
 acceptance):
 
-| Term | State on `main` `1fcebf9` |
+| Term | State on `main` `98ed6c4` |
 |---|---|
 | SCENARIO_PARITY | PASS for the 26 declared scenarios, each under one fixed clock and seed |
 | GAMEPLAY_RELIABILITY | NOT YET: 20 of 23 required branches covered (baseline v1, approved by the maintainer 2026-11-26); uncovered: the game's save, the game's restore, player-facing resume; open blocker INV-06 RESTORE (#172); INV-07 PRINT in HANDLE (#173) resolved by #173 B1/B2 |
@@ -276,12 +276,28 @@ Also on `main`:
 ADR-0061, #165).** A game saved at the command prompt is restored by
 deterministic replay in a fresh process. Its output and state are verified
 against the native troll-combat run. Limits:
-- It is not yet a player-facing save. `run-zork` writes no files.
+- `run-zork` writes no files. The local CLI's C2 host slots are available on
+  branch `feat/172-host-checkpoint`; they are not yet mainline acceptance.
 - The game's own SAVE and RESTORE commands stay unsupported.
-- Approved next step (#172): host-owned player-facing saves by this replay,
-  then the game's own commands where equivalence with the original is
+- Approved next step (#172): the game's own commands where equivalence with the original is
   demonstrated. This is not the manual's full SAVE/RESTORE, which resumes
   the suspended SAVE activation; that stays a language-conformance goal.
+
+**M4 C2 host checkpoint (technical checks PASS on an unmerged branch;
+independent final review and publication BLOCKED, 2026-11-27).** The local launcher
+can write a bounded, versioned replay checkpoint in a private host-selected
+directory and resume it in a fresh process. `--save-after N` counts eligible
+RDCOM command prompts from zero, without consuming MDL input; the host
+reports save success or failure on stderr. The same slot can be resumed
+repeatedly, and a resumed process can save again. A corrupt or incompatible
+save is rejected before boot. Existing replay tests cover combat, RNG reseeds,
+pending clock events and state verification against approved native captures.
+The MDL language gains no file access; in-game `restore` is still strict
+(INV-06). This does not make PLAYABLE or M4_ACCEPTED pass. Reproduce with
+`make test`, `make test-m4-replay-persistence`, `make m3-check` and
+`make m4-check`; see
+[C2 evidence](docs/evidence/M4/C2-HOST-CHECKPOINT.md). Next: the #172
+in-game continuation decision, then the C4 persistence gate.
 
 Evidence: [docs/evidence/M4](docs/evidence/M4/).
 
@@ -742,7 +758,7 @@ ADR-0053) and PASSES on `main` (see [STATUS](docs/STATUS.md)).
 A thin local launcher runs the unchanged December 1977 source on this runtime
 through the faithful `run.mud` path (`<FLOAD "77loadall.mud">`, then SAVE-IT
 through the host loop). It is a **preview, not a PLAYABLE claim**: the
-PLAYABLE and SMOKE_PARITY gates have not passed.
+PLAYABLE gate has not passed; M3 SMOKE_PARITY passed for the scoped house run.
 
 Setup: Racket (CI uses 8.10 BC; the launcher tests were run locally on 7.9 BC)
 with the repository as a collection root (`raco pkg install --auto --link`, or
@@ -753,6 +769,9 @@ directory `.cache/upstream/mdlzork/mdlzork_771212/patched_confusion/`.
 make play                                   # or: racket zork/cli.rkt
 racket zork/cli.rkt --fixed-clock 250776000 # fixed session clock (UTC), reproducible
 racket zork/cli.rkt --no-notice             # omit the launcher notice
+mkdir -m 700 saves
+racket zork/cli.rkt --save-dir saves --save-slot house --save-after 3
+racket zork/cli.rkt --save-dir saves --resume house
 ```
 
 From DrRacket, open `zork/main.rkt` and click Run (it only defines the
@@ -773,7 +792,15 @@ failures are raised, not swallowed. Options: `#:input`, `#:output`,
 | 2 | usage error, or the pinned game sources are missing (`make sources`) |
 | 130 | interrupted (Ctrl-C) |
 
-Disclosed limitations: SAVE makes an in-session record only and RESTORE is
+`--save-dir` requires an existing private (mode 0700) directory outside
+`.cache/upstream`. A slot is 1–64 ASCII letters, digits, `_` or `-`, starting
+with a letter or digit. `--save-after 0` saves at the first eligible command
+prompt; a resumed process may use `--save-slot` to make another checkpoint.
+The launcher stores `SLOT.save` with mode 0600 and rejects corrupt saves
+before starting play. The host persistence path is supported on this Linux
+branch and has not been accepted on mainline.
+
+Disclosed limitations: the game's own SAVE makes an in-session record only and RESTORE is
 unsupported (ADR-0048); the game never writes files (OPEN is denied except
 read-only access to the two help/info files, ADR-0055; the launcher also
 refuses file writes and network use under a
@@ -783,8 +810,8 @@ strict failure in the parser path: unsupported TOP per the S11 record, or an
 unsupported built-in CHTYPE conversion from the opening room) and file I/O
 commands such as `script` (prints `I can't open the script channel.`);
 `help` and `info` read only their two pinned files (ADR-0055 amendment).
-There is no MDL REPL, evaluator, web server or persistence. Tests:
-`make test-m3-launcher`; evidence:
+There is no MDL REPL, evaluator or web server. Tests:
+`make test-m3-launcher`, `make test-m4-replay-persistence`; evidence:
 [S12 launcher record](docs/evidence/M3/S12-LAUNCHER.md).
 
 ## Current implementation and milestone evidence

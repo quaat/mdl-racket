@@ -3516,6 +3516,52 @@ BAD-TYPE-SPECIFICATION1 (root inventory note above).
 
 ## M4 WP4: session clock modes and deterministic replay checkpoints (ADR-0061)
 
+### M4 C2: host checkpoint slots and launcher resume
+
+This is host behavior, not an MDL construct. The launcher accepts
+`--save-dir DIR --save-slot SLOT [--save-after N]` to schedule one checkpoint
+at RDCOM prompt number N (zero is the first prompt), or
+`--save-dir DIR --resume SLOT` to validate and replay a stored checkpoint in
+a fresh process. Both may be supplied to save again after resuming. N counts
+eligible RDCOM command prompts in this process; parser and YES/NO reads do
+not advance it. Scheduling reads no game input. A checkpoint is made only
+when `replay-prompt-refusal` permits the prompt. The slot operation runs in a
+host callback; MDL evaluation remains under the no-write security guard.
+The game's `SAVE` record and strict `RESTORE` are unchanged.
+
+SLOT is 1–64 ASCII characters matching `[A-Za-z0-9][A-Za-z0-9_-]*`.
+The store maps it to `SLOT.save` in the host-selected private (mode 0700)
+directory, refuses a
+symbolic link at the slot, and accepts at most the replay format's 4 MiB.
+The launcher refuses a save directory inside `.cache/upstream` even when
+selected through a symlink, and refuses `..` path segments before resolving
+the directory.
+Writes use a mode-0600 temporary file in that directory, flush and fsync it,
+then rename it over the slot and fsync the directory. A failure before rename
+removes the temporary file and leaves the prior slot untouched; a directory
+fsync failure after rename reports uncertain durability of the new slot.
+Reads are bounded and checked by
+`replay-validate-checkpoint` against the current pinned source before a
+session is created. Structurally impossible clock histories, including a
+backward input-turn index, are rejected in this preflight. A clock history
+whose order is structurally valid but does not match actual MDL calls is
+rejected during isolated replay, before any live input or output. The
+checkpoint's SHA-256 is an integrity check, not an
+authentication claim. The host does not pass file paths or write capability
+to the MDL session.
+
+The launcher reports save success or failure immediately on stderr; a failed
+host callback does not unwind the active MDL session. On resume, historical replay output is captured and discarded. The launcher
+prints a host prompt after verification, then live input and output continue.
+An invalid save exits with a strict failure before game output or session
+creation. Host callback errors are surfaced by the launcher after the game
+ends. Tests cover slot confinement, atomic replacement, tamper and source
+rejection, fresh-process continuation, repeated resume, and output isolation.
+
+The C2 prompt-boundary clock uses ADR-0061's resumed clock; it excludes
+elapsed downtime. This is distinct from the pinned native in-game RESTORE
+clock behavior, still under decision in #172.
+
 Specification written before implementation (epic #163 WP4.1–WP4.5). It
 describes host machinery only: no MDL primitive, game global or game source
 changes, and no MDL code gains file access (ADR-0048 SAVE and ADR-0055 OPEN

@@ -2126,6 +2126,14 @@ not needed by the game; recorded as a deviation).
 
 ## ADR-0061: Game persistence by deterministic replay first (hybrid strategy)
 
+**C2 implementation note (2026-11-27).** The launcher schedules a host-only
+checkpoint at RDCOM prompt number N using `--save-dir`, `--save-slot` and
+`--save-after`; `--resume` replays a confined slot in a fresh process. This
+uses the existing `mdl-zork-replay/v1` document and strict preflight parser.
+The store writes atomically through a same-directory temporary file, fsync and
+rename; the session still runs under ADR-0055's no-write guard. This is
+capability 2 of ADR-0048 and does not decide the game's own RESTORE path.
+
 Status: accepted direction (maintainer, 2026-11-23): hybrid persistence, deterministic replay first. Decisions taken: the resumed clock, any runtime with the same game sources, saves at the command prompt only. The implementation is validated by the WP4.5 proof of concept. ADR-0048 and ADR-0055 stay in force; this ADR does not amend them. Epic #163, WP4. **Amended 2026-11-26** (maintainer decision on #172): see "Amendment (maintainer decision on #172, 2026-11-26): player-facing persistence" below; ADR-0048 is amended alongside, and ADR-0055 stays in force for MDL code.
 
 ### Context

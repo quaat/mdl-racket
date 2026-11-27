@@ -1,4 +1,25 @@
-# Status — 2026-11-26 (`main` = `1fcebf9`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06; INV-07 resolved by #173 B1/B2); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
+# Status — 2026-11-27 (`main` = `98ed6c4`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06; INV-07 resolved by #173 B1/B2); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
+
+## M4 C2 branch update (2026-11-27)
+
+On the isolated branch `feat/172-host-checkpoint` based on `98ed6c4`,
+ADR-0061 capability 2 now has a host-owned private save directory, confined
+slot names, atomic checkpoint writes, and launcher `--save-slot`/`--resume`
+at eligible RDCOM prompts. A fresh-process save, resume and continuation;
+repeated restore and a later save; corruption and structural clock-history
+rejection; and the no-duplicate-output check pass in
+`tests/persistence_cli_test.rkt`. Final branch runs: `make test` exit 0
+(5,678 Racket checks, 136 Python tests), `m3-check` exit 0 including fresh
+native capture, and `m4-check` exit 0 with all 26 scenarios and persistence
+PASS. A later directory-path guard passes 36 focused CLI checks; the full
+M4 run preceded that guard. An independent review found security and usability issues; fixes were
+made and the second review found two more, also fixed, but a final independent
+green re-review could not be obtained in this session. GitHub issue creation
+was denied by the environment's approval policy, so no PR or CI run exists.
+The C2 technical checks pass on this unmerged branch; review and publication
+remain BLOCKED. This is branch evidence only. The game's own RESTORE remains strict pending
+#172, and the five M4 acceptance terms below have not changed. See
+[C2 evidence](evidence/M4/C2-HOST-CHECKPOINT.md).
 
 ## Current state (2026-11-26)
 
