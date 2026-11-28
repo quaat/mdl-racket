@@ -293,6 +293,7 @@
          (mdl-define! ,(atom-ref fn-name)
      (lambda mdl-given-args
        (mdl-with-function-scope
+        ,(atom-ref fn-name)
         (lambda ()
          ,(if has-activation?
               `(mdl-call-with-activation

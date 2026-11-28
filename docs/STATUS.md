@@ -1,5 +1,22 @@
 # Status — 2026-11-27 (`main` = `98ed6c4`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06; INV-07 resolved by #173 B1/B2); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
 
+## M4 C3 SAVE observation branch (2026-11-28)
+
+On the isolated local `feat/172-game-command-save` branch stacked on the
+unmerged C2 host-checkpoint branch, a host-only observer now identifies the
+actual DO-SAVE call before the SAVE turn's demons. The fixed-clock game
+regression sees MOVES=8 and lamp CTICK=349 at the call (C1 P2), with CTICK=348
+after the turn. The direct `save`/`restore` route still exits 1 at the strict
+unsupported RESTORE; no game image or player-facing resume is claimed.
+`make test` passes 5,701 Racket checks and 136 Python tests (1 deselected),
+`test-historical` exits 0, and `M3_NATIVE=require make m3-check` passes 7/7.
+Independent Codex review found and verified fixes for caller attribution
+across interpreted functions and test-runner inclusion; its final re-review
+found no blocking finding. The M4 gate is being rerun on the final branch
+diff. See [C3 observation evidence](evidence/M4/C3-SAVE-OBSERVER.md) and
+[failing-before route](evidence/M4/C3-FAIL-BEFORE.md). All five mainline M4
+terms remain as in the heading; INV-06 and #172 stay open.
+
 ## M4 C2 branch update (2026-11-27)
 
 On the isolated branch `feat/172-host-checkpoint` based on `98ed6c4`,

@@ -4423,3 +4423,23 @@ the checkpoint is moved to the next prompt, a save-turn demon is replayed,
 the RNG stream or clock mode is swapped, or the success path merely returns
 from RESTORE. Host checkpoint tests continue to assert their different RNG
 and logical-clock contract.
+
+**Host observation slice for the SAVE call.** A session may opt into a
+host-only SAVE observer. After SAVE validates its arguments and appends its
+existing M3 record, but before it returns `"SAVED"`, the observer receives
+the exact lexical function ATOM of its compiled caller and a detached copy
+of the file-spec. It sees the world at the SAVE call, before caller actions
+and turn demons. Invalid SAVE forms never invoke it. A session without the
+observer has the existing ADR-0048 behaviour. The callback is never an MDL
+value and cannot be invoked from MDL; its exception propagates as a host
+exception, rather than becoming a false MDL success. The Zork adapter must
+match the caller ATOM by identity to the loaded DO-SAVE definition and
+verify the expected file-spec; a shared PNAME alone is insufficient. Calls
+from interpreted FUNCTION or MACRO bodies report `#f` because their runtime
+values do not retain a defining ATOM; evaluation of an interpreted call's
+raw arguments retains the compiled caller's ATOM. The ATOM does not identify
+which DO-SAVE closure is installed after redefinition, so the future adapter
+must also verify the pinned source and patched definition before accepting
+that caller.
+This observer records a candidate checkpoint only; it does not establish
+RESTORE or PLAYABLE support.

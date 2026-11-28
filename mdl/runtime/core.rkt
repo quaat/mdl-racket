@@ -2,7 +2,7 @@
 ;; Bootstrap MDL runtime: intentionally incomplete and NOT a gameplay engine.
 (require racket/mpair racket/list racket/string racket/date racket/runtime-path
          "memory.rkt" "random36.rkt" "clock.rkt")
-(provide current-mdl-globals current-mdl-locals
+(provide current-mdl-globals current-mdl-locals current-mdl-function-name
          current-mdl-read-values mdl-register-read-value! mdl-read-value
          mdl-interpreter-version
          mdl-setg! mdl-gval mdl-define! mdl-define-subr!
@@ -108,6 +108,7 @@
 (struct mdl-decl-value (bindings result line column positionals) #:transparent)
 (define local-declarations (make-weak-hasheq))
 (define current-mdl-function-owner (make-parameter (gensym 'mdl-top-level)))
+(define current-mdl-function-name (make-parameter #f))
 (define current-mdl-activations (make-parameter '()))
 (define unassigned (gensym 'mdl-unassigned))
 (define restart-token (gensym 'mdl-restart))
@@ -873,8 +874,13 @@
       (hash-set! frame atom value))
     (thunk)))
 
-(define (mdl-with-function-scope thunk)
-  (parameterize ([current-mdl-function-owner (gensym 'mdl-function)])
+(define (mdl-with-function-scope name-or-thunk [maybe-thunk #f])
+  (define name (if maybe-thunk name-or-thunk #f))
+  (define thunk (or maybe-thunk name-or-thunk))
+  (unless (or (not name) (mdl-atom? name))
+    (raise-argument-error 'mdl-with-function-scope "(or/c #f mdl-atom?)" name))
+  (parameterize ([current-mdl-function-owner (gensym 'mdl-function)]
+                 [current-mdl-function-name name])
     (thunk)))
 
 ;; A PROG or REPEAT body runs as a vector of items: top-level label ATOMs
@@ -1453,12 +1459,15 @@
         (cdr entry)
         (if evaluate
             (parameterize ([current-mdl-function-owner caller-owner]
+                           [current-mdl-function-name caller-name]
                            [current-mdl-locals caller-locals])
               (mdl-eval (cdr entry)))
             (cdr entry))))
   (define caller-owner (current-mdl-function-owner))
+  (define caller-name (current-mdl-function-name))
   (define caller-locals (current-mdl-locals))
-  (parameterize ([current-mdl-function-owner (gensym 'mdl-interpreted)])
+  (parameterize ([current-mdl-function-owner (gensym 'mdl-interpreted)]
+                 [current-mdl-function-name #f])
   (let/ec escape
     (define frame (mdl-activation (current-mdl-function-owner) escape 'function
                                    #f #f #f #t decl))
@@ -1504,6 +1513,7 @@
                                      (mdl-tuple-value
                                       (apply mdl-list
                                              (parameterize ([current-mdl-function-owner caller-owner]
+                                                            [current-mdl-function-name caller-name]
                                                             [current-mdl-locals caller-locals])
                                                (map (lambda (entry)
                                                       (if (eq? (car entry) 'raw)
@@ -1922,6 +1932,8 @@
                             ;; ADR-0061: host-only READSTRING observer, or #f.
                             ;; Never reachable from MDL.
                             input-observer
+                            ;; #172 C3: host-only SAVE-call observer.
+                            save-observer
                             ;; M4 S9 (#170): how many times TIME was called
                             ;; in this session (host-only; TIME's value).
                             [time-calls #:mutable]
@@ -1947,6 +1959,7 @@
 (define (make-mdl-atom-space #:clock [clock real-mdl-clock]
                              #:time-zone [time-zone 'local]
                              #:input-observer [input-observer #f]
+                             #:save-observer [save-observer #f]
                              #:read-only-files [read-only-files '()]
                              #:read-only-reader [read-only-reader #f]
                              #:decl-violation-recorder [decl-violation-recorder #f])
@@ -1963,6 +1976,11 @@
                    (procedure-arity-includes? input-observer 2)))
     (raise-argument-error 'make-mdl-atom-space "(or/c #f (procedure-arity-includes/c 2))"
                           input-observer))
+  (unless (or (not save-observer)
+              (and (procedure? save-observer)
+                   (procedure-arity-includes? save-observer 2)))
+    (raise-argument-error 'make-mdl-atom-space "(or/c #f (procedure-arity-includes/c 2))"
+                          save-observer))
   (unless (mdl-time-zone? time-zone)
     (raise-argument-error 'make-mdl-atom-space "(or/c 'local 'utc)" time-zone))
   (define named (make-hasheq))
@@ -2037,7 +2055,7 @@
               ;; R1 channels: the canonical seeded ROOT INCHAN/OUTCHAN
               ;; (seed-root! fails if either is missing from the inventory).
               (seed-root! "INCHAN") (seed-root! "OUTCHAN") (make-weak-hasheq)
-              '() clock time-zone '() '() input-observer 0
+              '() clock time-zone '() '() input-observer save-observer 0
               read-only-files read-only-reader '() decl-violation-recorder))
 
 ;; ROOT names that are not built-in TYPEs or builtin-table SUBRs, each in
@@ -2437,6 +2455,9 @@
    (cons (mdl-save-record (add1 (length records)) file-spec
                           (mdl-interrupt-state-level (current-interrupt-state)))
          records))
+  (define observer (atom-space-save-observer space))
+  (when observer
+    (observer (current-mdl-function-name) (string-copy file-spec)))
   (string-copy "SAVED"))
 
 ;; ---------------------------------------------------------------------------
@@ -3414,6 +3435,7 @@
                           #:clock [clock real-mdl-clock]
                           #:time-zone [time-zone 'local]
                           #:input-observer [input-observer #f]
+                          #:save-observer [save-observer #f]
                           #:read-only-files [read-only-files '()]
                           #:read-only-reader [read-only-reader #f]
                           #:decl-violation-recorder [decl-violation-recorder #f])
@@ -3421,6 +3443,7 @@
                                (make-mdl-atom-space #:clock clock
                                                     #:time-zone time-zone
                                                     #:input-observer input-observer
+                                                    #:save-observer save-observer
                                                     #:read-only-files read-only-files
                                                     #:read-only-reader read-only-reader
                                                     #:decl-violation-recorder
@@ -3435,7 +3458,8 @@
 (define (call-with-mdl-context context thunk)
   (parameterize ([current-mdl-globals (mdl-context-globals context)]
                  [current-mdl-locals (mdl-context-locals context)]
-                 [current-mdl-atom-space (mdl-context-atom-space context)])
+                 [current-mdl-atom-space (mdl-context-atom-space context)]
+                 [current-mdl-function-name #f])
     (thunk)))
 
 (define (mdl-ensure-terminal-channels! #:output-port [output-port #f]

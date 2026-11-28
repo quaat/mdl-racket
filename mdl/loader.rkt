@@ -34,7 +34,8 @@
                  [current-mdl-globals (mdl-session-globals session)]
                  [current-mdl-locals (mdl-session-locals session)]
                  [current-mdl-atom-space (mdl-session-atoms session)]
-                 [current-mdl-read-values (mdl-session-read-values session)])
+                 [current-mdl-read-values (mdl-session-read-values session)]
+                 [current-mdl-function-name #f])
     (thunk)))
 
 (define (relative-name session path)
@@ -90,6 +91,10 @@
 ;; READSTRING ('enter at each call's entry, 'complete with the raw characters
 ;; the call consumed); the replay persistence host uses it. MDL code cannot
 ;; reach it. File READSTRING (below) never calls it.
+;; save-observer (#172 C3): an optional host-only procedure called after a
+;; valid SAVE is recorded, before SAVE returns to its compiled caller. It
+;; receives that caller's lexical MDL ATOM and a detached file-spec STRING.
+;; A missing observer leaves ADR-0048 unchanged; MDL code cannot access it.
 ;; decl-violation-recorder (M4 #196; diagnostic only, SEMANTICS "Diagnostic-
 ;; only: attached-declaration violation recorder"): #f (the default) or a
 ;; host-only, test-only procedure of one argument. Attached #DECLs are not
@@ -106,6 +111,7 @@
                           #:clock [clock real-mdl-clock]
                           #:time-zone [time-zone 'local]
                           #:input-observer [input-observer #f]
+                          #:save-observer [save-observer #f]
                           #:read-only-files [read-only-files '()]
                           #:decl-violation-recorder [decl-violation-recorder #f])
   (define root (canonical-path (path->complete-path source-root)))
@@ -130,6 +136,7 @@
                                     #:input-port input-port
                                     #:clock clock #:time-zone time-zone
                                     #:input-observer input-observer
+                                    #:save-observer save-observer
                                     #:read-only-files read-only-files
                                     #:decl-violation-recorder decl-violation-recorder
                                     #:read-only-reader
