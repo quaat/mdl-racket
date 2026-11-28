@@ -87,6 +87,36 @@ manual Git checkout; a local `git clone` of that checkout exited 128
 (`Could not resolve host: github.com`), so this one check is **NOT RUN**
 locally. The CI workflow fetches that manual revision before checking it.
 
+## Preserved history and independent review
+
+The original L0 evidence names `65ec0f4069caa2c0e1590ca7c4d396f9c2209fb2`
+as both runtime and runner revision. A plain rebase would leave that commit
+unreachable in a fresh CI checkout, so the rebased branch has a deliberate
+zero-tree merge, `586add26b50d27d6e004d207b34e3958a9c255d9`, whose
+second parent is the original PR head `89588d3...`. This retains the exact
+historical evidence blobs and permits a fast-forward update of PR #180.
+`git diff --exit-code 586add2^1 586add2`,
+`git merge-base --is-ancestor 89588d3 586add2`, and the same ancestor
+check for `65ec0f4` all exited 0. The mainline diff remains infrastructure
+and documentation only.
+
+A fresh `git clone --no-local` into `/tmp/pr180-fresh` had no alternates and
+contained `65ec0f4` as a commit. Its `test-conformance-harness` exited 0
+with 33 passed, exercising validation of the original retained evidence
+without relying on objects from the developer's shared clone. In that same
+clean checkout, `make test-manual` exited 0 with 74 PASS and 14 XFAIL,
+0 FAIL and 0 XPASS; its report records the clean rebase graph revision.
+
+Independent Codex review found the unreachable-evidence risk above and
+stale mainline labels in README/STATUS; both were corrected. It also noted
+that the PRINT native row is a scoped consistency check, not a formal
+native-agreement entry; that limit is stated above. No production-runtime,
+mutation, control-flow, session-ownership or security boundary change was
+found in this PR. The reviewer agreed the zero-tree merge strategy was
+sound, but its final recheck of the completed graph could not run because
+the independent agent hit a usage limit. It remains a required review
+before merging.
+
 Security impact: no new MDL evaluator or file access. The runner executes
 only checked-in fixtures in temporary directories with process limits; these
 limits are not a sandbox for untrusted input. No game, golden reference or
