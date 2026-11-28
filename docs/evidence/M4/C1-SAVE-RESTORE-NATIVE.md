@@ -6,6 +6,10 @@ Nothing under `.cache/` was written, and `make reference-build` was not run.
 The probe questions come from the C1 contract draft (§5.3, P1-P10). Probe P11
 (restore after death and resurrection) was not run.
 
+Follow-up: P11 was captured on 2026-11-27 in
+[`C3-P11-NATIVE.md`](C3-P11-NATIVE.md). This C1 record retains its original
+31-case provenance and results.
+
 ## Provenance
 
 | Item | Value |

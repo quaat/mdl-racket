@@ -4363,3 +4363,63 @@ failure (manual: an interrupt at or below the current level is not
 handled; ADR-0025). Still strict on this path: an ERROR argument whose TYPE
 PRINT does not print (VECTOR, FORM, FLOAT, NEWTYPE values); host failures
 are never turned into MDL ERRORs (ADR-0064 class C, and class B unchanged).
+
+## M4 C3: pinned Zork game-command SAVE/RESTORE (option A contract)
+
+Specification recorded before implementation, after the requester's
+2026-11-27 approval of option A on #172. This section defines **game-command
+compatibility** only. The existing M3 SAVE record, host prompt checkpoint,
+and manual §11.6 SAVE-activation continuation (#204) remain distinct
+(ADR-0048 and ADR-0061).
+
+**Source and reference.** `77patch.mud:9–13` redefines DO-SAVE and
+DO-RESTORE after the historical `77rooms.mud:377–444` definitions. In the
+pinned game, `save` calls `<SAVE "<SAVEFILE>ZORK.SAVE">` and then prints
+`Saving.`; `restore` prints `Restored.` before calling RESTORE. The old
+DO-RESTORE's 20-minute refusal and WINNERS exception are unreachable while
+the patched definition is installed. Native C1 P2/P3 shows the image is
+taken **inside the save turn**: MOVES includes that turn but its following
+lamp tick, villain attack, healing/death and other demons do not. C1 P4
+shows successful RESTORE prints the saved room with ROOM-INFO T and prompts
+through RDCOM. Confusion drops the suspended stack; it does not make SAVE
+return `"RESTORED"` as manual §11.6.2 requires.
+
+**Approved game result.** A `zork/` adapter may handle only the verified
+patched game call path. SAVE records a bounded checkpoint at that call,
+without changing puzzle state or the game's chosen RANDOM outcomes. A
+successful RESTORE rebuilds and verifies the SAVE-time game state in an
+isolated session, discards the restoring command's old session, and resumes
+the top-level RDCOM loop. No post-SAVE demon or SAVE caller continuation is
+re-executed. The pre-RESTORE output remains visible. The image is reusable
+and unchanged by RESTORE. All other MDL RESTORE calls raise ADR-0048's
+strict error. An invalid or missing game image leaves the active session
+intact; the native failed path (C1 P6) is compared separately and its
+leading `Restored.` is never treated as a success signal.
+
+**Two intentional reference-specific deviations.** The restored game
+continues the restoring process's naturally seeded RANDOM stream, including
+any draws it consumed before RESTORE; ROOM-INFO T can draw again. The
+restored INTIME is the saved one and the clock after restore is the current
+wall clock, so downtime counts in `time`. These reproduce pinned Confusion
+but differ from the manual's full-state claim and from host checkpoint
+resume, which preserves the saved RNG and uses a resumed logical clock.
+Tests must pin clocks and record natural seed/draw provenance; no test may
+select a seed to force a combat or puzzle outcome.
+
+**Required failing-before assertions.** Before implementing the adapter,
+record expected failures for `save.game-save-command`,
+`save.game-restore-command` and `save.player-facing-resume`. Native-backed
+success cases must cover: SAVE-turn lamp tick and villain blow/death undone
+on RESTORE (C1 P2/P3); `Restored.` plus ROOM-INFO T and RDCOM continuation
+in lit, dark, BRIEF and vehicle rooms (P4); restoring-process RNG in the
+troll fight (P1g); downtime and saved INTIME (P5); in-process and fresh-OS
+process restore (P7/P8); orphan-prompt `save` (P9); and repeated restore of
+one image (P10). Add the missing P11 capture for restore after death and
+resurrection in a disposable pinned-game copy, then assert it. Compare
+success and failure transcripts and read-only state checkpoints. Reject
+missing, truncated, corrupt, oversized, incompatible and symlink-routed
+files without changing an active session. Mutation tests must fail when
+the checkpoint is moved to the next prompt, a save-turn demon is replayed,
+the RNG stream or clock mode is swapped, or the success path merely returns
+from RESTORE. Host checkpoint tests continue to assert their different RNG
+and logical-clock contract.

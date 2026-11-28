@@ -1,0 +1,488 @@
+{
+ "schema_version": 1,
+ "kind": "c1-save-restore-native-reference",
+ "cases_file": "docs/evidence/M4/c3-p11-cases.json",
+ "driver": "docs/evidence/M4/c1_save_restore_probe.py",
+ "engine": "confusion-patched-1977",
+ "recorded_at": "2026-11-27T18:45:14.500590+00:00",
+ "interpreter": ".cache/build/confusion_patched/mdli",
+ "interpreter_sha256_before": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789",
+ "interpreter_sha256_after": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789",
+ "upstream_mdlzork_head": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3",
+ "upstream_mdlzork_tree_before": {
+  "files": 369,
+  "sha256": "829dec20b2aea0a48048e4971a5f887ec5322599c80b547366b04e315fef3b29"
+ },
+ "upstream_mdlzork_tree_after": {
+  "files": 369,
+  "sha256": "829dec20b2aea0a48048e4971a5f887ec5322599c80b547366b04e315fef3b29"
+ },
+ "tree_hash_method": "sha256 over sorted 'relpath NUL sha256(file) LF' of every regular file under .cache/upstream/mdlzork (including .git)",
+ "game_dir": "mdlzork_771212/patched_confusion",
+ "shim_src_sha256": "d1fa86520eab80891c95c9cbec8a35401fd1fe55c1d6fa6b18165a30736ab925",
+ "shim": "scripts/reference/fixed_time.c compiled once per capture: gcc -shared -fPIC -O2 -o fixed_time.so fixed_time.c -ldl; LD_PRELOAD, MDL_FIXED_EPOCH=<process epoch>, TZ=UTC",
+ "protocol": "P11 extension of C1: each repetition and diagnostic twin runs in a disposable game-directory copy under $TMPDIR, at fixed epoch 250776000 UTC; the supplied pinned mdli and upstream tree are hash-checked before and after. Natural START seed only; no state or outcome injection. The diagnostic twin prints read-only state and RNG markers and must preserve game stdout when markers are stripped.",
+ "diag_forms": "<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n",
+ "cases": [
+  {
+   "name": "P11-save-grue-resurrect-restore",
+   "probe": "P11",
+   "question": "After a genuine grue death and accepted resurrection, does the game restore the pre-death SAVE-time room, inventory, score and death count, and continue at RDCOM?",
+   "processes": [
+    {
+     "label": "A",
+     "entry": "game",
+     "epoch": 250776000,
+     "tz": "UTC",
+     "commands": [
+      "north",
+      "east",
+      "open window",
+      "west",
+      "take sack",
+      "take bottle",
+      "west",
+      "take sword",
+      "save",
+      "east",
+      "up",
+      "north",
+      "y",
+      "look",
+      "inventory",
+      "restore",
+      "score",
+      "inventory",
+      "look"
+     ]
+    }
+   ],
+   "setup": [
+    "remove SAVEFILE/ZORK.SAVE"
+   ],
+   "diagnostic_twin": true,
+   "note": "The first eight commands are the approved grue-resurrection route. Saving in the living room adds a turn before dark attic entry. The route uses the game's own JIGS-UP question and a real `y` answer; a successful restore should undo death and scattering while retaining the save turn's MOVES, and no additional `Saving.` should appear.",
+   "runs": [
+    {
+     "variant": "transcript",
+     "rep": 1,
+     "workdir": "$TMPDIR/c1-save-restore/P11-save-grue-resurrect-restore-tx-r1-dh304lie/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "east",
+        "open window",
+        "west",
+        "take sack",
+        "take bottle",
+        "west",
+        "take sword",
+        "save",
+        "east",
+        "up",
+        "north",
+        "y",
+        "look",
+        "inventory",
+        "restore",
+        "score",
+        "inventory",
+        "look"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nnorth\neast\nopen window\nwest\ntake sack\ntake bottle\nwest\ntake sword\nsave\neast\nup\nnorth\ny\nlook\ninventory\nrestore\nscore\ninventory\nlook\n",
+       "stdin_sha256": "abdb5e4c57470472dcac71bca960acc74b9dfed8ade3c393d2ddb834a86683d9",
+       "exit_status": 0,
+       "elapsed_seconds": 0.27,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Taken.\n>Taken.\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>Taken.\n>Saving.\n>Kitchen\n>It is pitch black.  You are likely to be eaten by a grue.\n>Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>You are in a forest, with trees in all directions around you.\n>You are empty handed.\n>Restored.\nYou are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>Beg pardon?\n>",
+       "stdout_sha256": "17c7c888377ea5aeedf7041e439ca83d75b236b9bc1ae720d655aaa8777c8d37",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 874953,
+        "sha256": "101824fbf944eef28719140f4109b1403cb86337e72f5d49ae7b2ef6f449ddbb"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "497220e1a54a0375d8f91f1735bca8f28eff4793a3bc8d1d50a43bcb9f0c9ac4"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 874953,
+          "sha256": "101824fbf944eef28719140f4109b1403cb86337e72f5d49ae7b2ef6f449ddbb"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Taken.\n>Taken.\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>Taken.\n>Saving.\n>Kitchen\n>It is pitch black.  You are likely to be eaten by a grue.\n>Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>You are in a forest, with trees in all directions around you.\n>You are empty handed.\n>Restored.\nYou are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>Beg pardon?\n>",
+       "game_part_sha256": "d5588687b97110526da60dd300779d2a561bce255c0c8b2784379a5aea6e2da4"
+      }
+     ]
+    },
+    {
+     "variant": "transcript",
+     "rep": 2,
+     "workdir": "$TMPDIR/c1-save-restore/P11-save-grue-resurrect-restore-tx-r2-rr_3cldn/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "east",
+        "open window",
+        "west",
+        "take sack",
+        "take bottle",
+        "west",
+        "take sword",
+        "save",
+        "east",
+        "up",
+        "north",
+        "y",
+        "look",
+        "inventory",
+        "restore",
+        "score",
+        "inventory",
+        "look"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nnorth\neast\nopen window\nwest\ntake sack\ntake bottle\nwest\ntake sword\nsave\neast\nup\nnorth\ny\nlook\ninventory\nrestore\nscore\ninventory\nlook\n",
+       "stdin_sha256": "abdb5e4c57470472dcac71bca960acc74b9dfed8ade3c393d2ddb834a86683d9",
+       "exit_status": 0,
+       "elapsed_seconds": 0.27,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Taken.\n>Taken.\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>Taken.\n>Saving.\n>Kitchen\n>It is pitch black.  You are likely to be eaten by a grue.\n>Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>You are in a forest, with trees in all directions around you.\n>You are empty handed.\n>Restored.\nYou are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>Beg pardon?\n>",
+       "stdout_sha256": "17c7c888377ea5aeedf7041e439ca83d75b236b9bc1ae720d655aaa8777c8d37",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 874953,
+        "sha256": "48b2f48cf7eb351e3ebcf79d02a403b8ca1111a02eff48783c31febf84cf1eb6"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "5933e698cbbd34362d9514b61c9657b5a44f4a59ccdacb0c02a8353e146efa62"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 874953,
+          "sha256": "48b2f48cf7eb351e3ebcf79d02a403b8ca1111a02eff48783c31febf84cf1eb6"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Taken.\n>Taken.\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>Taken.\n>Saving.\n>Kitchen\n>It is pitch black.  You are likely to be eaten by a grue.\n>Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>You are in a forest, with trees in all directions around you.\n>You are empty handed.\n>Restored.\nYou are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>Beg pardon?\n>",
+       "game_part_sha256": "d5588687b97110526da60dd300779d2a561bce255c0c8b2784379a5aea6e2da4"
+      }
+     ]
+    },
+    {
+     "variant": "diagnostic",
+     "rep": 1,
+     "workdir": "$TMPDIR/c1-save-restore/P11-save-grue-resurrect-restore-diag-r1-rpi237l6/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "east",
+        "open window",
+        "west",
+        "take sack",
+        "take bottle",
+        "west",
+        "take sword",
+        "save",
+        "east",
+        "up",
+        "north",
+        "y",
+        "look",
+        "inventory",
+        "restore",
+        "score",
+        "inventory",
+        "look"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nnorth\neast\nopen window\nwest\ntake sack\ntake bottle\nwest\ntake sword\nsave\neast\nup\nnorth\ny\nlook\ninventory\nrestore\nscore\ninventory\nlook\n",
+       "stdin_sha256": "1bfb99a2807f6075e71931ec35d32655e8dc88a51de41ee75dd86668e4f9fb5c",
+       "exit_status": 0,
+       "elapsed_seconds": 0.27,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=2 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=4 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sack\"}}Taken.\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take bottle\"}}Taken.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>{{CP MOVES=7 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sword\"}}Taken.\n>{{CP MOVES=8 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}{{R=>-21802663835}}Kitchen\n>{{CP MOVES=10 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"up\"}}It is pitch black.  You are likely to be eaten by a grue.\n>{{CP MOVES=11 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"north\"}}{{R=>12914488375}}Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?{{CP MOVES=12 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=DIRECTION}}{{IN \"y\"}}Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>{{CP MOVES=12 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}You are in a forest, with trees in all directions around you.\n>{{CP MOVES=13 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are empty handed.\n>{{CP MOVES=14 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-6577089531}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=10 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>{{CP MOVES=11 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}{{R=>34210328094}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "stdout_sha256": "0d4b061bbb3c630cf331a683aa82b97c30ec0912d667a596a43f15db0178d0d1",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 880131,
+        "sha256": "e3d4ca313996715722cf47ff0bb8a276222d95fe4bf2b682831db021e6333a8a"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 879846,
+          "sha256": "7d48c165c9adb7fee6aa9b21678a8f7af31c6c5014e546a260349ccd76a62c7f"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 880131,
+          "sha256": "e3d4ca313996715722cf47ff0bb8a276222d95fe4bf2b682831db021e6333a8a"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=2 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=4 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sack\"}}Taken.\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take bottle\"}}Taken.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>{{CP MOVES=7 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sword\"}}Taken.\n>{{CP MOVES=8 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}{{R=>-21802663835}}Kitchen\n>{{CP MOVES=10 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"up\"}}It is pitch black.  You are likely to be eaten by a grue.\n>{{CP MOVES=11 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"north\"}}{{R=>12914488375}}Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?{{CP MOVES=12 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=DIRECTION}}{{IN \"y\"}}Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>{{CP MOVES=12 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}You are in a forest, with trees in all directions around you.\n>{{CP MOVES=13 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are empty handed.\n>{{CP MOVES=14 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-6577089531}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=10 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>{{CP MOVES=11 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}{{R=>34210328094}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "game_part_sha256": "ebfcf4de39088b4becb55cb6d031e0ba23650d369672bae1e1eaf393fc95d7ea",
+       "game_part_stripped_sha256": "d5588687b97110526da60dd300779d2a561bce255c0c8b2784379a5aea6e2da4",
+       "diag_markers": [
+        "{{R 10438660480=>16566282405}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"north\"}}",
+        "{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"east\"}}",
+        "{{CP MOVES=2 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"open window\"}}",
+        "{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"west\"}}",
+        "{{CP MOVES=4 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"take sack\"}}",
+        "{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"take bottle\"}}",
+        "{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"west\"}}",
+        "{{CP MOVES=7 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"take sword\"}}",
+        "{{CP MOVES=8 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"east\"}}",
+        "{{R=>-21802663835}}",
+        "{{CP MOVES=10 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"up\"}}",
+        "{{CP MOVES=11 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"north\"}}",
+        "{{R=>12914488375}}",
+        "{{CP MOVES=12 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=DIRECTION}}",
+        "{{IN \"y\"}}",
+        "{{CP MOVES=12 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"look\"}}",
+        "{{CP MOVES=13 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"inventory\"}}",
+        "{{CP MOVES=14 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-6577089531}}",
+        "{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"score\"}}",
+        "{{CP MOVES=10 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"inventory\"}}",
+        "{{CP MOVES=11 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"look\"}}",
+        "{{R=>34210328094}}",
+        "{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\"}}",
+        "{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}"
+       ]
+      }
+     ]
+    },
+    {
+     "variant": "diagnostic",
+     "rep": 2,
+     "workdir": "$TMPDIR/c1-save-restore/P11-save-grue-resurrect-restore-diag-r2-iii1d236/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "east",
+        "open window",
+        "west",
+        "take sack",
+        "take bottle",
+        "west",
+        "take sword",
+        "save",
+        "east",
+        "up",
+        "north",
+        "y",
+        "look",
+        "inventory",
+        "restore",
+        "score",
+        "inventory",
+        "look"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nnorth\neast\nopen window\nwest\ntake sack\ntake bottle\nwest\ntake sword\nsave\neast\nup\nnorth\ny\nlook\ninventory\nrestore\nscore\ninventory\nlook\n",
+       "stdin_sha256": "1bfb99a2807f6075e71931ec35d32655e8dc88a51de41ee75dd86668e4f9fb5c",
+       "exit_status": 0,
+       "elapsed_seconds": 0.27,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=2 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=4 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sack\"}}Taken.\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take bottle\"}}Taken.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>{{CP MOVES=7 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sword\"}}Taken.\n>{{CP MOVES=8 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}{{R=>-21802663835}}Kitchen\n>{{CP MOVES=10 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"up\"}}It is pitch black.  You are likely to be eaten by a grue.\n>{{CP MOVES=11 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"north\"}}{{R=>12914488375}}Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?{{CP MOVES=12 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=DIRECTION}}{{IN \"y\"}}Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>{{CP MOVES=12 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}You are in a forest, with trees in all directions around you.\n>{{CP MOVES=13 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are empty handed.\n>{{CP MOVES=14 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-6577089531}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=10 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>{{CP MOVES=11 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}{{R=>34210328094}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "stdout_sha256": "0d4b061bbb3c630cf331a683aa82b97c30ec0912d667a596a43f15db0178d0d1",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 880147,
+        "sha256": "e74775be1cd654b92ef7fbcd707a8df0318cc33a367e1432d9a95f79d4119dc4"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 879817,
+          "sha256": "bff45299008415def058e5ebf7e21efa7f3030fd395452334824d0891034a3a1"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 880147,
+          "sha256": "e74775be1cd654b92ef7fbcd707a8df0318cc33a367e1432d9a95f79d4119dc4"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=2 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=4 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sack\"}}Taken.\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take bottle\"}}Taken.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\nOn hooks above the mantelpiece hangs an elvish sword of great\r\nantiquity.\n>{{CP MOVES=7 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"take sword\"}}Taken.\n>{{CP MOVES=8 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}{{R=>-21802663835}}Kitchen\n>{{CP MOVES=10 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"up\"}}It is pitch black.  You are likely to be eaten by a grue.\n>{{CP MOVES=11 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"north\"}}{{R=>12914488375}}Oh, no!  You walked into the slavering fangs of a lurking grue.\nDo you want me to try to patch you?{{CP MOVES=12 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=DIRECTION}}{{IN \"y\"}}Now, let me see...\r\nWell, we weren't quite able to restore your state.  You can't have\r\neverything.\n>{{CP MOVES=12 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}You are in a forest, with trees in all directions around you.\n>{{CP MOVES=13 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are empty handed.\n>{{CP MOVES=14 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-6577089531}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 10 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=10 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"inventory\"}}You are carrying:\nA sword\nA glass bottle with a quantity of water\nA sandwich bag\n>{{CP MOVES=11 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"look\"}}{{R=>34210328094}}You are in the living room.  There is a door to the east, a wooden\r\ndoor with strange gothic lettering to the west, which appears to be\r\nnailed shut, and a large oriental rug in the center of the room.\nThere is a trophy case here.\nA battery-powered brass lantern is on the trophy case.\nThere is an issue of US NEWS & DUNGEON REPORT dated 12/12/77 here.\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "game_part_sha256": "ebfcf4de39088b4becb55cb6d031e0ba23650d369672bae1e1eaf393fc95d7ea",
+       "game_part_stripped_sha256": "d5588687b97110526da60dd300779d2a561bce255c0c8b2784379a5aea6e2da4",
+       "diag_markers": [
+        "{{R 10438660480=>16566282405}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"north\"}}",
+        "{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"east\"}}",
+        "{{CP MOVES=2 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"open window\"}}",
+        "{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"west\"}}",
+        "{{CP MOVES=4 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"take sack\"}}",
+        "{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"take bottle\"}}",
+        "{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"west\"}}",
+        "{{CP MOVES=7 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"take sword\"}}",
+        "{{CP MOVES=8 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"east\"}}",
+        "{{R=>-21802663835}}",
+        "{{CP MOVES=10 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"up\"}}",
+        "{{CP MOVES=11 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"north\"}}",
+        "{{R=>12914488375}}",
+        "{{CP MOVES=12 HERE=ATTIC!-ROOMS LIT=#FALSE () RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=DIRECTION}}",
+        "{{IN \"y\"}}",
+        "{{CP MOVES=12 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"look\"}}",
+        "{{CP MOVES=13 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"inventory\"}}",
+        "{{CP MOVES=14 HERE=FORE1!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=1 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-6577089531}}",
+        "{{CP MOVES=9 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"score\"}}",
+        "{{CP MOVES=10 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"inventory\"}}",
+        "{{CP MOVES=11 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"look\"}}",
+        "{{R=>34210328094}}",
+        "{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\"}}",
+        "{{CP MOVES=12 HERE=LROOM!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}"
+       ]
+      }
+     ]
+    }
+   ],
+   "determinism": {
+    "transcript": {
+     "A": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     }
+    },
+    "diagnostic": {
+     "A": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     }
+    }
+   },
+   "diagnostic_stripped_equals_transcript": {
+    "A": true
+   }
+  }
+ ]
+}

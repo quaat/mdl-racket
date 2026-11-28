@@ -234,7 +234,7 @@ def main() -> int:
     res = {
         "schema_version": 1,
         "kind": "c1-save-restore-native-reference",
-        "cases_file": "docs/evidence/M4/c1-save-restore-cases.json",
+        "cases_file": a.cases.as_posix(),
         "driver": "docs/evidence/M4/c1_save_restore_probe.py",
         "engine": "confusion-patched-1977",
         "recorded_at": datetime.now(timezone.utc).isoformat(),

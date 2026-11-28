@@ -1355,6 +1355,35 @@ Rules that follow:
   Capability 3 is served by the Zork compatibility layer and does not change
   the MDL RESTORE primitive.
 
+### Amendment (requester approval, 2026-11-27): Zork command compatibility
+
+The requester approved **option A** for capability 3 in this Codex session,
+including both reference-specific consequences: the restored game continues
+with the **restoring process's RNG state**, and the game's `time` command
+**counts downtime**. This approves the game-command contract, not the R5
+M4 acceptance record. Record the decision on #172 when GitHub writes are
+available. See ADR-0061's corresponding implementation boundary and
+`evidence/M4/C1-SAVE-RESTORE-NATIVE.md`.
+
+This contract follows the pinned game's active definitions in `77patch.mud`
+9–13. They replace the 1977 DO-SAVE/DO-RESTORE definitions in `77rooms.mud`
+377–444, so the latter's 20-minute refusal, WINNERS exception, THEN update
+and PLAYED-TIME banking are **inactive in the pinned run**. Their historical
+behaviour remains documented and is not silently imported into the patched
+game. The manual's suspended-SAVE continuation remains capability 4, #204.
+
+The in-game checkpoint is the state at the SAVE call **inside the save
+turn**. A prompt-boundary host checkpoint does not satisfy this contract:
+the save turn's demons have already changed the lamp, health or death state
+there. Successful in-game RESTORE installs the saved game state, discards the
+restoring command's current session and resumes the game's top-level RDCOM
+loop. It must not rerun the remainder of the save turn. The player sees
+`Restored.`, the room description from ROOM-INFO T and the next prompt.
+The compatibility adapter is confined to `zork/` and installed only for
+the known game call path; arbitrary MDL RESTORE remains a strict error.
+Host checkpoint/resume retains ADR-0061's independent RNG continuity and
+resumed logical clock, including the exclusion of downtime.
+
 ## ADR-0049: Inert REP and a host top-level loop
 
 **Decision (maintainer, 2026-11-23, "Inert REP + host loop"):**
@@ -2369,6 +2398,43 @@ commands. The three save branches (`save.game-save-command`,
 
 **Trust model unchanged:** the checksum is integrity, not authentication
 (review L4 above).
+
+### Game-command amendment (option A approved 2026-11-27)
+
+The requester approved the option A contract recorded under ADR-0048.
+Capability 3 uses a narrow `zork/` adapter to intercept only the pinned
+game's patched DO-SAVE and DO-RESTORE calls. It captures SAVE-time state
+inside the `save` turn, replays that state into an isolated fresh session,
+verifies it before replacement, and resumes RDCOM after successful RESTORE.
+The save turn's remaining actions and demons do not rerun. A prompt-boundary
+image cannot stand in for this checkpoint (C1 P2/P3). The adapter must
+identify the actual game call path, not dispatch merely on a filename or
+operator spelling. Other MDL SAVE calls keep ADR-0048's record semantics;
+other RESTORE calls remain strict until #204.
+
+The host-owned checkpoint remains governed by this ADR's RNG continuity
+and resumed logical clock. The game's commands instead follow the pinned
+Confusion run: successful restore retains the **restoring process's current
+RANDOM stream** and the saved INTIME, so wall-clock downtime counts in
+the game's `time` reply. These are reference-specific deviations from the
+manual's "entire state" and from host checkpoint semantics. Record natural
+seed provenance and all pre-restore draws in every comparison; do not
+choose seeds to force a puzzle outcome. ROOM-INFO T after restore may itself
+draw RANDOM. Successful restore must leave the image unchanged and permit
+repeated restores. A failed image validation or missing image leaves the
+active session intact; the patched game has already printed `Restored.`
+before invoking RESTORE, and the failure path must be compared with C1
+P6 without treating that text as proof of success.
+
+The dormant `77rooms.mud` DO-RESTORE time restriction and WINNERS exception
+are not applied to the patched run, because `77patch.mud` redefines the
+function after loading it. A separate historical-definition probe may
+document their behaviour; P11 (save, death/resurrection, restore) must be
+captured in a disposable native game copy before the game-command gate.
+Any host store remains bounded, versioned, confined to host-chosen slots,
+validated before session creation and atomically written. No raw MDL
+evaluator, writable channel or arbitrary path becomes available to a game
+client.
 
 ## ADR-0062: M4 scenarios run once per scenario, checked at every READSTRING entry
 
