@@ -78,6 +78,12 @@ The reference CI workflow runs all of these.
 [STATUS](docs/STATUS.md) and epic
 [#163](https://github.com/quaat/mdl-racket/issues/163):
 
+The local C3 development branch can record and independently reconstruct a
+game-command image at the SAVE call. Run `make test-historical` on that
+branch after fetching the pinned sources. Game RESTORE still needs the live
+session transfer and fresh-process tests. See
+[the C3 evidence](docs/evidence/M4/C3-GAME-IMAGE.md).
+
 `make m4-check` computes the five terms from the declared
 [scenario manifest](tests/scenarios/m4-manifest.json) and
 [gameplay branches](docs/evidence/M4/gameplay-branches.json) and reports

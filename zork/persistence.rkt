@@ -85,6 +85,13 @@
       (render s (mdl-session-global s name))
       "#UNASSIGNED"))
 (define (field s obj name) (mdl-session-call s "NTH" obj (mdl-session-global s name)))
+(define (object-global s id)
+  ;; FIND-OBJ creates a placeholder when an ID is absent. Verification
+  ;; must only inspect the pre-existing ATOM on the game's OBJECT-OBL.
+  (define atom (mdl-session-call s "LOOKUP" id (mdl-session-global s "OBJECT-OBL")))
+  (unless (mdl-atom? atom)
+    (error 'zork-replay-state "missing object ~a in OBJECT-OBL" id))
+  (mdl-session-global s atom))
 (define (oids s lst)
   (string-append
    "(" (string-join (for/list ([i (in-range 1 (add1 (mdl-session-call s "LENGTH" lst)))])
@@ -98,10 +105,10 @@
 (define (zork-replay-state s)
   (define here (mdl-session-global s "HERE"))
   (define winner (mdl-session-global s "WINNER"))
-  (define sword (mdl-session-call s "FIND-OBJ" "SWORD"))
-  (define troll (mdl-session-call s "FIND-OBJ" "TROLL"))
-  (define axe (mdl-session-call s "FIND-OBJ" "AXE"))
-  (define lamp (mdl-session-call s "FIND-OBJ" "LAMP"))
+  (define sword (object-global s "SWORD"))
+  (define troll (object-global s "TROLL"))
+  (define axe (object-global s "AXE"))
+  (define lamp (object-global s "LAMP"))
   (define demon (mdl-session-global s "SWORD-DEMON"))
   (define curin (mdl-session-global s "CURIN"))
   (define oppv-1 (mdl-session-call s "NTH" (mdl-session-global s "OPPV") 1))

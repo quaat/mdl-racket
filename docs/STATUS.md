@@ -19,6 +19,16 @@ five M4 acceptance terms unchanged. See
 [failing-before route](evidence/M4/C3-FAIL-BEFORE.md). All five mainline M4
 terms remain as in the heading; INV-06 and #172 stay open.
 
+## M4 C3 SAVE image and reconstruction (2026-11-28)
+
+The local C3 branch writes a bounded game image at DO-SAVE and independently
+replays it to that same verified boundary. The native C1 P2 lamp checkpoint
+matches MOVES=8 and CTICK=349. The source check covers the bytes evaluated
+by FLOAD, and the private store rejects paths into the pinned source tree.
+Focused reconstruction checks reject deliberately altered state, input
+and clock evidence. Activation from game RESTORE and the fresh-process
+lifecycle remain pending. See [C3 game image evidence](evidence/M4/C3-GAME-IMAGE.md).
+
 ## M4 C3 RESTORE decision branch (2026-11-28)
 
 The same local branch now also has an opted-in host RESTORE decision callback.

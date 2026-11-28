@@ -55,6 +55,24 @@
    (check-equal? (status (mdl-session-load! session "repeat-entry.mud")) "PASS")
    (check-equal? (mdl-session-global session "COUNT") 2)
 
+   ;; Verify the exact nested FLOAD bytes. A file changed immediately
+   ;; after the callback must not change the expression the loader runs.
+   (put "verified-entry.mud" "<FLOAD \"verified-child.mud\">")
+   (put "verified-child.mud" "<SETG VERIFIED 17>")
+   (define verified
+     (make-mdl-session
+      root
+      #:source-verifier
+      (lambda (name content)
+        (when (equal? name "verified-child.mud")
+          (unless (and (immutable? content) (bytes=? content #"<SETG VERIFIED 17>"))
+            (error 'test-source-verifier "unapproved child source"))
+          (put name "<SETG VERIFIED 99>")))))
+   (check-equal? (status (mdl-session-load! verified "verified-entry.mud")) "PASS")
+   (check-equal? (mdl-session-global verified "VERIFIED") 17)
+   (check-equal? (status (mdl-session-load! verified "verified-entry.mud")) "FAIL")
+   (check-equal? (mdl-session-global verified "VERIFIED") 17)
+
    (put "partial.mud" "<SETG PARTIAL 8>\n<UNSUPPORTED-OP>\n<SETG PARTIAL 99>\n")
    (define partial (mdl-session-load! session "partial.mud"))
    (check-equal? (status partial) "FAIL")

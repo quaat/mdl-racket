@@ -4459,3 +4459,33 @@ other than the verified patched DO-RESTORE, and must verify the pinned
 file-spec, source and installed definition before attempting a restore.
 Returning FALSE for an invalid game image is a safe failure policy, not a
 claim that corrupted native Confusion images behave identically.
+
+**SAVE-time game image recording.** The `zork/` recorder uses a separate
+replay profile, `zork-1977-game-save-call/v1`, with the existing canonical,
+bounded `mdl-zork-replay/v1` envelope. This keeps a game-command image
+incompatible with the host RDCOM prompt checkpoint profile. It records the
+ordinary READSTRING input units, exact clock observations, source file
+hashes and pins, transcript prefix, selected read-only game state, MOVES and
+RANDOM snapshot at the DO-SAVE callback. It verifies that the callback is
+the pinned patched DO-SAVE closure and receives exactly
+`"<SAVEFILE>ZORK.SAVE"`; SAVE-IT and other SAVE callers create no game
+image. The loader's optional host source verifier checks the actual bytes
+passed to the reader before any expression in that file runs. The game
+command profile supplies a fixed SHA-256 manifest from the pinned commit.
+The image is stored in the host-owned private `zork-game` slot with
+the existing atomic writer. The file-spec is never interpreted as a host
+path. The game remains under a no-write/no-network guard; only the short
+host store operation uses the captured host security guard. An EOF or death
+after the SAVE call cannot move the image to a later command prompt. This
+recording step alone gives no successful RESTORE or M4 branch coverage.
+
+**Isolated game image reconstruction.** The host validates a game image
+before booting a fresh pinned session. The candidate receives only the
+recorded terminal input and clock observations. It checks each completed
+input unit and stops inside the final verified DO-SAVE, before its return.
+It must reproduce the input and clock history, saving RNG, selected state,
+MOVES and transcript digest. Earlier SAVE calls replay the M3 record with no
+write to the slot. A mismatch, extra or missing observation, or unreachable
+boundary refuses the image. Reconstruction has no live output and makes no
+changes to the active game. The separate continuation step still needs to
+adopt the restoring process's RNG and wall clock before ROOM-INFO and RDCOM.

@@ -22,7 +22,7 @@
 ;; input-port/output-port: the explicit host ports given to make-mdl-session
 ;; (#f when omitted); the host top-level loop requires both (ADR-0050).
 (struct mdl-session (root globals locals atoms namespace events read-values
-                          input-port output-port) #:transparent)
+                          input-port output-port source-verifier) #:transparent)
 (struct exn:fail:mdl-load exn:fail (diagnostic) #:transparent)
 (define current-load-chain (make-parameter '())) ; canonical paths, entry first
 (define-namespace-anchor anchor)
@@ -109,6 +109,8 @@
 ;; allowlist, a list of mdl-read-only-file entries (default: none, so OPEN
 ;; "READ" reads nothing). Each names directory/name1.name2 inside SOURCE-ROOT;
 ;; read-only-file-bytes below reads it at each granted OPEN.
+;; source-verifier is an optional host check on the exact bytes parsed by
+;; FLOAD. It receives a root-relative path and the immutable source bytes.
 (define (make-mdl-session source-root #:output-port [output-port #f]
                           #:input-port [input-port #f]
                           #:clock [clock real-mdl-clock]
@@ -116,6 +118,7 @@
                           #:input-observer [input-observer #f]
                           #:save-observer [save-observer #f]
                           #:restore-observer [restore-observer #f]
+                          #:source-verifier [source-verifier #f]
                           #:read-only-files [read-only-files '()]
                           #:decl-violation-recorder [decl-violation-recorder #f])
   (define root (canonical-path (path->complete-path source-root)))
@@ -129,6 +132,9 @@
     (raise-argument-error 'make-mdl-session "mdl-clock?" clock))
   (unless (mdl-time-zone? time-zone)
     (raise-argument-error 'make-mdl-session "(or/c 'local 'utc)" time-zone))
+  (unless (or (not source-verifier) (procedure-arity-includes? source-verifier 2))
+    (raise-argument-error 'make-mdl-session "(or/c #f (procedure-arity-includes/c 2))"
+                          source-verifier))
   ;; The shared context constructor binds INCHAN/OUTCHAN (LVAL and GVAL)
   ;; to this session's terminal CHANNELs before any source runs.
   ;; ADR-0050: there is no input or output default; READSTRING on a session
@@ -149,7 +155,7 @@
   (define session
     (mdl-session root (mdl-context-globals context) (mdl-context-locals context)
                  (mdl-context-atom-space context) loader-namespace (box '())
-                 (make-hash) input-port output-port))
+                 (make-hash) input-port output-port source-verifier))
   (call-in-session session
     (lambda ()
       ;; Interpreter-supplied globals (MUDDLE, issue #51) intern in THIS
@@ -271,7 +277,12 @@
                        (lambda (e)
                          (fail! session "filesystem" "read" file #f #f
                                 (exn-message e)))])
-        (file->string path)))
+        (define verify (mdl-session-source-verifier session))
+        (if verify
+            (let ([source-bytes (bytes->immutable-bytes (file->bytes path))])
+              (verify file source-bytes)
+              (bytes->string/utf-8 source-bytes))
+            (file->string path))))
     (define reading-index (box 1))
     (define (read-eval percent-node)
       (with-handlers ([exn:fail:mdl-load? raise]
