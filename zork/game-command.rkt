@@ -10,7 +10,7 @@
          "pinned-game-manifest.rkt")
 
 (provide game-command-record-run game-image-validate game-image-profile
-         game-image-reconstruct
+         game-image-reconstruct game-command-play
          game-image-slot)
 
 (define game-image-slot "zork-game")
@@ -105,12 +105,12 @@
     (error 'game-command "loaded file sequence differs from pinned profile"))
   (mdl-session-global session "DO-SAVE"))
 
-(define (save-call? session patched-save caller file-spec)
-  (and (eq? caller (mdl-session-find-atom session "DO-SAVE"))
+(define (patched-call? session name definition caller file-spec)
+  (and caller (eq? caller (mdl-session-find-atom session name))
        (begin
-         (unless (and (eq? (mdl-session-global session "DO-SAVE") patched-save)
+         (unless (and (eq? (mdl-session-global session name) definition)
                       (string=? file-spec game-file-spec))
-           (error 'game-command "patched DO-SAVE definition or file-spec changed"))
+           (error 'game-command "patched ~a definition or file-spec changed" name))
          #t)))
 
 (define (save-call-snapshot session capture completed observations time-zone)
@@ -134,13 +134,14 @@
            'state (random36-state-words rng-after) 'draws (random36-state-draws rng-after)
            'seed ((replay-profile-seed game-image-profile) observations time-zone))))
 
-(define (game-command-record-run #:source-root [root zork-default-source-root]
+(define (record-run #:source-root [root zork-default-source-root]
                                  #:input [in (current-input-port)]
                                  #:output [out (current-output-port)]
                                  #:clock [source real-mdl-clock]
                                  #:time-zone [time-zone 'local]
                                  #:save-dir dir
-                                 #:runtime-commit [runtime-commit "unknown"])
+                                 #:runtime-commit [runtime-commit "unknown"]
+                                 #:restore [restore #f])
   (unless (input-port? in) (raise-argument-error 'game-command-record-run "input-port?" in))
   (unless (output-port? out) (raise-argument-error 'game-command-record-run "output-port?" out))
   (unless (mdl-clock? source) (raise-argument-error 'game-command-record-run "mdl-clock?" source))
@@ -165,6 +166,7 @@
   (define clock (make-recording-mdl-clock bounded-source #:turn (lambda () completed)))
   (define session #f)
   (define patched-save #f)
+  (define patched-restore #f)
   (define files #f)
 
   (define (input-observer kind info)
@@ -180,7 +182,7 @@
       (set! completed (add1 completed))))
 
   (define (save-observer caller file-spec)
-    (when (save-call? session patched-save caller file-spec)
+    (when (patched-call? session "DO-SAVE" patched-save caller file-spec)
       (define observations (mdl-clock-observations clock))
       (when (> (length observations) (limit 'observations))
         (error 'game-command-record-run "clock history exceeds the replay limit"))
@@ -223,63 +225,168 @@
                             #:clock clock #:time-zone time-zone
                             #:input-observer input-observer
                             #:save-observer save-observer
+                            #:restore-observer
+                            (and restore
+                                 (lambda (caller file-spec)
+                                   (unless (patched-call? session "DO-RESTORE" patched-restore caller file-spec)
+                                     (error 'RESTORE "unsupported RESTORE caller"))
+                                   (restore session)))
                             #:source-verifier verify-game-source!
                             #:read-only-files zork-read-only-files))
     (set! patched-save (load-game! session))
+    (set! patched-restore (mdl-session-global session "DO-RESTORE"))
     (set! files (check-pinned-game-files! root))
     (mdl-session-run-interactive session (replay-profile-entry-function game-image-profile))))
 
+(define (game-command-record-run #:source-root [root zork-default-source-root]
+                                 #:input [in (current-input-port)]
+                                 #:output [out (current-output-port)]
+                                 #:clock [source real-mdl-clock]
+                                 #:time-zone [time-zone 'local]
+                                 #:save-dir dir
+                                 #:runtime-commit [runtime-commit "unknown"])
+  (record-run #:source-root root #:input in #:output out #:clock source
+              #:time-zone time-zone #:save-dir dir #:runtime-commit runtime-commit))
+
 ;; A private raised value passes through MDL's host loop unchanged. Catch it
 ;; only outside the replaying session, after its dynamic frames have unwound.
-(struct verified-save (verification))
+(struct verified-save (verification resume!))
+(struct exn:fail:game-image exn:fail ())
 
-(define (game-image-reconstruct image #:source-root [root zork-default-source-root])
+(define (refuse-image format-string . args)
+  (raise (exn:fail:game-image
+          (apply format (string-append "game-image-reconstruct: " format-string) args)
+          (current-continuation-marks))))
+
+(define (reconstruct image root #:live-input [live-in #f]
+                     #:live-output [live-out #f] #:restore [restore #f])
   (define doc (game-image-validate image #:source-root root))
   (define expected (hash-ref doc 'verification))
   (define units (hash-ref doc 'input))
-  (define input (open-input-string (apply string-append (map car units))))
+  (define replay-input (open-input-string (apply string-append (map car units))))
+  (define live? #f)
+  (define input
+    (make-input-port
+     'game-image-input
+     (lambda (buf)
+       (define source (if live? live-in replay-input))
+       ;; Leave future live commands on the host port if this session is
+       ;; replaced by a later RESTORE.
+       (define got (read-bytes-avail!* buf source 0 1))
+       (if (eqv? got 0) (wrap-evt source (lambda (_) 0)) got))
+     #f void))
   (define observations (map (lambda (triple) (apply clock-observation triple))
                             (hash-ref doc 'observations)))
   (define time-zone (string->symbol (hash-ref (hash-ref doc 'clock) 'time_zone)))
   (define capture (open-output-bytes))
+  (define replay-output (capture-output (open-output-nowhere) capture))
+  (define output
+    (make-output-port
+     'game-image-output always-evt
+     (lambda (bs start end _non-block? _breakable?)
+       (define out (if live? live-out replay-output))
+       (if (= start end) (flush-output out) (write-bytes bs out start end))
+       (- end start))
+     void))
   (define remaining units)
   (define completed 0)
   (define clock (make-replaying-mdl-clock observations #:turn (lambda () completed)))
   (define session #f)
   (define patched-save #f)
+  (define patched-restore #f)
 
   (define (input-observer kind info)
-    (when (eq? kind 'complete)
+    (when (and (not live?) (eq? kind 'complete))
       (define unit (list (hash-ref info 'raw) (symbol->string (hash-ref info 'reason))))
       (unless (and (pair? remaining) (equal? (car remaining) unit))
-        (error 'game-image-reconstruct "replayed input differs at unit ~a" (add1 completed)))
+        (refuse-image "replayed input differs at unit ~a" (add1 completed)))
       (set! remaining (cdr remaining))
       (set! completed (add1 completed))))
 
   (define (save-observer caller file-spec)
-    (when (and (save-call? session patched-save caller file-spec) (null? remaining))
-      (define served (mdl-clock-observations clock))
-      (define-values (actual rng)
-        (save-call-snapshot session capture completed served time-zone))
-      (unless (and (eof-object? (peek-byte input))
-                   (equal? served observations)
-                   (equal? actual expected)
-                   (equal? rng (hash-ref doc 'rng)))
-        (error 'game-image-reconstruct "SAVE-time verification differs from the image"))
-      (raise (verified-save actual))))
+    (when (patched-call? session "DO-SAVE" patched-save caller file-spec)
+      (when live?
+        (error 'SAVE "writing a new image after RESTORE is not supported by this profile yet"))
+      (when (null? remaining)
+        (define served (mdl-clock-observations clock))
+        (define-values (actual rng)
+          (save-call-snapshot session capture completed served time-zone))
+        (unless (and (eof-object? (peek-byte replay-input))
+                     (equal? served observations)
+                     (equal? actual expected)
+                     (equal? rng (hash-ref doc 'rng)))
+          (refuse-image "SAVE-time verification differs from the image"))
+        (raise (verified-save actual
+                              (lambda (restoring-session wall zone)
+                                (mdl-session-transfer-random! restoring-session session)
+                                (mdl-clock-finish-replay! clock #:wall wall #:mode 'wall)
+                                (mdl-session-set-time-zone! session zone)
+                                (set! live? #t)
+                                (parameterize ([current-security-guard
+                                                (no-write-guard (current-security-guard))])
+                                  (mdl-session-run-interactive session #f))))))))
 
-  (with-handlers ([verified-save? verified-save-verification]
+  (with-handlers ([verified-save? values]
+                  [exn:fail:mdl-clock-replay? (lambda (e) (refuse-image "~a" (exn-message e)))]
                   [exn:fail:mdl-input-exhausted?
                    (lambda (_e)
-                     (error 'game-image-reconstruct "input ended before the verified SAVE call"))])
+                     (refuse-image "input ended before the verified SAVE call"))])
     (parameterize ([current-security-guard (no-write-guard (current-security-guard))])
       (set! session
             (make-mdl-session root #:input-port input
-                              #:output-port (capture-output (open-output-nowhere) capture)
+                              #:output-port output
                               #:clock clock #:time-zone time-zone
                               #:input-observer input-observer #:save-observer save-observer
+                              #:restore-observer
+                              (lambda (caller file-spec)
+                                (unless (patched-call? session "DO-RESTORE" patched-restore caller file-spec)
+                                  (error 'RESTORE "unexpected RESTORE caller in image reconstruction"))
+                                ;; Prior RESTOREs recorded by this profile
+                                ;; were failed lookups. No slot I/O in replay.
+                                (if live? (restore session) #f))
                               #:source-verifier verify-game-source!
                               #:read-only-files zork-read-only-files))
       (set! patched-save (load-game! session))
+      (set! patched-restore (mdl-session-global session "DO-RESTORE"))
       (mdl-session-run-interactive session (replay-profile-entry-function game-image-profile))
-      (error 'game-image-reconstruct "game ended before the verified SAVE call"))))
+      (refuse-image "game ended before the verified SAVE call"))))
+
+(define (game-image-reconstruct image #:source-root [root zork-default-source-root])
+  (verified-save-verification (reconstruct image root)))
+
+(struct restore-transfer (source candidate))
+
+;; An activation probe for the game-command adapter. The CLI will select
+;; this path once save after restore can be recorded in the image history.
+(define (game-command-play #:source-root [root zork-default-source-root]
+                          #:input [in (current-input-port)]
+                          #:output [out (current-output-port)]
+                          #:clock [wall real-mdl-clock]
+                          #:time-zone [time-zone 'local]
+                          #:save-dir dir)
+  (define physical (private-game-dir dir root))
+  ;; Reconstruction starts with host parameters rather than inheriting the
+  ;; suspended session's dynamic activations and host error handlers.
+  (define host-parameters (current-parameterization))
+  (define (restore source)
+    (define candidate
+      (call-with-parameterization
+       host-parameters
+       (lambda ()
+         (define image
+           (with-handlers ([exn:fail? (lambda (_store-failure) #f)])
+             (load-slot (private-game-dir physical root) game-image-slot)))
+         (and image
+              (with-handlers ([exn:fail:game-image? (lambda (_failure) #f)]
+                              [exn:fail:replay-restore? (lambda (_failure) #f)])
+                (reconstruct image root #:live-input in #:live-output out #:restore restore))))))
+    (if candidate (raise (restore-transfer source candidate)) #f))
+  (let loop ([run (lambda ()
+                   (record-run #:source-root root #:input in #:output out #:clock wall
+                               #:time-zone time-zone #:save-dir physical #:restore restore))])
+    (define result (with-handlers ([restore-transfer? values]) (run)))
+    (if (restore-transfer? result)
+        (loop (lambda ()
+                ((verified-save-resume! (restore-transfer-candidate result))
+                 (restore-transfer-source result) wall time-zone)))
+        result)))

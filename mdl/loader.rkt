@@ -7,7 +7,7 @@
          mdl-session-atom mdl-session-find-atom mdl-session-global mdl-session-call
          mdl-session-save-records exn:fail:mdl-load?
          exn:fail:mdl-load-diagnostic
-         mdl-session-run-interactive
+         mdl-session-run-interactive mdl-session-transfer-random! mdl-session-set-time-zone!
          exn:fail:mdl-input-exhausted exn:fail:mdl-input-exhausted?
          mdl-session-random-snapshot random36-state-words random36-state-draws
          mdl-session-mdl-errors mdl-session-storage-stats
@@ -446,6 +446,15 @@
 (define (mdl-session-random-snapshot session)
   (call-in-session session mdl-random-state-snapshot))
 
+;; A host replacing an interactive session may carry its RANDOM stream to
+;; a verified candidate. No MDL binding or file can supply replacement words.
+(define (mdl-session-transfer-random! source destination)
+  (define snapshot (mdl-session-random-snapshot source))
+  (call-in-session destination (lambda () (mdl-install-random-state! snapshot))))
+
+(define (mdl-session-set-time-zone! session zone)
+  (call-in-session session (lambda () (mdl-set-time-zone! zone))))
+
 ;; Host-only (ADR-0054, ADR-0061): the messages of every MDL ERROR signalled
 ;; in the session so far, oldest first.
 (define (mdl-session-mdl-errors session)
@@ -489,7 +498,9 @@
 ;; host API only: no network or web entry point, and no MDL evaluator; input
 ;; reaches MDL only through the program's own READSTRING. ENTRY names the
 ;; GVAL applied with no arguments (for run.mud: "SAVE-IT", after the caller
-;; has loaded 77loadall.mud). The session must have been made with explicit
+;; has loaded 77loadall.mud). ENTRY #f enters the existing REP loop without
+;; running or printing a startup entry, for a host resuming a session.
+;; The session must have been made with explicit
 ;; #:input-port and #:output-port, so the loop never reads the process's own
 ;; standard input. It returns an mdl-session-outcome only when the program
 ;; QUITs: kind 'quit, or 'quit-after-mdl-error when an MDL ERROR was
@@ -501,13 +512,13 @@
                                      #:on-event [on-event void])
   (unless (mdl-session? session)
     (raise-argument-error 'mdl-session-run-interactive "mdl-session?" session))
-  (unless (string? entry)
-    (raise-argument-error 'mdl-session-run-interactive "string?" entry))
+  (unless (or (not entry) (string? entry))
+    (raise-argument-error 'mdl-session-run-interactive "(or/c #f string?)" entry))
   (unless (and (mdl-session-input-port session) (mdl-session-output-port session))
     (error 'mdl-session-run-interactive
            "requires a session made with explicit #:input-port and #:output-port (ADR-0050)"))
   (call-in-session
    session
    (lambda ()
-     (mdl-run-host-loop (lambda () (apply-global 'mdl-session-run-interactive entry '()))
+     (mdl-run-host-loop (and entry (lambda () (apply-global 'mdl-session-run-interactive entry '())))
                         #:max-passes max-passes #:on-event on-event))))

@@ -29,6 +29,12 @@ Focused reconstruction checks reject deliberately altered state, input
 and clock evidence. Activation from game RESTORE and the fresh-process
 lifecycle remain pending. See [C3 game image evidence](evidence/M4/C3-GAME-IMAGE.md).
 
+The local activation probe now restores to the saved room and continues
+with the restoring process's RNG, wall time and timezone. Its test
+launcher matches the pinned native game transcripts for C1 P8, P1g,
+P5a, P10a and P12. The next slice enables the public launcher and
+preserves later saves after restore. See [C3 activation evidence](evidence/M4/C3-ACTIVATION.md).
+
 ## M4 C3 RESTORE decision branch (2026-11-28)
 
 The same local branch now also has an opted-in host RESTORE decision callback.

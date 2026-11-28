@@ -32,7 +32,7 @@
          mdl-file-channels mdl-file-length mdl-close
          make-mdl-context mdl-context? mdl-context-globals mdl-context-locals
          mdl-context-atom-space call-with-mdl-context mdl-ensure-terminal-channels!
-         mdl-random-state-snapshot mdl-error-messages
+         mdl-random-state-snapshot mdl-install-random-state! mdl-set-time-zone! mdl-error-messages
          mdl-max mdl-abs mdl-image mdl-sleep mdl-time current-mdl-sleeper
          atom-space-inchan atom-space-outchan
          mdl-array? mdl-array-kind mdl-array-length form-elements mdl-base
@@ -1917,13 +1917,13 @@
 ;; "Session-owned channels").
 (struct atom-space (initial root named types builtins manifests associations
                             global-declarations events interrupt-state memory
-                            random-state internal lookup [lookup-stack #:mutable]
+                            [random-state #:mutable] internal lookup [lookup-stack #:mutable]
                             inchan outchan channels
                             ;; ADR-0048: SAVE session records, newest first.
                             [save-records #:mutable]
                             ;; ADR-0052: session-owned host clock and zone
                             ;; for GETTIMEDATE's "now" and local decomposition.
-                            clock time-zone
+                            clock [time-zone #:mutable]
                             ;; ADR-0055: denied OPEN calls, newest first.
                             [open-records #:mutable]
                             ;; ADR-0054: messages of every MDL ERROR signalled
@@ -3172,6 +3172,16 @@
 ;; primitive exposes it.
 (define (mdl-random-state-snapshot)
   (random36-state-copy (atom-space-random-state (current-mdl-atom-space))))
+
+;; Host continuation only. Install a detached copy and consume no draw.
+(define (mdl-install-random-state! snapshot)
+  (set-atom-space-random-state! (current-mdl-atom-space)
+                                 (random36-state-copy snapshot)))
+
+(define (mdl-set-time-zone! zone)
+  (unless (mdl-time-zone? zone)
+    (raise-argument-error 'mdl-set-time-zone! "(or/c 'local 'utc)" zone))
+  (set-atom-space-time-zone! (current-mdl-atom-space) zone))
 
 ;; ADR-0054/ADR-0061: host-only copy of the messages of every MDL ERROR
 ;; signalled in the current session, oldest first.
@@ -4587,11 +4597,12 @@
     (with-handlers ([mdl-quit-signal? (lambda (signal) (quit-outcome))]
                     [(lambda (raised) #t)
                      (lambda (raised) (set! leaving (box raised)) (raise raised))])
-     (define value (entry-thunk))
-     (on-event (list 'entry-returned value))
-     (define channel (default-output-channel 'host-loop))
-     (mdl-prin1 value channel)
-     (mdl-terpri channel)
+     (when entry-thunk
+       (define value (entry-thunk))
+       (on-event (list 'entry-returned value))
+       (define channel (default-output-channel 'host-loop))
+       (mdl-prin1 value channel)
+       (mdl-terpri channel))
      (define rep-atom (mdl-root-atom "REP"))
      (let loop ([pass 1])
        (when (and max-passes (> pass max-passes))

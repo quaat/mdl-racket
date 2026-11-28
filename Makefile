@@ -35,6 +35,7 @@ test-historical: sources
 	@raco test tests/historical_handle_test.rkt
 	@raco test tests/save_call_observer_test.rkt tests/restore_call_observer_test.rkt
 	@raco test tests/game_command_save_image_test.rkt tests/game_command_reconstruction_test.rkt
+	@raco test tests/game_command_activation_test.rkt tests/game_command_fresh_process_test.rkt
 
 test-m2-g3: sources
 	@racket tests/historical_g3_test.rkt

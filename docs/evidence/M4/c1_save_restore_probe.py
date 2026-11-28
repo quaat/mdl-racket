@@ -250,7 +250,7 @@ def main() -> int:
         "shim_src_sha256": sha256_file(a.shim_src),
         "shim": "scripts/reference/fixed_time.c compiled once per capture: gcc -shared -fPIC "
                 "-O2 -o fixed_time.so fixed_time.c -ldl; LD_PRELOAD, MDL_FIXED_EPOCH=<process "
-                "epoch>, TZ=UTC",
+                "epoch>, TZ=<process tz>",
         "protocol": spec["protocol"],
         "diag_forms": DIAG_FORMS,
         "cases": rows,

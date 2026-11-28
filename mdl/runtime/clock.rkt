@@ -83,8 +83,8 @@
 ;; State of a logging clock. mode: 'recording, 'replaying or 'resumed.
 ;; log: every observation served, newest first. pending: replay observations
 ;; not yet served, oldest first; served: how many replay observations were
-;; served. source: the recorded clock ('recording) or the wall clock
-;; ('resumed); base-micros/wall-start-micros: the resumed clock's anchors.
+;; served. source: the recorded clock or the wall clock for 'wall and
+;; 'resumed. base-micros/wall-start-micros: the resumed clock's anchors.
 (struct log-state ([mode #:mutable] [log #:mutable] [pending #:mutable] [served #:mutable]
                    turn [source #:mutable] [base-micros #:mutable]
                    [wall-start-micros #:mutable]
@@ -120,7 +120,7 @@
 
 (define (state-read st)
   (case (log-state-mode st)
-    [(recording)
+    [(recording wall)
      (define-values (seconds micros) (mdl-clock-now (log-state-source st)))
      (log! st seconds micros)]
     [(replaying)
@@ -175,13 +175,16 @@
   (set-log-state-wall-start-micros! st (read-micros wall))
   (set-log-state-mode! st 'resumed))
 
-;; End of replay: every observation must have been served (else a missing
-;; read); the clock then resumes from the last observation on WALL.
-(define (mdl-clock-finish-replay! clock #:wall wall)
+;; End of replay: every observation must have been served. The default
+;; resumes logical time from the last observation. Wall mode instead reads
+;; through WALL, preserving elapsed downtime for an application image.
+(define (mdl-clock-finish-replay! clock #:wall wall #:mode [mode 'resumed])
   (unless (logging-clock? clock)
     (raise-argument-error 'mdl-clock-finish-replay! "replaying mdl-clock" clock))
   (unless (mdl-clock? wall)
     (raise-argument-error 'mdl-clock-finish-replay! "mdl-clock?" wall))
+  (unless (memq mode '(resumed wall))
+    (raise-argument-error 'mdl-clock-finish-replay! "(or/c 'resumed 'wall)" mode))
   (define st (logging-clock-state clock))
   (unless (eq? (log-state-mode st) 'replaying)
     (error 'mdl-clock-finish-replay! "the clock is not replaying (mode ~a)" (log-state-mode st)))
@@ -191,8 +194,13 @@
                   left (if (= left 1) "" "s") (+ left (log-state-served st))))
   (when (null? (log-state-log st))
     (error 'mdl-clock-finish-replay! "no observation to resume from"))
-  (define last (car (log-state-log st)))
-  (resume! st (total-micros (clock-observation-seconds last) (clock-observation-micros last)) wall))
+  (case mode
+    [(resumed)
+     (define last (car (log-state-log st)))
+     (resume! st (total-micros (clock-observation-seconds last) (clock-observation-micros last)) wall)]
+    [(wall)
+     (set-log-state-source! st wall)
+     (set-log-state-mode! st 'wall)]))
 
 (define (mdl-clock-mode clock)
   (unless (mdl-clock? clock) (raise-argument-error 'mdl-clock-mode "mdl-clock?" clock))
@@ -214,7 +222,7 @@
   (if (logging-clock? clock)
       (let ([st (logging-clock-state clock)])
         (case (log-state-mode st)
-          [(recording) (mdl-clock-live? (log-state-source st))]
+          [(recording wall) (mdl-clock-live? (log-state-source st))]
           [(replaying) #f]
           [(resumed) #t]))
       (mdl-clock-declared-live? clock)))

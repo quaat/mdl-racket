@@ -4489,3 +4489,34 @@ write to the slot. A mismatch, extra or missing observation, or unreachable
 boundary refuses the image. Reconstruction has no live output and makes no
 changes to the active game. The separate continuation step still needs to
 adopt the restoring process's RNG and wall clock before ROOM-INFO and RDCOM.
+
+**Activation of a verified game image.** Host continuation re-enters the
+normal REP loop with the verified session's current REP and skips the
+startup entry and its printed return value. The game already calls
+ROOM-INFO T at RDCOM entry. The host copies the RNG from the restoring
+session without drawing or reseeding it and switches the candidate from
+recorded clock observations to the restoring process's wall source and
+time zone. An image recorded with the host local zone requires that
+zone to remain available for verifying its original clock history. An
+image recorded in UTC can be verified independently of the host local
+zone. These host
+operations are separate from MDL RESTORE and from the resumed logical
+clock used by C2. Only the verified candidate can receive subsequent
+terminal input. A failed validation returns through the original
+DO-RESTORE with MDL FALSE. After a successful activation, the old game
+never processes any further input or demons.
+
+**Saving after a RESTORE.** A continued game's input and clock history
+retains the replay prefix that produced the saved state. A versioned game
+history envelope marks each earlier verified DO-SAVE where the host
+discarded the suspended turn and re-entered REP. Each marker records its
+input unit count, the restoring process's natural START seed and draw
+count, and its zone. The host verifies the process RNG against that origin
+before issuing a marker. Reconstruction reaches each marker through
+ordinary recorded input, derives the earlier continuation's RNG from the
+seed and draw count, and performs the same host REP entry while its
+terminal ports remain isolated. The final DO-SAVE still requires the
+complete state, transcript, clock and RNG verification. The input count
+must increase at each earlier marker. Envelope size, marker count and
+total replay RNG draws are bounded before candidate creation. An image
+without continuation markers uses the existing SAVE-call image format.
