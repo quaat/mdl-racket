@@ -1934,6 +1934,8 @@
                             input-observer
                             ;; #172 C3: host-only SAVE-call observer.
                             save-observer
+                            ;; #172 C3: host-only RESTORE decision observer.
+                            restore-observer
                             ;; M4 S9 (#170): how many times TIME was called
                             ;; in this session (host-only; TIME's value).
                             [time-calls #:mutable]
@@ -1960,6 +1962,7 @@
                              #:time-zone [time-zone 'local]
                              #:input-observer [input-observer #f]
                              #:save-observer [save-observer #f]
+                             #:restore-observer [restore-observer #f]
                              #:read-only-files [read-only-files '()]
                              #:read-only-reader [read-only-reader #f]
                              #:decl-violation-recorder [decl-violation-recorder #f])
@@ -1981,6 +1984,11 @@
                    (procedure-arity-includes? save-observer 2)))
     (raise-argument-error 'make-mdl-atom-space "(or/c #f (procedure-arity-includes/c 2))"
                           save-observer))
+  (unless (or (not restore-observer)
+              (and (procedure? restore-observer)
+                   (procedure-arity-includes? restore-observer 2)))
+    (raise-argument-error 'make-mdl-atom-space "(or/c #f (procedure-arity-includes/c 2))"
+                          restore-observer))
   (unless (mdl-time-zone? time-zone)
     (raise-argument-error 'make-mdl-atom-space "(or/c 'local 'utc)" time-zone))
   (define named (make-hasheq))
@@ -2055,7 +2063,7 @@
               ;; R1 channels: the canonical seeded ROOT INCHAN/OUTCHAN
               ;; (seed-root! fails if either is missing from the inventory).
               (seed-root! "INCHAN") (seed-root! "OUTCHAN") (make-weak-hasheq)
-              '() clock time-zone '() '() input-observer save-observer 0
+              '() clock time-zone '() '() input-observer save-observer restore-observer 0
               read-only-files read-only-reader '() decl-violation-recorder))
 
 ;; ROOT names that are not built-in TYPEs or builtin-table SUBRs, each in
@@ -2656,11 +2664,24 @@
     (for ([i (in-range 7 11)]) (mdl-put! view i (string-copy ""))))
   channel)
 
-;; RESTORE stays intentionally unsupported (ADR-0048): it never reads or
-;; writes a file and fails after ordinary SUBR argument evaluation.
+;; ADR-0048 default: RESTORE is strict and never accesses the filesystem.
+;; An opted-in host may report a missing/invalid image as MDL FALSE or raise
+;; a nonlocal transfer to replace this session. A normal non-FALSE return
+;; cannot be mistaken for restoration. No game-specific branch lives here.
 (define (mdl-restore . args)
-  (error 'RESTORE
-         "restoring a saved image is not supported (maintainer decision 2026-11-23; ADR-0048)"))
+  (define observer (atom-space-restore-observer (current-mdl-atom-space)))
+  (unless observer
+    (error 'RESTORE
+           "restoring a saved image is not supported (maintainer decision 2026-11-23; ADR-0048)"))
+  (unless (= (length args) 1)
+    (error 'RESTORE "RESTORE expects one file-spec STRING for host observation"))
+  (define file-spec
+    (mdl-string-snapshot 'RESTORE (car args)
+                         "RESTORE expects one file-spec STRING for host observation"))
+  (define decision (observer (current-mdl-function-name) (string-copy file-spec)))
+  (unless (eq? decision #f)
+    (error 'RESTORE "restore observer returned unexpectedly; a successful restore must transfer control"))
+  (mdl-false '()))
 
 ;; ADR-0049 (maintainer decision 2026-11-23, "Inert REP + host loop"): a
 ;; predefined host value whose TYPE is SUBR (pinned Confusion: <TYPE ,REP> is
@@ -3436,6 +3457,7 @@
                           #:time-zone [time-zone 'local]
                           #:input-observer [input-observer #f]
                           #:save-observer [save-observer #f]
+                          #:restore-observer [restore-observer #f]
                           #:read-only-files [read-only-files '()]
                           #:read-only-reader [read-only-reader #f]
                           #:decl-violation-recorder [decl-violation-recorder #f])
@@ -3444,6 +3466,7 @@
                                                     #:time-zone time-zone
                                                     #:input-observer input-observer
                                                     #:save-observer save-observer
+                                                    #:restore-observer restore-observer
                                                     #:read-only-files read-only-files
                                                     #:read-only-reader read-only-reader
                                                     #:decl-violation-recorder

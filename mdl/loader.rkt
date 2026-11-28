@@ -95,6 +95,9 @@
 ;; valid SAVE is recorded, before SAVE returns to its compiled caller. It
 ;; receives that caller's lexical MDL ATOM and a detached file-spec STRING.
 ;; A missing observer leaves ADR-0048 unchanged; MDL code cannot access it.
+;; restore-observer (#172 C3): an optional host-only RESTORE decision callback.
+;; It receives a compiled caller ATOM and detached file-spec STRING. It may
+;; return #f for a failed image or transfer control out of the old session.
 ;; decl-violation-recorder (M4 #196; diagnostic only, SEMANTICS "Diagnostic-
 ;; only: attached-declaration violation recorder"): #f (the default) or a
 ;; host-only, test-only procedure of one argument. Attached #DECLs are not
@@ -112,6 +115,7 @@
                           #:time-zone [time-zone 'local]
                           #:input-observer [input-observer #f]
                           #:save-observer [save-observer #f]
+                          #:restore-observer [restore-observer #f]
                           #:read-only-files [read-only-files '()]
                           #:decl-violation-recorder [decl-violation-recorder #f])
   (define root (canonical-path (path->complete-path source-root)))
@@ -137,6 +141,7 @@
                                     #:clock clock #:time-zone time-zone
                                     #:input-observer input-observer
                                     #:save-observer save-observer
+                                    #:restore-observer restore-observer
                                     #:read-only-files read-only-files
                                     #:decl-violation-recorder decl-violation-recorder
                                     #:read-only-reader

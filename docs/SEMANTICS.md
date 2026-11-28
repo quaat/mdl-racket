@@ -4443,3 +4443,19 @@ must also verify the pinned source and patched definition before accepting
 that caller.
 This observer records a candidate checkpoint only; it does not establish
 RESTORE or PLAYABLE support.
+
+**Host RESTORE decision slice.** A session may independently opt into a
+host-only `#:restore-observer`. Without one, ADR-0048's strict unsupported
+RESTORE is unchanged. With one, a RESTORE call must have exactly one STRING
+file-spec; it receives the same compiled caller ATOM (or `#f`) and a detached
+STRING copy after validation. It may return Racket `#f` only to report a
+missing or invalid image, in which case RESTORE returns an MDL FALSE and
+the current session continues through the game's own control flow. Any
+other normal callback return is a strict host error; a successful image
+transfer must raise a host-owned nonlocal transfer caught outside the old
+session. Callback errors propagate unchanged. No MDL code can install or
+invoke the callback. The eventual `zork/` observer must reject every caller
+other than the verified patched DO-RESTORE, and must verify the pinned
+file-spec, source and installed definition before attempting a restore.
+Returning FALSE for an invalid game image is a safe failure policy, not a
+claim that corrupted native Confusion images behave identically.

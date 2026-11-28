@@ -19,6 +19,19 @@ five M4 acceptance terms unchanged. See
 [failing-before route](evidence/M4/C3-FAIL-BEFORE.md). All five mainline M4
 terms remain as in the heading; INV-06 and #172 stay open.
 
+## M4 C3 RESTORE decision branch (2026-11-28)
+
+The same local branch now also has an opted-in host RESTORE decision callback.
+Its default remains strict. A native C1 P6b-shaped missing-image route
+(`save`, `restore`, `score`) returns through the game's parser and scores
+0/500 in 3 moves; a private transfer raised by DO-RESTORE reaches the host
+unchanged. `make test` exits 0 (5,721 Racket checks, 136 Python passed),
+`test-historical` exits 0, and native `m3-check` passes 7/7. Independent
+review found no blocker. `m4-check` has not yet been rerun on this change.
+There is still no durable game image or successful restore, so INV-06, #172
+and the five mainline M4 terms are unchanged. See
+[C3 RESTORE evidence](evidence/M4/C3-RESTORE-OBSERVER.md).
+
 ## M4 C2 branch update (2026-11-27)
 
 On the isolated branch `feat/172-host-checkpoint` based on `98ed6c4`,
