@@ -105,7 +105,11 @@ contained `65ec0f4` as a commit. Its `test-conformance-harness` exited 0
 with 33 passed, exercising validation of the original retained evidence
 without relying on objects from the developer's shared clone. In that same
 clean checkout, `make test-manual` exited 0 with 74 PASS and 14 XFAIL,
-0 FAIL and 0 XPASS; its report records the clean rebase graph revision.
+0 FAIL and 0 XPASS. Its revision-bound report is retained as
+[`rebase-manual-summary.json`](rebase-manual-summary.json) with runtime and
+runner revision `586add26b50d27d6e004d207b34e3958a9c255d9` and
+passes `validate_manual(..., historical=True)` against the active manifest.
+The later evidence-only commits change neither runtime nor runner digest.
 
 Independent Codex review found the unreachable-evidence risk above and
 stale mainline labels in README/STATUS; both were corrected. It also noted
