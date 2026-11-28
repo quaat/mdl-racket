@@ -66,6 +66,7 @@ worktree PLTCOLLECTS):
 | `make test` | 0; 5,701 Racket checks, 136 Python passed, 1 deselected |
 | `/tmp/c3-make test-historical` | 0; historical probes and 39 Racket checks passed |
 | `M3_NATIVE=require MAKE=/tmp/c3-make /tmp/c3-make m3-check` | 0; 7/7 incl. fresh native parity |
+| `MAKE=/tmp/c3-make /tmp/c3-make m4-check` | 0 on code commit `1659c7310f760d98ea37d64ae2b75ebe4a5679e8`; 26/26 scenarios, persistence and two launcher sub-checks passed; SCENARIO_PARITY PASS, GAMEPLAY_RELIABILITY NOT YET 20/23, PLAYABLE NOT RUN, FULL_COMPLETION NOT RUN, M4_ACCEPTED NOT YET |
 | `raco test tests/game_save_restore_xfail.rkt` | 1; expected strict RESTORE failure |
 
 `/tmp/c3-make` verifies both pinned upstream checkouts by commit, clean

@@ -12,8 +12,10 @@ unsupported RESTORE; no game image or player-facing resume is claimed.
 `test-historical` exits 0, and `M3_NATIVE=require make m3-check` passes 7/7.
 Independent Codex review found and verified fixes for caller attribution
 across interpreted functions and test-runner inclusion; its final re-review
-found no blocking finding. The M4 gate is being rerun on the final branch
-diff. See [C3 observation evidence](evidence/M4/C3-SAVE-OBSERVER.md) and
+found no blocking finding. `m4-check` exits 0 on code commit `1659c73`:
+all 26 scenarios, persistence and both launcher sub-checks pass, with the
+five M4 acceptance terms unchanged. See
+[C3 observation evidence](evidence/M4/C3-SAVE-OBSERVER.md) and
 [failing-before route](evidence/M4/C3-FAIL-BEFORE.md). All five mainline M4
 terms remain as in the heading; INV-06 and #172 stay open.
 
