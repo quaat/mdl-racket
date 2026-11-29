@@ -184,3 +184,20 @@ cite the continuous 500-point route with native checkpoints. The
 uninterrupted and fresh-process resume targets must both pass for
 FULL_COMPLETION. Final acceptance continues to run the per-prefix
 protocol for the existing 26 scenarios. [Completion evidence](FULL-COMPLETION.md)
+
+## Baseline v2 approval and version-bound approval (2026-11-29)
+
+The maintainer approved baseline version 2 (36 required branches: the 23
+of version 1 and the 13 added by Phase D) on 2026-11-29, decision D3
+(ADR-0063 amendment). Before this change the gate read only the first
+word of `list_status`, so version 2 inherited version 1's approval text
+and printed "branch list APPROVED (baseline v2)" before the maintainer had
+reviewed it. `gameplay-branches.json` now has a `baseline_approval`
+record bound to the baseline version, the required-branch count and the
+SHA-256 of the sorted required branch ids. `m4_check.py` reports the list
+as NOT APPROVED, and GAMEPLAY_RELIABILITY as NOT YET, when any of these
+differ. `tests/test_m4_check.py` covers a bumped version, an added
+branch whose check passes, a removed or renamed branch, a malformed
+record, and the real list extended to a hypothetical version 3. The
+approval covers the declared minimum contract only. It is not exhaustive
+gameplay coverage.

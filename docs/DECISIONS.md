@@ -2645,6 +2645,38 @@ score ledger. The two completion targets exercise uninterrupted play
 and two fresh-process resumes. The 26 scenario per-prefix runs remain
 required by final acceptance. [Full completion evidence](evidence/M4/FULL-COMPLETION.md)
 
+### Amendment (maintainer decision D3, 2026-11-29): baseline v2 approved; approval is version-bound
+
+- *Approval.* The maintainer approved gameplay baseline version 2: the 36
+  required branches in `docs/evidence/M4/gameplay-branches.json`, that is,
+  all 23 branches of version 1 and the 13 branches Phase D added. The
+  approval is not a claim that every game behaviour is exercised;
+  non-completion-critical branches are deferred with source-justified
+  dispositions in `evidence/M4/COMPLETION-BRANCH-DISPOSITIONS.md`.
+- *Defect corrected.* Until this amendment `scripts/m4_check.py` read only
+  the first word of `list_status`. Version 2 was committed with version 1's
+  `APPROVED` text, so the report printed "branch list APPROVED (baseline
+  v2)" before the maintainer had seen the additions. An approval must not
+  carry over to a list the maintainer has not approved.
+- *Mechanism.* The list carries a `baseline_approval` record with
+  `baseline_version`, `approved_by`, `date`, `decision`,
+  `required_branches` and `required_branch_ids_sha256` (SHA-256 over the
+  sorted required branch ids, one per line). The list counts as approved
+  only when `list_status` begins APPROVED, the record names the current
+  `baseline_version`, and the count and digest equal the current required
+  set. Any later baseline, and any added, removed or renamed required
+  branch, is unapproved; GAMEPLAY_RELIABILITY is then NOT YET whatever
+  passes. Regression tests: `tests/test_m4_check.py`
+  (`test_approval_is_bound_to_the_baseline_version`,
+  `test_added_required_branch_is_unapproved_even_when_covered`,
+  `test_removed_or_renamed_required_branch_is_unapproved`,
+  `test_real_next_baseline_would_be_unapproved` and the malformed-record
+  cases).
+- *Limit.* The record is a committed statement of a maintainer decision,
+  like the rest of this file. It is integrity against drift, not
+  authentication; an agent must not write one for a baseline the
+  maintainer has not approved.
+
 ## ADR: Binding primitives take ATOMs only; hosts resolve names without interning (M4 issue #199)
 
 Status: proposed (2026-11-26, branch `fix/199-binding-atom-string`).

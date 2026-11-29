@@ -34,6 +34,12 @@ MANIFEST = {
 BRANCHES = {
     "list_status": "APPROVED test list",
     "baseline_version": 1,
+    "baseline_approval": {
+        "baseline_version": 1, "approved_by": "maintainer", "date": "2026-11-26",
+        "decision": "test approval", "required_branches": 2,
+        "required_branch_ids_sha256":
+            "c0ca7e83d47282b99c10e6953b06390868af7511158d7e7aceca237c9b5b7b3a",
+    },
     "baseline_history": [{"version": 1}],
     "categories": [
         {"name": "combat", "branches": [
@@ -151,6 +157,94 @@ def test_baseline_version_must_match_history():
     assert any("baseline_version" in p for p in problems)
     b["baseline_history"].append({"version": 2})
     assert not any("baseline_version" in p for p in m.completeness_problems(MANIFEST, MAKEFILE, FILES, b))
+
+
+def _approved_with(extra_branch=None, **changes):
+    b = deepcopy(BRANCHES)
+    if extra_branch:
+        b["categories"][0]["branches"].append(extra_branch)
+    b.update(changes)
+    return b
+
+
+def test_approval_is_bound_to_the_baseline_version():
+    """ADR-0063 amendment (2026-11-29): approving baseline N approves only N."""
+    b = _approved_with(baseline_version=2, baseline_history=[{"version": 1}, {"version": 2}])
+    assert m.approval_problems(b)
+    t = m.gameplay_reliability_term(b, ALL_PASS)
+    assert t["status"] == NOT_YET
+    assert "branch list NOT APPROVED" in t["scope"]
+    assert any("baseline v1" in r and "baseline v2" in r for r in t["reasons"])
+
+
+def test_added_required_branch_is_unapproved_even_when_covered():
+    """A new required branch whose check passes cannot ride on the old approval,
+    with or without a version bump."""
+    extra = {"id": "combat.three", "required": True, "checks": ["test-m4-a"]}
+    same_version = _approved_with(extra_branch=extra)
+    assert m.branch_status(extra, ALL_PASS) == PASS
+    assert m.gameplay_reliability_term(same_version, ALL_PASS)["status"] == NOT_YET
+    bumped = _approved_with(extra_branch=extra, baseline_version=2,
+                            baseline_history=[{"version": 1}, {"version": 2}])
+    assert m.gameplay_reliability_term(bumped, ALL_PASS)["status"] == NOT_YET
+    # Copying the version number alone into the approval is not enough either.
+    bumped["baseline_approval"]["baseline_version"] = 2
+    t = m.gameplay_reliability_term(bumped, ALL_PASS)
+    assert t["status"] == NOT_YET
+    assert any("differ from the approved set" in r for r in t["reasons"])
+
+
+def test_removed_or_renamed_required_branch_is_unapproved():
+    removed = deepcopy(BRANCHES)
+    removed["categories"][0]["branches"].pop()
+    assert m.gameplay_reliability_term(removed, ALL_PASS)["status"] == NOT_YET
+    renamed = deepcopy(BRANCHES)
+    renamed["categories"][0]["branches"][1]["id"] = "combat.other"
+    assert m.gameplay_reliability_term(renamed, ALL_PASS)["status"] == NOT_YET
+    optional = deepcopy(BRANCHES)
+    optional["categories"][0]["branches"][1]["required"] = False
+    assert m.gameplay_reliability_term(optional, ALL_PASS)["status"] == NOT_YET
+
+
+@pytest.mark.parametrize("approval", [
+    None, "APPROVED", [], {},
+    {"baseline_version": True},
+    {"baseline_version": "1"},
+])
+def test_missing_or_malformed_approval_record_is_unapproved(approval):
+    b = deepcopy(BRANCHES)
+    if approval is None:
+        del b["baseline_approval"]
+    else:
+        b["baseline_approval"] = approval
+    assert m.gameplay_reliability_term(b, ALL_PASS)["status"] == NOT_YET
+
+
+@pytest.mark.parametrize("field", ["approved_by", "date", "decision"])
+def test_approval_record_needs_its_text_fields(field):
+    for value in ("", "  ", None, 7):
+        b = deepcopy(BRANCHES)
+        b["baseline_approval"][field] = value
+        assert m.gameplay_reliability_term(b, ALL_PASS)["status"] == NOT_YET
+
+
+def test_real_next_baseline_would_be_unapproved():
+    """The committed approval covers baseline v2 only: a v3, or a 37th required
+    branch covered by a passing check, cannot give GAMEPLAY_RELIABILITY PASS."""
+    manifest, branches = m.load_json(m.MANIFEST), m.load_json(m.BRANCHES)
+    assert m.approval_problems(branches) == []
+    assert branches["baseline_approval"]["baseline_version"] == 2
+    every_pass = {t: {"status": PASS} for t in m.manifest_targets(manifest)}
+    v3 = deepcopy(branches)
+    v3["baseline_version"] = 3
+    v3["baseline_history"].append({"version": 3})
+    v3["blocking_inventory"] = []
+    assert m.gameplay_reliability_term(v3, every_pass)["status"] == NOT_YET
+    grown = deepcopy(branches)
+    grown["blocking_inventory"] = []
+    grown["categories"][0]["branches"].append(
+        {"id": "combat.new", "required": True, "checks": ["test-m4-thief-fight"]})
+    assert m.gameplay_reliability_term(grown, every_pass)["status"] == NOT_YET
 
 
 def test_approved_branch_list_scope_names_the_baseline():

@@ -224,10 +224,56 @@ def list_status_word(branches: dict) -> str:
     return (status.split(" ")[0] if isinstance(status, str) else "") or "UNSPECIFIED"
 
 
+def required_branch_ids(branches: dict) -> list[str]:
+    return sorted(b["id"] for cat in branches.get("categories", [])
+                  for b in cat.get("branches", []) if b.get("required", True))
+
+
+def branch_set_digest(branches: dict) -> str:
+    """SHA-256 over the sorted required-branch ids, one per line."""
+    return hashlib.sha256("\n".join(required_branch_ids(branches)).encode("utf-8")).hexdigest()
+
+
+APPROVAL_TEXT_FIELDS = ("approved_by", "date", "decision")
+
+
+def approval_problems(branches: dict) -> list[str]:
+    """Why the required-branch list is not maintainer-approved (empty: approved).
+
+    The approval is bound to one baseline (ADR-0063 amendment, 2026-11-29):
+    `baseline_approval` must name the current `baseline_version` and the exact
+    set of required branch ids. A later baseline, or any added, removed or
+    renamed required branch, is unapproved until the maintainer's approval of
+    that baseline is recorded. A PROVISIONAL or unspecified list is unapproved."""
+    problems = []
+    if list_status_word(branches) != "APPROVED":
+        problems.append(f"list_status {list_status_word(branches)}")
+    version = branches.get("baseline_version")
+    if not isinstance(version, int) or isinstance(version, bool):
+        problems.append("no integer baseline_version")
+    approval = branches.get("baseline_approval")
+    if not isinstance(approval, dict):
+        problems.append("no baseline_approval record")
+        return problems
+    if approval.get("baseline_version") != version or isinstance(
+            approval.get("baseline_version"), bool):
+        problems.append(f"baseline_approval is for baseline v{approval.get('baseline_version')}, "
+                        f"the list is baseline v{version}")
+    ids = required_branch_ids(branches)
+    if approval.get("required_branches") != len(ids):
+        problems.append(f"baseline_approval covers {approval.get('required_branches')} "
+                        f"required branches, the list has {len(ids)}")
+    if approval.get("required_branch_ids_sha256") != branch_set_digest(branches):
+        problems.append("the required branch ids differ from the approved set")
+    for field in APPROVAL_TEXT_FIELDS:
+        value = approval.get(field)
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"baseline_approval has no {field}")
+    return problems
+
+
 def list_approved(branches: dict) -> bool:
-    """The maintainer approved the required-branch list (ADR-0063 amendment,
-    2026-11-26). A PROVISIONAL or unspecified list can never give PASS."""
-    return list_status_word(branches) == "APPROVED"
+    return not approval_problems(branches)
 
 
 def gameplay_reliability_term(branches: dict, results: dict) -> dict:
@@ -254,10 +300,11 @@ def gameplay_reliability_term(branches: dict, results: dict) -> dict:
         reasons.append("covering check not run: " + ", ".join(not_run))
     if not per:
         reasons.append("no required branches declared")
-    approved = list_approved(branches)
+    unapproved = approval_problems(branches)
+    approved = not unapproved
     if not approved:
         reasons.append("the required-branch list is not maintainer-approved "
-                       f"(list_status {list_status_word(branches)})")
+                       f"({'; '.join(unapproved)})")
     if failed:
         status = FAIL
     elif uncovered or open_items or not per or not approved:
@@ -269,7 +316,7 @@ def gameplay_reliability_term(branches: dict, results: dict) -> dict:
     covered = len(per) - len(uncovered)
     return {"status": status,
             "scope": f"{covered} of {len(per)} required branches have a covering check; "
-                     f"branch list {list_status_word(branches)}"
+                     f"branch list {'APPROVED' if approved else 'NOT APPROVED'}"
                      + (f" (baseline v{branches['baseline_version']})"
                         if approved and branches.get("baseline_version") else ""),
             "reasons": reasons, "branches": per, "blocking_open": open_items}
