@@ -411,7 +411,13 @@ def record_repo(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "ROOT", tmp_path)
     (tmp_path / "sources.lock.json").write_text(_json.dumps(LOCK), encoding="utf-8")
     git_ok = {"ls-files": True, "merge-base": True}
-    monkeypatch.setattr(m, "git", lambda *a: "" if git_ok.get(a[0], False) else None)
+    git_out = {"diff": "", "status": ""}
+    monkeypatch.setattr(m, "MANIFEST", tmp_path / "tests/scenarios/m4-manifest.json")
+    def fake_git(*a):
+        if a[0] in git_out:
+            return git_out[a[0]]
+        return "" if git_ok.get(a[0], False) else None
+    monkeypatch.setattr(m, "git", fake_git)
     man = deepcopy(MANIFEST)
     man["m4_plan_requirements"].append({"id": "R5", "text": "exceptions justified",
                                         "satisfied_by_term": None,
@@ -426,6 +432,7 @@ def record_repo(tmp_path, monkeypatch):
             path.write_text(text, encoding="utf-8")
         return acc(_terms(), man)
     run.git_ok = git_ok
+    run.git_out = git_out
     return run
 
 
@@ -473,6 +480,33 @@ def test_record_must_be_committed_and_anchored(record_repo):
     record_repo.git_ok["merge-base"] = False
     t = record_repo(GOOD_RECORD)
     assert t["status"] == NOT_YET and any("not an ancestor" in r for r in t["reasons"])
+
+
+def test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs(record_repo):
+    """ADR-0063 amendment (2026-11-29): the accepted commit is the reviewed
+    commit plus the record, the manifest pointer and documentation."""
+    record_repo.git_out["diff"] = "r5.md\ntests/scenarios/m4-manifest.json\nREADME.md\n" \
+                                  "docs/STATUS.md\ndocs/evidence/M4/M4-CHECK.md\n"
+    assert record_repo(GOOD_RECORD)["status"] == PASS
+    for extra in ("mdl/runtime/core.rkt", "zork/game-command.rkt", "scripts/m4_check.py",
+                  "tests/historical_full_completion_test.rkt", "Makefile",
+                  ".github/workflows/reference.yml",
+                  "docs/evidence/M4/gameplay-branches.json",
+                  "docs/evidence/M4/full-completion-reference.json", "sources.lock.json"):
+        record_repo.git_out["diff"] = "r5.md\n" + extra + "\n"
+        t = record_repo(GOOD_RECORD)
+        assert t["status"] == NOT_YET, extra
+        assert any("changed since the reviewed commit" in r and extra in r for r in t["reasons"])
+    record_repo.git_out["diff"] = None
+    assert record_repo(GOOD_RECORD)["status"] == NOT_YET
+
+
+def test_uncommitted_changes_never_accept(record_repo):
+    record_repo.git_out["status"] = " M r5.md"
+    t = record_repo(GOOD_RECORD)
+    assert t["status"] == NOT_YET and any("uncommitted changes" in r for r in t["reasons"])
+    record_repo.git_out["status"] = None
+    assert record_repo(GOOD_RECORD)["status"] == NOT_YET
 
 
 def test_real_draft_never_counts():

@@ -2677,6 +2677,25 @@ required by final acceptance. [Full completion evidence](evidence/M4/FULL-COMPLE
   authentication; an agent must not write one for a baseline the
   maintainer has not approved.
 
+### Amendment (2026-11-29): the R5 record is bound to the reviewed revision
+
+Found by the integrating session while preparing the R5 handover. The gate
+required only that the record's `Reviewed commit` be an ancestor of the
+checked commit, and that the record be a tracked file. Two false positives
+were possible: any amount of runtime or test change could sit between the
+reviewed commit and the accepted one, and an uncommitted local edit of a
+tracked record counted. Now:
+
+- between the reviewed commit and the checked commit, only the record
+  itself, `tests/scenarios/m4-manifest.json` (the line citing the record),
+  `README.md` and Markdown files under `docs/` may differ. Any other changed
+  path leaves M4_ACCEPTED at NOT YET and is named in the report;
+- the tracked working tree must be clean.
+
+The check still verifies form and anchoring, never the truth of the record.
+Tests: `test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs`,
+`test_uncommitted_changes_never_accept` in `tests/test_m4_check.py`.
+
 ## ADR: Binding primitives take ATOMs only; hosts resolve names without interning (M4 issue #199)
 
 Status: proposed (2026-11-26, branch `fix/199-binding-atom-string`).

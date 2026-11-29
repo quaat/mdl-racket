@@ -437,7 +437,41 @@ def maintainer_record_problems(path: Path, lock_commits: list[str] | None = None
         if sha is not None and git("merge-base", "--is-ancestor", sha, "HEAD") is None:
             problems.append(f"reviewed commit {sha[:12]} is not an ancestor of the checked "
                             "commit, or git is unavailable")
+        elif sha is not None:
+            problems += revision_binding_problems(sha, rel_path)
+        # The record that counts is the committed one: an uncommitted edit of
+        # a tracked file (PENDING changed to ACCEPTED locally) must not pass.
+        dirty = git("status", "--porcelain", "--untracked-files=no")
+        if dirty is None:
+            problems.append("git status is unavailable; a clean tracked tree cannot be shown")
+        elif dirty:
+            problems.append("the tracked working tree has uncommitted changes; acceptance "
+                            "is computed for a committed revision only")
     return problems
+
+
+# What may differ between the commit the maintainer reviewed and the commit
+# being accepted (ADR-0063 amendment, 2026-11-29): the record itself, the
+# manifest line that cites it, and documentation. Anything else (runtime,
+# game adapter, tests, fixtures, scripts, Makefile, workflows, evidence data)
+# means the accepted revision is not the reviewed one.
+def acceptance_delta_allowed(path: str, record_path: str) -> bool:
+    if path in (record_path, MANIFEST.relative_to(ROOT).as_posix(), "README.md"):
+        return True
+    return path.startswith("docs/") and path.endswith(".md")
+
+
+def revision_binding_problems(sha: str, record_path: str) -> list[str]:
+    changed = git("diff", "--name-only", sha, "HEAD")
+    if changed is None:
+        return ["cannot list the changes since the reviewed commit (git unavailable)"]
+    outside = sorted(p for p in changed.splitlines()
+                     if p and not acceptance_delta_allowed(p, record_path))
+    if outside:
+        shown = ", ".join(outside[:8]) + (" ..." if len(outside) > 8 else "")
+        return [f"files other than the record, the manifest and documentation changed "
+                f"since the reviewed commit {sha[:12]}: {shown}"]
+    return []
 
 
 def m4_accepted_term(terms: dict, manifest: dict, results: dict,
