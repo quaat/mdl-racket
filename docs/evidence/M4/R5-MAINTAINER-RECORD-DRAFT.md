@@ -46,6 +46,14 @@ that M4 relies on. The ADRs are in [DECISIONS](../../DECISIONS.md).
 | PRINT, PRIN1 and OBLIST trailers follow the manual; error classes A/B/C | ADR-0064; [PRINT](I173-PRINT.md), [HANDLE](I173-HANDLE.md) | Pinned Confusion stubs HANDLER and EVENT, so the manual is the specification there. |
 | Representation choices: one SEGMENT representation, the CHARACTER range on CHTYPE, TOP as a storage view, zero-argument MAX, TYPE of compiled functions | ADR-0056 to ADR-0060; [SEMANTICS](../../SEMANTICS.md) | Each follows the manual or records an explicit runtime contract where Confusion differs. |
 | Binding primitives take ATOMs only | the #199 ADR | Pinned Confusion rejects STRINGs there. |
+| FIX and WORD are the manual's signed 36-bit quantities; RANDOM is a session-owned 36-bit generator | ADR-0011, ADR-0045 | The manual's widths, not the reference build's native width. RANDOM output is checked against pinned Confusion fixtures. |
+| Storage accounting and GC are logical (a ledger of manual word counts), not PDP-10 memory | ADR-0044; [DEVIATIONS](../../conformance/DEVIATIONS.md) | The game only needs GC's event and a plausible count. |
+| Interrupts: events and handlers are registered and scheduled per session; several predefined sources (IPC, BLOCKED and others) have no real event source | ADR-0043, ADR-0047, the #102 ADR | The game registers handlers it never needs dispatched from an operating system. |
+| The clock and time zone are session-owned host inputs; TIME returns a session call count | ADR-0052; #170 | Reproducible transcripts under a fixed clock. |
+| QUIT ends the session through a host signal; UNWIND cleanups run for MDL transfers only | ADR-0054, ADR-0051 | The host owns process exit. |
+| Where the manual and Confusion differ and the manual was followed: GDECL is enforced, NEWTYPE keeps its declaration Pattern, AND? is eager | ADR-0034, ADR-0033, ADR-0035 | Recorded per case; the game runs under both. |
+| Transcript comparison allows exactly two presentation differences from native: D1, the interpreter's own `LISTENING-AT-LEVEL` and FLOAD `"DONE"` lines; D2, the terminal's newline translation | ADR-0050, ADR-0053 | Neither is game text; game text is compared byte for byte. |
+| Manual examples that differ or are unsupported (DECL? payload, float and WORD printing, GC and TIME results, SQRT, SETLOC, `%%`, PUT deletion) | [DEVIATIONS](../../conformance/DEVIATIONS.md); the 14 XFAIL fixtures | Issue-linked; none is reached by the game's gated routes. |
 
 ## Evidence
 
@@ -76,6 +84,12 @@ Exit 3 alone is not the evidence. The report was read term by term: every
 check has status PASS and exit 0, no check is NOT RUN, `blocking_open` is
 empty, all 36 branches are PASS, both completion checks are PASS, and the
 only entry under M4_ACCEPTED's reasons is R5.
+
+**Evidence archive.** Reports, logs, configuration, pins and reproduction
+notes: branch `evidence/m4-acceptance`, commit
+`7db594fd77be410dd9a142beff69edc14320900b`, archive
+`m4-acceptance-evidence-2026-11-29.tar.gz`, SHA-256
+`8a05c1f84a9572293c1180358fd09e57c5686152ffa624514e6890509d517e24`.
 
 **Gameplay baseline.** Version 3, 36 required branches, approved by the
 maintainer on 2026-11-29 ([gameplay-branches.json](gameplay-branches.json),
@@ -147,6 +161,17 @@ PUTPROP/GETPROP, GET and association lifetime (#179, #186, #187); SQRT
 (#127); CHTYPE to a shadowing NEWTYPE (#129); read-time `%` order (#126);
 `..A` (#134); what a `#lang mdl` module prints (#218); coroutines and
 interrupts.
+
+**Limitations the maintainer accepted for M4 (2026-11-29):** local
+acceptance verification on Racket 7.9 BC; hosted verification on 8.10 BC
+without the per-prefix protocol; Racket CS deferred to release readiness;
+two general-purpose independent reviews in place of the unavailable Codex
+review; no separate agent review of the test-only thief bag-drop change;
+the expected conformance failures; the deviations listed above; strict
+persistence failure behaviour pending #216; deferred gameplay branches
+(#215); outstanding language semantics (#177, #178, #204); local
+single-user execution only. This is not acceptance of the complete MDL
+language specification, nor readiness for shared or networked execution.
 
 **Operational and security limits.**
 

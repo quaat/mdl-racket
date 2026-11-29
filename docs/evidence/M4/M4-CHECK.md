@@ -340,10 +340,35 @@ of the 26 scenarios, 947 boots in total, with no divergence.
 **Not established here.** Milestone acceptance: that needs the maintainer's
 committed R5 record and `make m4-accept` exit 0 on that revision. The run
 was on Racket 7.9 BC; hosted CI covers 8.10 BC without the per-prefix
-protocol; Racket CS is untested (#214). The report and its logs are kept
-outside the repository by the integrating session
-(`artifacts/preserved/m4-accept-e29675f/`, with checksums); they are not
-committed, to keep this change documentation-only.
+protocol; Racket CS is untested (#214).
+
+**Evidence archive.** The complete reports, logs, execution configuration,
+source pins and reproduction notes of this run, with the two earlier runs
+it refers to, are kept outside the source history on the orphan branch
+[`evidence/m4-acceptance`](https://github.com/quaat/mdl-racket/tree/evidence/m4-acceptance),
+commit `7db594fd77be410dd9a142beff69edc14320900b`:
+`m4-acceptance-evidence-2026-11-29.tar.gz`, SHA-256
+`8a05c1f84a9572293c1180358fd09e57c5686152ffa624514e6890509d517e24`, with a
+`SHA256SUMS` covering the archive and each of its 192 files, a README with
+the reproduction commands, and the acceptance report itself as
+`m4-accept-e29675f-m4-check.json`. Paths inside the logs are those of the
+machine that ran them.
+
+**Accepted limitations (maintainer, 2026-11-29).** Local acceptance
+verification on Racket 7.9 BC; hosted verification on 8.10 BC without the
+per-prefix protocol; Racket CS deferred to release readiness; two
+general-purpose independent reviews in place of the unavailable Codex
+review; no separate agent review of the test-only thief bag-drop change;
+the documented expected conformance failures; the documented deviations
+from historical MDL; strict persistence failure behaviour pending #216;
+deferred gameplay branches under #215; outstanding language semantics under
+#177, #178 and #204; local single-user execution only. Accepting these for
+M4 is not acceptance of the complete MDL language specification, nor
+readiness for shared or networked execution.
+
+**After acceptance.** How later release-readiness changes are requalified
+against the revision-bound acceptance, with the M4 record preserved, is in
+[POST-M4-PLAN](../../POST-M4-PLAN.md), "Requalifying later changes".
 
 **Earlier runs, for the record.** The authoring session's `make m4-accept`
 on its candidate `71502b3` exited 3 with all checks and per-prefix passing;
