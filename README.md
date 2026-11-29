@@ -1,6 +1,6 @@
 # MDL on Racket — original Zork preservation harness
 
-> **Status (2026-11-27): `main` (`98ed6c4`) — M0, M1, M2 PASS; M4 in progress (SCENARIO_PARITY PASS for 26 scenarios; GAMEPLAY_RELIABILITY NOT YET, 20 of 23; PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET). M3 (accepted on mainline at `2a86d5d`, 2026-11-23): the original 1977 game loads, initializes, matches native Confusion exactly on the fixed-clock fresh-boot house smoke (SMOKE_PARITY PASS, scoped) and completes a local session that quits through its own code (local session smoke PASS). PLAYABLE NOT RUN. NOT a complete playable game.** This repository is a starting
+> **Status (2026-11-27): `main` (`98ed6c4`) — M0–M3 accepted; M4 in progress. SCENARIO_PARITY PASS for 26 scenarios; GAMEPLAY_RELIABILITY NOT YET, 20 of 23 required branches on baseline v1; PLAYABLE and FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET.** The original 1977 game loads, initializes, matches pinned Confusion on the scoped house smoke, and can quit through its own code. This repository is a starting
 > point for developing an MDL-compatible `#lang mdl` in Racket and validating it
 > against the reconstructed December 1977 Zork running in Confusion.
 >
@@ -46,7 +46,7 @@ OPEN "READ" is a strict error (`make test-m4-help-info`,
 [record](docs/evidence/M4/S10-HELP-INFO.md)).
 
 **Unsupported (strict errors):** RESTORE, writing files, any other file read,
-ACCESS, PRINT (the game's ERROR handler path), non-ASCII
+ACCESS, non-ASCII
 terminal input, a session without an explicit output port (S13, ADR-0050),
 and every MDL construct not listed in [SEMANTICS](docs/SEMANTICS.md). Typed
 `!` follows pinned Confusion (S13: `nor!th` reads as `north`).
@@ -78,17 +78,21 @@ The reference CI workflow runs all of these.
 [STATUS](docs/STATUS.md) and epic
 [#163](https://github.com/quaat/mdl-racket/issues/163):
 
+The M4 report below is the last reported run on `1fcebf9`; #209 and #210
+subsequently added regressions and native evidence. The current `98ed6c4`
+mainline has not received a new aggregate M4 run in this record.
+
 `make m4-check` computes the five terms from the declared
 [scenario manifest](tests/scenarios/m4-manifest.json) and
 [gameplay branches](docs/evidence/M4/gameplay-branches.json) and reports
 them separately ([TESTING](docs/TESTING.md),
-[record](docs/evidence/M4/M4-CHECK.md)). State on **`main` `98ed6c4`**
+[record](docs/evidence/M4/M4-CHECK.md)). Earlier state on **`main` `5b27177`**
 (2026-11-26; local Racket v7.9 BC exit 0, and the hosted reference run on
 PR #202 before its merge (the reference workflow runs on pull requests, not
 on pushes to `main`); the technical result of that content, not milestone
 acceptance):
 
-| Term | State on `main` `98ed6c4` |
+| Term | Last reported M4 run (`1fcebf9`; current mainline rerun pending) |
 |---|---|
 | SCENARIO_PARITY | PASS for the 26 declared scenarios, each under one fixed clock and seed |
 | GAMEPLAY_RELIABILITY | NOT YET: 20 of 23 required branches covered (baseline v1, approved by the maintainer 2026-11-26); uncovered: the game's save, the game's restore, player-facing resume; open blocker INV-06 RESTORE (#172); INV-07 PRINT in HANDLE (#173) resolved by #173 B1/B2 |
@@ -302,13 +306,12 @@ in-game continuation decision, then the C4 persistence gate.
 Evidence: [docs/evidence/M4](docs/evidence/M4/).
 
 **Next steps** (epic #163, approved order of 2026-11-26; [PLAN](docs/PLAN.md) M4):
-1. PRINT and the game's error-handler path (#173, ADR-0064).
-2. Player-facing saves by host-owned replay, then the game's own SAVE and
+1. Player-facing saves by host-owned replay, then the game's own SAVE and
    RESTORE where equivalence is shown (#172, ADR-0061 amendment; ADR-0055
    unchanged for MDL code).
-3. The PLAYABLE gate and a native-backed playthrough to the 500-point ending;
+2. The PLAYABLE gate and a native-backed playthrough to the 500-point ending;
    `make m4-accept` and the maintainer's R5 record.
-4. The semantic and safety backlog (#120, #127, #129, #126, #134), then general
+3. The semantic and safety backlog (#120, #127, #129, #126, #134), then general
    MDL conformance (#177).
 
 **Previous M3 S7 interactive terminal I/O (2026-11-23, `feat/m3-interactive-io`, ADR-0050):**
@@ -965,3 +968,18 @@ the evidence, and update this README when the gate result changes.
 This repository is an independent development scaffold. Local Racket and
 Confusion checks, remote CI, and golden review completed on 2026-11-17.
 See [`docs/STATUS.md`](docs/STATUS.md) for explicit M0 evidence and M1 limits.
+
+## MDL language conformance
+
+L0 is in progress. Run `make install` and `make test-manual` for an
+isolated corpus of MDL manual examples. The original PR #180 baseline on
+Racket 8.10 BC recorded 72 passing loader/frontend checks and 16 tracked
+gaps. The rebased corpus on current `main` resolves the two PRINT checks;
+its result and toolchain are recorded in the
+[rebase evidence](docs/evidence/L0/REBASE-98ed6c4.md).
+The language-conformance workflow also checks the harness and reproducibility
+of the historical inventory. The Zork gates run separately. Explicit associations
+(`PUTPROP`, `GETPROP`) and general `EVAL` remain pending.
+See the [coverage matrix](docs/conformance/MDL-COVERAGE.md),
+[verification evidence](docs/evidence/L0/BASELINE.md) and
+[L1 backlog](docs/conformance/PLAN.md).
