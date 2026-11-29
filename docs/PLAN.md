@@ -235,7 +235,15 @@ session smoke (WP4) is **not** PLAYABLE and not M3 acceptance.
 
 ## M4 — Comprehensive behavioral equivalence
 
-> **Progress (2026-11-26, `main` = `1fcebf9`).** On mainline, each
+> **Progress (2026-11-29, `main` = `86e19d3`).** L0 conformance
+> infrastructure (#180), the C2 host checkpoint (#211) and the game's own
+> save/restore under option A (#212) are integrated; PLAYABLE passes on the
+> hosted merge preview; INV-06 is resolved. Phase D (500-point completion,
+> approved baseline v2 with 36 required branches) is PR #213. M4_ACCEPTED is
+> NOT YET: the integrated `make m4-accept` and the maintainer's R5 record
+> are outstanding. Details in [STATUS](STATUS.md). The earlier note follows.
+>
+> **Earlier progress (2026-11-26, `main` = `1fcebf9`).** On mainline, each
 > scenario-scoped: 26 native-parity scenarios match pinned Confusion
 > (SCENARIO_PARITY PASS); 20 of the 23 approved required gameplay branches
 > are covered (GAMEPLAY_RELIABILITY NOT YET: the three save branches; open

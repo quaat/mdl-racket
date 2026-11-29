@@ -1,6 +1,6 @@
 # MDL on Racket — original Zork preservation harness
 
-> **Status (2026-11-27): `main` (`98ed6c4`) — M0–M3 accepted; M4 in progress. SCENARIO_PARITY PASS for 26 scenarios; GAMEPLAY_RELIABILITY NOT YET, 20 of 23 required branches on baseline v1; PLAYABLE and FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET.** The original 1977 game loads, initializes, matches pinned Confusion on the scoped house smoke, and can quit through its own code. This repository is a starting
+> **Status (2026-11-29): `main` (`86e19d3`) — M0–M3 accepted; M4 in progress, not accepted.** On main, the pinned December 1977 game plays through its own `save` and `restore` (PLAYABLE PASS on the hosted merge preview). The 500-point completion gates and the approved 36-branch gameplay baseline are in PR #213. M4_ACCEPTED is NOT YET: the integrated `make m4-accept` run and the maintainer's R5 record are outstanding. This repository is a starting
 > point for developing an MDL-compatible `#lang mdl` in Racket and validating it
 > against the reconstructed December 1977 Zork running in Confusion.
 >
@@ -78,35 +78,42 @@ The reference CI workflow runs all of these.
 [STATUS](docs/STATUS.md) and epic
 [#163](https://github.com/quaat/mdl-racket/issues/163):
 
-The M4 report below is the last reported run on `1fcebf9`; #209 and #210
-subsequently added regressions and native evidence. The current `98ed6c4`
-mainline has not received a new aggregate M4 run in this record.
-
-The C3 branch (PR #212) supports the game's `save` and `restore`
-through the launcher's `--game-save-dir` option. Its PLAYABLE gate passed
-on that branch across three fresh processes. Reproduce with
-`make test-m4-playable-session` and `make test-m4-game-persistence`.
-See the setup below and [the C3 evidence](docs/evidence/M4/C3-PLAYER-PERSISTENCE.md).
-
 `make m4-check` computes the five terms from the declared
 [scenario manifest](tests/scenarios/m4-manifest.json) and
 [gameplay branches](docs/evidence/M4/gameplay-branches.json) and reports
 them separately ([TESTING](docs/TESTING.md),
-[record](docs/evidence/M4/M4-CHECK.md)). Earlier state on **`main` `5b27177`**
-(2026-11-26; local Racket v7.9 BC exit 0, and the hosted reference run on
-PR #202 before its merge (the reference workflow runs on pull requests, not
-on pushes to `main`); the technical result of that content, not milestone
-acceptance):
+[record](docs/evidence/M4/M4-CHECK.md)). Exit 0 from `make m4-check` is a
+regression result. Milestone acceptance is `make m4-accept` exit 0 with the
+maintainer's committed R5 record, and nothing else.
 
-| Term | Last reported M4 run (`1fcebf9`; current mainline rerun pending) |
-|---|---|
-| SCENARIO_PARITY | PASS for the 26 declared scenarios, each under one fixed clock and seed |
-| GAMEPLAY_RELIABILITY | NOT YET: 20 of 23 required branches covered (baseline v1, approved by the maintainer 2026-11-26); uncovered: the game's save, the game's restore, player-facing resume; open blocker INV-06 RESTORE (#172); INV-07 PRINT in HANDLE (#173) resolved by #173 B1/B2 |
-| PLAYABLE | NOT RUN: no PLAYABLE gate yet (approved definition: start, progress, save, terminate the process, restore in a fresh process, continue, quit); quit-session and launcher sub-checks pass |
-| FULL_COMPLETION | NOT RUN: the real 500-point game, no synthetic endpoint (approved definition); no complete-game run yet |
-| M4_ACCEPTED | NOT YET: needs all four terms and the maintainer's R5 record; final gate `make m4-accept` |
+| Term | `main` `86e19d3` (hosted merge preview of #212, run 46267924051) | Phase D candidate, PR #213 |
+|---|---|---|
+| SCENARIO_PARITY | PASS for the 26 declared scenarios, each under one fixed clock and seed | PASS |
+| GAMEPLAY_RELIABILITY | NOT YET: 23 of 23 branches of baseline v1 covered, INV-06 listed open | 36 of 36 branches of baseline v2 (approved by the maintainer 2026-11-29); INV-06 resolved by C3 |
+| PLAYABLE | PASS: start, progress, `save`, quit, `restore` in a fresh process, save again, quit, restore (three public-launcher processes) | PASS |
+| FULL_COMPLETION | NOT RUN on main | PASS on the reviewed head `71502b3`: 500 points uninterrupted, and 500 points across two game saves in three processes |
+| M4_ACCEPTED | NOT YET | NOT YET: needs the integrated `make m4-accept` and the maintainer's R5 record |
 
-Maintainer decisions of 2026-11-26 (ADR-0048, ADR-0061 and ADR-0063
+What the completion result covers: the pinned December 1977 reconstruction,
+766 player inputs from a fresh boot, a naturally derived START seed, all 23
+scored treasures in the case, the source maximum of 500 points. The game
+saves on the resumed route are taken at 410 points (after input 662) and
+454 points (after input 755). The 36 required branches are a minimum
+contract, not exhaustive gameplay coverage; deferred branches are listed in
+[COMPLETION-BRANCH-DISPOSITIONS](docs/evidence/M4/COMPLETION-BRANCH-DISPOSITIONS.md).
+General MDL language conformance is a separate track
+([conformance status](docs/conformance/STATUS.md), epic #177).
+[Completion evidence](docs/evidence/M4/FULL-COMPLETION.md) ·
+[development status](docs/STATUS.md)
+
+The game's `save` and `restore` work through the launcher's
+`--game-save-dir` option (C3, option A, approved 2026-11-29). Reproduce with
+`make test-m4-playable-session` and `make test-m4-game-persistence`.
+See the setup below and [the C3 evidence](docs/evidence/M4/C3-PLAYER-PERSISTENCE.md).
+Manual §11.6 MDL SAVE/RESTORE (resuming the suspended SAVE activation) is
+not implemented; that is #204.
+
+Earlier maintainer decisions of 2026-11-26 (ADR-0048, ADR-0061 and ADR-0063
 amendments; ADR-0064; ADR-0065): player-facing saves by deterministic
 replay, kept apart from full MDL SAVE/RESTORE continuation semantics; PRINT
 per the manual and a classified error model; the 23-branch baseline and the
