@@ -562,14 +562,25 @@ def test_real_manifest_is_complete():
     assert declared["test-m4-replay-persistence"] == "persistence"
 
 
-def test_real_branch_list_cannot_pass_today():
-    """An open inventory blocker prevents GAMEPLAY_RELIABILITY from passing."""
+def test_real_branch_list_passes_only_with_every_check_and_never_accepts():
+    """With every declared check passing, the approved baseline v2 gives
+    GAMEPLAY_RELIABILITY PASS (INV-06 resolved by #172 C3); a re-opened
+    blocker, an unrun or failed covering check each prevent it, and
+    M4_ACCEPTED still needs the maintainer's R5 record."""
     manifest, branches = m.load_json(m.MANIFEST), m.load_json(m.BRANCHES)
     every_pass = {t: {"status": PASS} for t in m.manifest_targets(manifest)}
     terms = m.compute_terms(manifest, branches, every_pass, [])
     assert terms["SCENARIO_PARITY"]["status"] == PASS
-    assert terms["GAMEPLAY_RELIABILITY"]["status"] == NOT_YET
-    assert {"INV-06"} <= set(terms["GAMEPLAY_RELIABILITY"]["blocking_open"])
+    assert branches["blocking_inventory"] == []
+    assert "INV-06" in {i["id"] for i in branches["resolved_inventory"]}
+    assert terms["GAMEPLAY_RELIABILITY"]["status"] == PASS
+    reopened = {**branches, "blocking_inventory": [{"id": "INV-06", "status": "open"}]}
+    assert m.compute_terms(manifest, reopened, every_pass, [])["GAMEPLAY_RELIABILITY"]["status"] == NOT_YET
+    for target in ("test-m4-game-persistence", "test-m4-playable-session",
+                   "test-m4-full-completion"):
+        unrun = {**every_pass, target: {"status": NOT_RUN}}
+        assert m.compute_terms(manifest, branches, unrun, [])["GAMEPLAY_RELIABILITY"]["status"] \
+            in (NOT_RUN, NOT_YET)
     assert terms["PLAYABLE"]["status"] == PASS
     missing_gate = {**every_pass, manifest["playable_gate"]["check"]: {"status": NOT_RUN}}
     assert m.compute_terms(manifest, branches, missing_gate, [])["PLAYABLE"]["status"] == NOT_RUN
