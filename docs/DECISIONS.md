@@ -2622,6 +2622,17 @@ Status: **accepted** (the conservative readings above are decided as follows).
   synthetic endpoint, manually modified world state, skipped puzzle or
   hardcoded victory.
 
+### Gameplay baseline v2 (2026-11-29)
+
+The required list now contains 36 branches, retaining all 23 from v1.
+Thief victory, release, recovery, chalice access, and repeat case scoring
+require the separate thief-recovery check. Eight additional branches require
+the native-backed 500-point route for river, exorcism, well and robot,
+glacier and volcano, volcano clocks, BCKIN, SPHIN cancellation, and the
+score ledger. The two completion targets exercise uninterrupted play
+and two fresh-process resumes. The 26 scenario per-prefix runs remain
+required by final acceptance. [Full completion evidence](evidence/M4/FULL-COMPLETION.md)
+
 ## ADR: Binding primitives take ATOMs only; hosts resolve names without interning (M4 issue #199)
 
 Status: proposed (2026-11-26, branch `fix/199-binding-atom-string`).

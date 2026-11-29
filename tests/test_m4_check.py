@@ -479,15 +479,21 @@ def test_real_branch_list_cannot_pass_today():
     assert terms["PLAYABLE"]["status"] == PASS
     missing_gate = {**every_pass, manifest["playable_gate"]["check"]: {"status": NOT_RUN}}
     assert m.compute_terms(manifest, branches, missing_gate, [])["PLAYABLE"]["status"] == NOT_RUN
-    assert terms["FULL_COMPLETION"]["status"] == NOT_RUN
+    assert terms["FULL_COMPLETION"]["status"] == PASS
+    for key in ("check", "resume_check"):
+        target = manifest["full_completion"][key]
+        omitted = {**every_pass, target: {"status": NOT_RUN}}
+        assert m.compute_terms(manifest, branches, omitted, [])["FULL_COMPLETION"]["status"] == NOT_RUN
+    failed = {**every_pass, "test-m4-thief-recovery": {"status": FAIL}}
+    assert m.compute_terms(manifest, branches, failed, [])["GAMEPLAY_RELIABILITY"]["status"] == FAIL
     assert terms["M4_ACCEPTED"]["status"] == NOT_YET
-    # The 23-branch baseline is maintainer-approved (2026-11-26); R5 has no
+    # The baseline follows the maintainer-approved versioning procedure. R5 has no
     # maintainer record yet, so M4_ACCEPTED cannot be PASS whatever passes.
     assert m.list_approved(branches)
-    assert branches["baseline_version"] == 1
+    assert branches["baseline_version"] == 2
     required = [b for c in branches["categories"] for b in c["branches"]
                 if b.get("required", True)]
-    assert len(required) == 23
+    assert len(required) == 36
     r5 = [r for r in manifest["m4_plan_requirements"] if r["id"].startswith("R5")]
     assert r5 and r5[0]["maintainer_record"] is None
     assert r5[0]["satisfied_by_term"] is None

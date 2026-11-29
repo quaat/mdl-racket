@@ -174,3 +174,13 @@ original MIT-0 code and data; nothing was taken from Confusion.
 in [PLAN](../../PLAN.md) M4: PRINT and error handling (#173), then
 player-facing persistence (#172), then the PLAYABLE gate and the full
 playthrough.
+
+## Baseline v2 and the completion checks (2026-11-29)
+
+The baseline now requires 36 branches. All 23 v1 requirements remain.
+The thief-recovery target provides continuous native transcript and
+checkpoint evidence for five new requirements. Eight further branches
+cite the continuous 500-point route with native checkpoints. The
+uninterrupted and fresh-process resume targets must both pass for
+FULL_COMPLETION. Final acceptance continues to run the per-prefix
+protocol for the existing 26 scenarios. [Completion evidence](FULL-COMPLETION.md)

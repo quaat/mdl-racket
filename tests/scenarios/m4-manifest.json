@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "name": "m4-manifest",
-  "description": "The single declared list of checks that `make m4-check` (scripts/m4_check.py) runs. Every M4 native-parity scenario target, the WP4 persistence check and the PLAYABLE evidence sub-checks are listed here; tests/test_m4_check.py fails when a `test-m4-*` Makefile target or a tests/scenarios/*.json file is neither listed nor explicitly excluded with a reason, so a new scenario cannot be silently omitted. The acceptance terms are defined in docs/STATUS.md (epic #163); the required gameplay branches are declared in docs/evidence/M4/gameplay-branches.json.",
+  "description": "The single declared list of checks that `make m4-check` (scripts/m4_check.py) runs. Every native-parity scenario, gameplay regression, persistence check, player-session gate, and completion gate is listed here; tests/test_m4_check.py fails when a `test-m4-*` Makefile target or a tests/scenarios/*.json file is neither listed nor explicitly excluded with a reason, so a new scenario cannot be silently omitted. The acceptance terms are defined in docs/STATUS.md (epic #163); the required gameplay branches are declared in docs/evidence/M4/gameplay-branches.json.",
   "clock": {
     "fixed_epoch": 250776000,
     "tz": "UTC",
@@ -244,6 +244,13 @@
       "covers": "strange-passage's way to the Cyclops Room and `odysseus`; `up` into the Treasure Room: TREASURE-ROOM brings the thief (FIGHTBIT, the chalice's TAKEBIT cleared) and the FIGHTING demon has him attack at once; `kill thief with sword` twice: the hero wounds the thief twice (OCAPAC 4 -> 3 -> 2), the thief wounds the hero (ASTRENGTH -1, CURIN), then knocks him out and kills him; JIGS-UP's death question at READSTRING entry 28 answered `y` (patched in the forest); look, inventory, diagnose, score (50). The thief is not killed"
     }
   ],
+  "gameplay_regressions": [
+    {
+      "name": "thief-recovery",
+      "target": "test-m4-thief-recovery",
+      "covers": "With ordinary commands the hero defeats the thief, recovers the stolen painting, takes the chalice, and removes and redeposits the painting. One continuous native-backed run with 15 state checkpoints."
+    }
+  ],
   "persistence": [
     {
       "name": "game-command-persistence",
@@ -275,9 +282,9 @@
     "protocol": "P13 uses the public launcher and only player commands across three separate OS processes. It verifies fresh boot, progression, SAVE, quit, RESTORE, resave, quit and a second restore with room and score evidence."
   },
   "full_completion": {
-    "check": null,
-    "resume_check": null,
-    "reason": "no complete-game run exists yet. Approved definition (ADR-0063 amendment, 2026-11-26): the original game's own completion conditions and scoring rules, the complete 500-point game reached through a real native-backed playthrough of the unchanged sources; no synthetic endpoint, manually modified world state, skipped puzzle or hardcoded victory (epic #163 Phase D)"
+    "check": "test-m4-full-completion",
+    "resume_check": "test-m4-full-completion-resume",
+    "protocol": "From a fresh boot of the pinned December 1977 reconstruction, 766 legitimate player inputs reach the source's maximum score, 500. Exact native transcripts and read-only checkpoints establish all scoring conditions. A separate public-launcher route reaches 500 across two SAVE and RESTORE boundaries in three OS processes."
   },
   "m4_plan_requirements": [
     {

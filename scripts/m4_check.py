@@ -88,8 +88,8 @@ def makefile_recipe(text: str, target: str) -> str:
 
 
 def declared_targets(manifest: dict):
-    for kind, key in (("scenario", "scenarios"), ("persistence", "persistence"),
-                      ("playable", "playable_subchecks")):
+    for kind, key in (("scenario", "scenarios"), ("gameplay", "gameplay_regressions"),
+                      ("persistence", "persistence"), ("playable", "playable_subchecks")):
         for entry in manifest.get(key, []):
             yield kind, key, entry.get("target")
     for kind, key, fields in (("playable-gate", "playable_gate", ("check",)),
