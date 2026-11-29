@@ -82,6 +82,12 @@ The M4 report below is the last reported run on `1fcebf9`; #209 and #210
 subsequently added regressions and native evidence. The current `98ed6c4`
 mainline has not received a new aggregate M4 run in this record.
 
+The C3 branch (PR #212) supports the game's `save` and `restore`
+through the launcher's `--game-save-dir` option. Its PLAYABLE gate passed
+on that branch across three fresh processes. Reproduce with
+`make test-m4-playable-session` and `make test-m4-game-persistence`.
+See the setup below and [the C3 evidence](docs/evidence/M4/C3-PLAYER-PERSISTENCE.md).
+
 `make m4-check` computes the five terms from the declared
 [scenario manifest](tests/scenarios/m4-manifest.json) and
 [gameplay branches](docs/evidence/M4/gameplay-branches.json) and reports
@@ -758,10 +764,9 @@ ADR-0053) and PASSES on `main` (see [STATUS](docs/STATUS.md)).
 
 ## Play locally (preview)
 
-A thin local launcher runs the unchanged December 1977 source on this runtime
-through the faithful `run.mud` path (`<FLOAD "77loadall.mud">`, then SAVE-IT
-through the host loop). It is a **preview, not a PLAYABLE claim**: the
-PLAYABLE gate has not passed; M3 SMOKE_PARITY passed for the scoped house run.
+A thin local launcher runs the unchanged December 1977 source through the
+`run.mud` path (`<FLOAD "77loadall.mud">`, then SAVE-IT through the host
+loop). The full 500-point completion run is pending.
 
 Setup: Racket (CI uses 8.10 BC; the launcher tests were run locally on 7.9 BC)
 with the repository as a collection root (`raco pkg install --auto --link`, or
@@ -775,6 +780,8 @@ racket zork/cli.rkt --no-notice             # omit the launcher notice
 mkdir -m 700 saves
 racket zork/cli.rkt --save-dir saves --save-slot house --save-after 3
 racket zork/cli.rkt --save-dir saves --resume house
+mkdir -m 700 game-saves
+racket zork/cli.rkt --game-save-dir game-saves
 ```
 
 From DrRacket, open `zork/main.rkt` and click Run (it only defines the
@@ -784,7 +791,7 @@ creates a fresh session each call and **returns** a `zork-result` (`'quit`,
 `'quit-after-mdl-error` or `'input-exhausted`); it never exits Racket. Stop
 (a break) ends the game with `exn:break` and leaves DrRacket running. Strict
 failures are raised, not swallowed. Options: `#:input`, `#:output`,
-`#:source-root`, `#:clock`, `#:time-zone`, `#:notice? #f`.
+`#:source-root`, `#:clock`, `#:time-zone`, `#:game-save-dir`, `#:notice? #f`.
 
 | Exit code (`zork/cli.rkt`) | Meaning |
 | --- | --- |
@@ -803,18 +810,26 @@ The launcher stores `SLOT.save` with mode 0600 and rejects corrupt saves
 before starting play. The host persistence path is supported on this Linux
 branch and has not been accepted on mainline.
 
-Disclosed limitations: the game's own SAVE makes an in-session record only and RESTORE is
-unsupported (ADR-0048); the game never writes files (OPEN is denied except
+With `--game-save-dir`, type `save` to write the game's private image. Start
+another process with the same directory and type `restore` to continue.
+The directory must already exist, have mode 0700, and be outside the source
+checkout. The host owns the fixed slot `zork-game.save`. Keep the original
+local timezone available for replaying an image recorded in that zone.
+A fixed UTC clock makes tests reproducible.
+
+Without that option, the game's SAVE records in-session and RESTORE is
+unsupported (ADR-0048). MDL OPEN is denied except for
 read-only access to the two help/info files, ADR-0055; the launcher also
-refuses file writes and network use under a
-security guard); unsupported constructs stop the game strictly with an error
+refuses file writes and network use during evaluation. Unsupported
+constructs stop the game with an error
 instead of being approximated. Known gaps include `put X in` (stops with a
 strict failure in the parser path: unsupported TOP per the S11 record, or an
 unsupported built-in CHTYPE conversion from the opening room) and file I/O
 commands such as `script` (prints `I can't open the script channel.`);
 `help` and `info` read only their two pinned files (ADR-0055 amendment).
 There is no MDL REPL, evaluator or web server. Tests:
-`make test-m3-launcher`, `make test-m4-replay-persistence`; evidence:
+`make test-m3-launcher`, `make test-m4-replay-persistence`,
+`make test-m4-game-persistence` and `make test-m4-playable-session`. See
 [S12 launcher record](docs/evidence/M3/S12-LAUNCHER.md).
 
 ## Current implementation and milestone evidence

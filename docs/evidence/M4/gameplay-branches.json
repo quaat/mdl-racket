@@ -113,17 +113,17 @@
          "description": "host save at the RDCOM prompt and restore by deterministic replay, in-process and in a fresh process (WP4, ADR-0061)",
          "checks": ["test-m4-replay-persistence"]},
         {"id": "save.game-save-command", "required": true,
-         "description": "the game's own `save` command (in-session record, ADR-0048)",
-         "checks": [],
+         "description": "the game's own `save` command at the SAVE call",
+         "checks": ["test-m4-game-persistence"],
          "evidence_only": ["failure-inventory F3 (text parity; discovery run, not a gated check)"]},
         {"id": "save.game-restore-command", "required": true,
          "description": "the game's own `restore` command",
-         "checks": [],
+         "checks": ["test-m4-game-persistence"],
          "blocked_by": ["INV-06"]},
         {"id": "save.player-facing-resume", "required": true,
          "description": "a player saves and resumes a session (WP4.7)",
-         "checks": [],
-         "note": "direction approved (#172, maintainer 2026-11-26; ADR-0061 amendment): host-owned deterministic replay persistence at the command prompt, a real fresh-process resume; not implemented yet (Phase C)"}
+         "checks": ["test-m4-playable-session"],
+         "note": "P13 uses the public launcher across three OS processes and exercises a second SAVE after restoring. Host prompt checkpoints retain the separate ADR-0061 capability."}
       ]
     }
   ],
@@ -142,7 +142,7 @@
   "blocking_inventory": [
     {"id": "INV-06", "title": "native RESTORE is strict: `restore` ends the session after \"Restored.\" (F4, F5)",
      "class": "(a) reachable by ordinary play", "severity": "P1",
-     "issue": "#172", "issue_source": "maintainer decision 2026-11-26 (#172): deterministic replay for player-facing persistence; the game's RESTORE only where equivalence with the native continuation is demonstrated (ADR-0048 and ADR-0061 amendments). Open until implemented (Phase C).",
+     "issue": "#172", "issue_source": "Option A approved in the development session. Native-backed checks are declared on the local C3 branch. Keep this item open pending integration and acceptance.",
      "status": "open"}
   ],
   "resolved_inventory": [

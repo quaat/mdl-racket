@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "name": "c3-p11-save-death-resurrection-restore",
+  "issue": "#172 phase C3, P11",
+  "engine": "confusion-patched-1977",
+  "game_dir": "mdlzork_771212/patched_confusion",
+  "entries": {
+    "game": ["<FLOAD \"77loadall.mud\">", "<SAVE-IT>"],
+    "game_diagnostic": ["<FLOAD \"77loadall.mud\">", "<diag forms>", "<SAVE-IT>"],
+    "bare": []
+  },
+  "default_clock": {"epoch": 250776000, "tz": "UTC", "microseconds": 0},
+  "repetitions": 2,
+  "protocol": "P11 extension of C1: each repetition and diagnostic twin runs in a disposable game-directory copy under $TMPDIR, at fixed epoch 250776000 UTC; the supplied pinned mdli and upstream tree are hash-checked before and after. Natural START seed only; no state or outcome injection. The diagnostic twin prints read-only state and RNG markers and must preserve game stdout when markers are stripped.",
+  "cases": [
+    {
+      "name": "P11-save-grue-resurrect-restore",
+      "probe": "P11",
+      "question": "After a genuine grue death and accepted resurrection, does the game restore the pre-death SAVE-time room, inventory, score and death count, and continue at RDCOM?",
+      "processes": [
+        {
+          "label": "A",
+          "entry": "game",
+          "epoch": 250776000,
+          "tz": "UTC",
+          "commands": [
+            "north", "east", "open window", "west", "take sack", "take bottle",
+            "west", "take sword", "save", "east", "up", "north", "y",
+            "look", "inventory", "restore", "score", "inventory", "look"
+          ]
+        }
+      ],
+      "setup": ["remove SAVEFILE/ZORK.SAVE"],
+      "diagnostic_twin": true,
+      "note": "The first eight commands are the approved grue-resurrection route. Saving in the living room adds a turn before dark attic entry. The route uses the game's own JIGS-UP question and a real `y` answer; a successful restore should undo death and scattering while retaining the save turn's MOVES, and no additional `Saving.` should appear."
+    }
+  ]
+}

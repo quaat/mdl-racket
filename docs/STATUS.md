@@ -6,10 +6,76 @@ PR #180's infrastructure was rebased on `98ed6c4` and merged as `da781ea`
 (2026-11-29); its local conformance result is recorded separately in [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
 The historical milestone sections below retain their original audited commits.
 
-## M4 C2 branch update (2026-11-29)
+## M4 C3 game-command persistence (2026-11-29, PR #212)
 
-On branch `feat/172-host-checkpoint` (PR #211, C2 commit `9320fd2`, with
-mainline `da781ea` merged in), ADR-0061 capability 2 has a host-owned
+Code commit `d5f4b795d2074ccd8a795a831232677e166efc4d` passed
+`make test`, `make test-historical`, the seven native M3 checks and
+`make m4-check`. The report shows SCENARIO_PARITY PASS for 26 scenarios,
+GAMEPLAY_RELIABILITY NOT YET (23 of 23 baseline v1, INV-06 open),
+PLAYABLE PASS on the public launcher across three fresh processes,
+FULL_COMPLETION NOT RUN and M4_ACCEPTED NOT YET. Fifteen native cases
+cover the game's SAVE boundary and restoration, including post-resurrection
+restore, changed clock and timezone, restoring-process RNG, and repeated
+restore. The public test also saves again after restoring.
+[Persistence gate evidence](evidence/M4/C3-PLAYER-PERSISTENCE.md)
+
+Option A was approved by the maintainer on 2026-11-29 (decision D2 on #172).
+Hosted CI on `8391efa` passed (smoke runs 46263449858 and 46263453988;
+native reference run 46263453905). The sections below are the branch's
+development record in the order written. #172, #178 and epic #163 remain
+open until the integrated evidence is recorded.
+
+## M4 C3 SAVE observation branch (2026-11-28)
+
+On the isolated local `feat/172-game-command-save` branch stacked on the
+unmerged C2 host-checkpoint branch, a host-only observer now identifies the
+actual DO-SAVE call before the SAVE turn's demons. The fixed-clock game
+regression sees MOVES=8 and lamp CTICK=349 at the call (C1 P2), with CTICK=348
+after the turn. The direct `save`/`restore` route still exits 1 at the strict
+unsupported RESTORE; no game image or player-facing resume is claimed.
+`make test` passes 5,701 Racket checks and 136 Python tests (1 deselected),
+`test-historical` exits 0, and `M3_NATIVE=require make m3-check` passes 7/7.
+Independent Codex review found and verified fixes for caller attribution
+across interpreted functions and test-runner inclusion; its final re-review
+found no blocking finding. `m4-check` exits 0 on code commit `1659c73`:
+all 26 scenarios, persistence and both launcher sub-checks pass, with the
+five M4 acceptance terms unchanged. See
+[C3 observation evidence](evidence/M4/C3-SAVE-OBSERVER.md) and
+[failing-before route](evidence/M4/C3-FAIL-BEFORE.md). All five mainline M4
+terms remain as in the heading; INV-06 and #172 stay open.
+
+## M4 C3 SAVE image and reconstruction (2026-11-28)
+
+The local C3 branch writes a bounded game image at DO-SAVE and independently
+replays it to that same verified boundary. The native C1 P2 lamp checkpoint
+matches MOVES=8 and CTICK=349. The source check covers the bytes evaluated
+by FLOAD, and the private store rejects paths into the pinned source tree.
+Focused reconstruction checks reject deliberately altered state, input
+and clock evidence. Activation from game RESTORE and the fresh-process
+lifecycle remain pending. See [C3 game image evidence](evidence/M4/C3-GAME-IMAGE.md).
+
+The local activation probe now restores to the saved room and continues
+with the restoring process's RNG, wall time and timezone. Its test
+launcher matches the pinned native game transcripts for C1 P8, P1g,
+P5a, P10a and P12. The next slice enables the public launcher and
+preserves later saves after restore. See [C3 activation evidence](evidence/M4/C3-ACTIVATION.md).
+
+## M4 C3 RESTORE decision branch (2026-11-28)
+
+The same local branch now also has an opted-in host RESTORE decision callback.
+Its default remains strict. A native C1 P6b-shaped missing-image route
+(`save`, `restore`, `score`) returns through the game's parser and scores
+0/500 in 3 moves; a private transfer raised by DO-RESTORE reaches the host
+unchanged. `make test` exits 0 (5,721 Racket checks, 136 Python passed),
+`test-historical` exits 0, and native `m3-check` passes 7/7. Independent
+review found no blocker. `m4-check` has not yet been rerun on this change.
+There is still no durable game image or successful restore, so INV-06, #172
+and the five mainline M4 terms are unchanged. See
+[C3 RESTORE evidence](evidence/M4/C3-RESTORE-OBSERVER.md).
+
+## M4 C2 host checkpoint (merged 2026-11-29)
+
+PR #211 (C2 commit `9320fd2`) merged as `cf62b85`. ADR-0061 capability 2 has a host-owned
 private save directory, confined slot names, atomic checkpoint writes, and
 launcher `--save-slot`/`--resume` at eligible RDCOM prompts. A fresh-process
 save, resume and continuation; repeated restore and a later save; corruption
@@ -17,9 +83,9 @@ and structural clock-history rejection; and the no-duplicate-output check
 pass in `tests/persistence_cli_test.rkt`. Hosted CI on `9320fd2` passed
 (smoke runs 46262560905 and 46262601740; native reference run 46262601375).
 The authoring session's reviews found security and usability issues, which
-were fixed. The integrating session read the diff in full. This is branch
-evidence. The game's own RESTORE remains strict pending #172 C3, and the
-five M4 acceptance terms below have not changed. See
+were fixed. The integrating session read the diff in full. Hosted CI on the
+merged-in head `c2c5cd6` also passed. Without the C3 adapter the game's own
+RESTORE remains strict. See
 [C2 evidence](evidence/M4/C2-HOST-CHECKPOINT.md).
 
 ## Current state (2026-11-26)

@@ -246,6 +246,12 @@
   ],
   "persistence": [
     {
+      "name": "game-command-persistence",
+      "target": "test-m4-game-persistence",
+      "issue": "#172",
+      "covers": "SAVE-time image, live RESTORE, slot refusal and natural RNG and wall-clock continuation, compared with pinned Confusion."
+    },
+    {
       "name": "replay-persistence",
       "target": "test-m4-replay-persistence",
       "issue": "#165 (PR)",
@@ -264,13 +270,13 @@
       "covers": "the local launcher run-zork and its CLI exit codes, EOF, fresh state per run, break propagation"
     }
   ],
-  "playable_missing": [
-    "no declared PLAYABLE gate yet: the approved definition (ADR-0063 amendment, 2026-11-26) is one reproducible user-facing session with start, progression, save, process termination, restore in a fresh process, continuation and quit",
-    "player-facing save and resume: direction approved (#172, ADR-0061 amendment, 2026-11-26: host-owned deterministic replay), not implemented (Phase C); the game's own RESTORE is strict (INV-06)",
-    "progress beyond the recorded scenarios is not verified: full playthrough (epic #163 Phase D)"
-  ],
+  "playable_gate": {
+    "check": "test-m4-playable-session",
+    "protocol": "P13 uses the public launcher and only player commands across three separate OS processes. It verifies fresh boot, progression, SAVE, quit, RESTORE, resave, quit and a second restore with room and score evidence."
+  },
   "full_completion": {
     "check": null,
+    "resume_check": null,
     "reason": "no complete-game run exists yet. Approved definition (ADR-0063 amendment, 2026-11-26): the original game's own completion conditions and scoring rules, the complete 500-point game reached through a real native-backed playthrough of the unchanged sources; no synthetic endpoint, manually modified world state, skipped puzzle or hardcoded victory (epic #163 Phase D)"
   },
   "m4_plan_requirements": [

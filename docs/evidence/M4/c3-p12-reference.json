@@ -1,0 +1,528 @@
+{
+ "schema_version": 1,
+ "kind": "c1-save-restore-native-reference",
+ "cases_file": "docs/evidence/M4/c3-p12-cases.json",
+ "driver": "docs/evidence/M4/c1_save_restore_probe.py",
+ "engine": "confusion-patched-1977",
+ "recorded_at": "2026-11-28T16:39:58.343766+00:00",
+ "interpreter": ".cache/build/confusion_patched/mdli",
+ "interpreter_sha256_before": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789",
+ "interpreter_sha256_after": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789",
+ "upstream_mdlzork_head": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3",
+ "upstream_mdlzork_tree_before": {
+  "files": 369,
+  "sha256": "829dec20b2aea0a48048e4971a5f887ec5322599c80b547366b04e315fef3b29"
+ },
+ "upstream_mdlzork_tree_after": {
+  "files": 369,
+  "sha256": "829dec20b2aea0a48048e4971a5f887ec5322599c80b547366b04e315fef3b29"
+ },
+ "tree_hash_method": "sha256 over sorted 'relpath NUL sha256(file) LF' of every regular file under .cache/upstream/mdlzork (including .git)",
+ "game_dir": "mdlzork_771212/patched_confusion",
+ "shim_src_sha256": "d1fa86520eab80891c95c9cbec8a35401fd1fe55c1d6fa6b18165a30736ab925",
+ "shim": "scripts/reference/fixed_time.c compiled once per capture: gcc -shared -fPIC -O2 -o fixed_time.so fixed_time.c -ldl; LD_PRELOAD, MDL_FIXED_EPOCH=<process epoch>, TZ=<process tz>",
+ "protocol": "Each case repetition gets ONE fresh copy of the game directory under $TMPDIR; its processes run sequentially in that copy (B sees A's files). Pipe mode: all stdin (entry lines + commands, one per line) is written at once, then EOF. Fixed clock per process via LD_PRELOAD fixed_time.so (scripts/reference/fixed_time.c), MDL_FIXED_EPOCH=<epoch>, TZ=<process tz>. 'diagnostic_twin' cases are also run with diagnostic forms (READSTRING/RANDOM wrappers printing {{...}} markers to stdout); the twin's stdout with markers removed must equal the transcript run's stdout from 'Welcome to Dungeon.' on.",
+ "diag_forms": "<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n",
+ "cases": [
+  {
+   "name": "P12-restoring-timezone",
+   "probe": "P5",
+   "question": "Does RESTORE keep the saved INTIME but compute live elapsed time in the restoring process timezone?",
+   "processes": [
+    {
+     "label": "A",
+     "entry": "game",
+     "epoch": 250776000,
+     "tz": "UTC",
+     "commands": [
+      "save"
+     ]
+    },
+    {
+     "label": "B",
+     "entry": "game",
+     "epoch": 250779725,
+     "tz": "Europe/Oslo",
+     "commands": [
+      "restore",
+      "time"
+     ]
+    }
+   ],
+   "setup": [
+    "remove SAVEFILE/ZORK.SAVE"
+   ],
+   "diagnostic_twin": true,
+   "runs": [
+    {
+     "variant": "transcript",
+     "rep": 1,
+     "workdir": "$TMPDIR/c1-save-restore/P12-restoring-timezone-tx-r1-on5giw7r/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "save"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nsave\n",
+       "stdin_sha256": "e9b4b936755cdb1f36243d9122b9e00ea851d8419355a8df438492c8a6bc1744",
+       "exit_status": 0,
+       "elapsed_seconds": 0.3,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Saving.\n>Beg pardon?\n>",
+       "stdout_sha256": "87b250a1bbb75323929b5d392c7572bfeba1e5e26c94b7259bc491a2984bb129",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 874914,
+        "sha256": "1d903d7b64e825b18a3235146046dfb4dfd6db394fcb8198e03e006e008402f2"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "280613bd947a6cd17663d4c1fe70254cbf012e4d23eac3d0dcd2be90ee9811d1"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 874914,
+          "sha256": "1d903d7b64e825b18a3235146046dfb4dfd6db394fcb8198e03e006e008402f2"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Saving.\n>Beg pardon?\n>",
+       "game_part_sha256": "d94525adfae0da51b3df797c1b4fdb11ccc0557d1f9c021003eba618f9a2413d"
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "Europe/Oslo",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "time"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nrestore\ntime\n",
+       "stdin_sha256": "a5a98c8ad38096994b97ca555bf36c87bc48a944d16e8f81eeaa0fd8fa4ff937",
+       "exit_status": 0,
+       "elapsed_seconds": 0.25,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>Beg pardon?\n>",
+       "stdout_sha256": "331f65a78e454e5a8952c2ae56332db04c0f3bb2faba5938818945538d0bb4b9",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 874914,
+        "sha256": "1d903d7b64e825b18a3235146046dfb4dfd6db394fcb8198e03e006e008402f2"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 874632,
+          "sha256": "280613bd947a6cd17663d4c1fe70254cbf012e4d23eac3d0dcd2be90ee9811d1"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "58d947dc9063bba6481d684c23eb461761d8c726d546ef12a2272f83bfe52a2e"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>Beg pardon?\n>",
+       "game_part_sha256": "44a3bdeefa4a5831dc44baef9a788b0447999f031fdce112244b6c165ed5c179"
+      }
+     ]
+    },
+    {
+     "variant": "transcript",
+     "rep": 2,
+     "workdir": "$TMPDIR/c1-save-restore/P12-restoring-timezone-tx-r2-agsu0j92/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "save"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nsave\n",
+       "stdin_sha256": "e9b4b936755cdb1f36243d9122b9e00ea851d8419355a8df438492c8a6bc1744",
+       "exit_status": 0,
+       "elapsed_seconds": 0.22,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Saving.\n>Beg pardon?\n>",
+       "stdout_sha256": "87b250a1bbb75323929b5d392c7572bfeba1e5e26c94b7259bc491a2984bb129",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 874939,
+        "sha256": "cb4794815537e42e75cfbba8c3748d002e2047c754c48343ddb5b31cbd2ea50f"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "98eb9661d0ec1dc00c396a393dcaecc961f68bc4c275cb66b7f5cf336fe2e75b"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 874939,
+          "sha256": "cb4794815537e42e75cfbba8c3748d002e2047c754c48343ddb5b31cbd2ea50f"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Saving.\n>Beg pardon?\n>",
+       "game_part_sha256": "d94525adfae0da51b3df797c1b4fdb11ccc0557d1f9c021003eba618f9a2413d"
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "Europe/Oslo",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "time"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nrestore\ntime\n",
+       "stdin_sha256": "a5a98c8ad38096994b97ca555bf36c87bc48a944d16e8f81eeaa0fd8fa4ff937",
+       "exit_status": 0,
+       "elapsed_seconds": 0.21,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>Beg pardon?\n>",
+       "stdout_sha256": "331f65a78e454e5a8952c2ae56332db04c0f3bb2faba5938818945538d0bb4b9",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 874939,
+        "sha256": "cb4794815537e42e75cfbba8c3748d002e2047c754c48343ddb5b31cbd2ea50f"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 874632,
+          "sha256": "98eb9661d0ec1dc00c396a393dcaecc961f68bc4c275cb66b7f5cf336fe2e75b"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "96a8fbd69c615530497688cce68144c329729e028159f1a7e9ac4c1b3479dfe4"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>Beg pardon?\n>",
+       "game_part_sha256": "44a3bdeefa4a5831dc44baef9a788b0447999f031fdce112244b6c165ed5c179"
+      }
+     ]
+    },
+    {
+     "variant": "diagnostic",
+     "rep": 1,
+     "workdir": "$TMPDIR/c1-save-restore/P12-restoring-timezone-diag-r1-othh1aur/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "save"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nsave\n",
+       "stdin_sha256": "194013d92cf196c7641ba3b5cb9aa55ee55fe98114ca0a0fcd10d48ecf3af324",
+       "exit_status": 0,
+       "elapsed_seconds": 0.19,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "stdout_sha256": "601eb2e0c914cb43122732e73e68bf69bbb00f3759ae6566731ef8377dc7f546",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 880244,
+        "sha256": "aeceb63a49b25136b4ba060234a7ff467d7df713a87a2a6179f6f394f6fcf37e"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 879805,
+          "sha256": "8ef3e360cd2a0125213e3b8830536e592578bb8de727b7d3b1f282d9f57cb527"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 880244,
+          "sha256": "aeceb63a49b25136b4ba060234a7ff467d7df713a87a2a6179f6f394f6fcf37e"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "game_part_sha256": "d421539f693c66e9f9066cd0cc98e600b0ea3e4c7537037a8afa0a6c87348fc7",
+       "game_part_stripped_sha256": "d94525adfae0da51b3df797c1b4fdb11ccc0557d1f9c021003eba618f9a2413d",
+       "diag_markers": [
+        "{{R 10438660480=>16566282405}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\"}}",
+        "{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}"
+       ]
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "Europe/Oslo",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "time"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nrestore\ntime\n",
+       "stdin_sha256": "1b82bfeb39dceffb010d409bf979d8532352f0a16db666320377b8f90b332d1c",
+       "exit_status": 0,
+       "elapsed_seconds": 0.2,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675130=>16566301599}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675130 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682686}}You are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"time\"}}You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "stdout_sha256": "397635b15fb02088c0047b51e365bfb10ae39b3ea04936d9c86f2fda3a25d3a0",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 880244,
+        "sha256": "aeceb63a49b25136b4ba060234a7ff467d7df713a87a2a6179f6f394f6fcf37e"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879805,
+          "sha256": "8ef3e360cd2a0125213e3b8830536e592578bb8de727b7d3b1f282d9f57cb527"
+         },
+         "after": {
+          "size": 879862,
+          "sha256": "d61c72eef5aeb7fa98b5bef0dfbd9583baab45124cb9263029aa4d045aa9742b"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675130=>16566301599}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675130 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682686}}You are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"time\"}}You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "game_part_sha256": "6da075b8f828c045f0321a1e7f8a660091205ae7d21d11541c7cdbca36049f18",
+       "game_part_stripped_sha256": "44a3bdeefa4a5831dc44baef9a788b0447999f031fdce112244b6c165ed5c179",
+       "diag_markers": [
+        "{{R 10438675130=>16566301599}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675130 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-21802682686}}",
+        "{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"time\"}}",
+        "{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\"}}",
+        "{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}"
+       ]
+      }
+     ]
+    },
+    {
+     "variant": "diagnostic",
+     "rep": 2,
+     "workdir": "$TMPDIR/c1-save-restore/P12-restoring-timezone-diag-r2-sucrl21s/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "save"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nsave\n",
+       "stdin_sha256": "194013d92cf196c7641ba3b5cb9aa55ee55fe98114ca0a0fcd10d48ecf3af324",
+       "exit_status": 0,
+       "elapsed_seconds": 0.19,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "stdout_sha256": "601eb2e0c914cb43122732e73e68bf69bbb00f3759ae6566731ef8377dc7f546",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 880235,
+        "sha256": "848ee755b3dfa31f698be406c1a66834421d01dfa3f845a8e9cb6c2aa4741825"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 879862,
+          "sha256": "ceac26a03dcf0a780fbbfd675d2244f2eccd281e0a0d5b1c9866e6e3ff16b591"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 880235,
+          "sha256": "848ee755b3dfa31f698be406c1a66834421d01dfa3f845a8e9cb6c2aa4741825"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "game_part_sha256": "d421539f693c66e9f9066cd0cc98e600b0ea3e4c7537037a8afa0a6c87348fc7",
+       "game_part_stripped_sha256": "d94525adfae0da51b3df797c1b4fdb11ccc0557d1f9c021003eba618f9a2413d",
+       "diag_markers": [
+        "{{R 10438660480=>16566282405}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\"}}",
+        "{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}"
+       ]
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "Europe/Oslo",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "time"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nrestore\ntime\n",
+       "stdin_sha256": "1b82bfeb39dceffb010d409bf979d8532352f0a16db666320377b8f90b332d1c",
+       "exit_status": 0,
+       "elapsed_seconds": 0.2,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675130=>16566301599}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675130 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682686}}You are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"time\"}}You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "stdout_sha256": "397635b15fb02088c0047b51e365bfb10ae39b3ea04936d9c86f2fda3a25d3a0",
+       "stderr_raw": "Error: Unexpected EOF\n",
+       "savefile_after": {
+        "exists": true,
+        "size": 880235,
+        "sha256": "848ee755b3dfa31f698be406c1a66834421d01dfa3f845a8e9cb6c2aa4741825"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879862,
+          "sha256": "ceac26a03dcf0a780fbbfd675d2244f2eccd281e0a0d5b1c9866e6e3ff16b591"
+         },
+         "after": {
+          "size": 879862,
+          "sha256": "4dcbd432a934b7d41254331ffa10d2ba3f79252b172fc3be14e27f144d52fbeb"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675130=>16566301599}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675130 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682686}}You are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"time\"}}You have been playing DUNGEON for 2 hours, 2 minutes, and 5 seconds.\r\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\"}}Beg pardon?\n>{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}",
+       "game_part_sha256": "6da075b8f828c045f0321a1e7f8a660091205ae7d21d11541c7cdbca36049f18",
+       "game_part_stripped_sha256": "44a3bdeefa4a5831dc44baef9a788b0447999f031fdce112244b6c165ed5c179",
+       "diag_markers": [
+        "{{R 10438675130=>16566301599}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675130 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-21802682686}}",
+        "{{CP MOVES=1 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"time\"}}",
+        "{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\"}}",
+        "{{CP MOVES=2 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=#FALSE () PRSO=FALSE}}"
+       ]
+      }
+     ]
+    }
+   ],
+   "determinism": {
+    "transcript": {
+     "A": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     },
+     "B": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     }
+    },
+    "diagnostic": {
+     "A": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     },
+     "B": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     }
+    }
+   },
+   "diagnostic_stripped_equals_transcript": {
+    "A": true,
+    "B": true
+   }
+  }
+ ]
+}

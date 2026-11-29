@@ -234,7 +234,7 @@ def main() -> int:
     res = {
         "schema_version": 1,
         "kind": "c1-save-restore-native-reference",
-        "cases_file": "docs/evidence/M4/c1-save-restore-cases.json",
+        "cases_file": a.cases.as_posix(),
         "driver": "docs/evidence/M4/c1_save_restore_probe.py",
         "engine": "confusion-patched-1977",
         "recorded_at": datetime.now(timezone.utc).isoformat(),
@@ -250,7 +250,7 @@ def main() -> int:
         "shim_src_sha256": sha256_file(a.shim_src),
         "shim": "scripts/reference/fixed_time.c compiled once per capture: gcc -shared -fPIC "
                 "-O2 -o fixed_time.so fixed_time.c -ldl; LD_PRELOAD, MDL_FIXED_EPOCH=<process "
-                "epoch>, TZ=UTC",
+                "epoch>, TZ=<process tz>",
         "protocol": spec["protocol"],
         "diag_forms": DIAG_FORMS,
         "cases": rows,

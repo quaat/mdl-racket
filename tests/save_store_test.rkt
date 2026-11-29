@@ -21,6 +21,16 @@
    (check-equal? (load-slot dir "slot_1") #"first")
    (save-slot! dir "slot_1" #"second")
    (check-equal? (load-slot dir "slot_1") #"second")
+   (define cannot-rename
+     (make-security-guard
+      (current-security-guard)
+      (lambda (who _path _modes)
+        (when (eq? who 'rename-file-or-directory)
+          (error 'save-store-test "rename refused")))
+      void))
+   (check-exn #rx"rename refused"
+              (lambda () (save-slot! dir "slot_1" #"replacement" #:host-guard cannot-rename)))
+   (check-equal? (load-slot dir "slot_1") #"second")
    (check-equal? (directory-list dir) (list (string->path "slot_1.save")))
    (check-equal? (file-or-directory-permissions (build-path dir "slot_1.save") 'bits) #o600)
    (check-exn exn:fail? (lambda () (load-slot dir "missing")))

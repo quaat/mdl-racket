@@ -7,7 +7,8 @@
          mdl-session-atom mdl-session-find-atom mdl-session-global mdl-session-call
          mdl-session-save-records exn:fail:mdl-load?
          exn:fail:mdl-load-diagnostic
-         mdl-session-run-interactive
+         mdl-session-run-interactive mdl-session-transfer-random! mdl-session-set-time-zone!
+         mdl-session-install-random-snapshot!
          exn:fail:mdl-input-exhausted exn:fail:mdl-input-exhausted?
          mdl-session-random-snapshot random36-state-words random36-state-draws
          mdl-session-mdl-errors mdl-session-storage-stats
@@ -22,7 +23,7 @@
 ;; input-port/output-port: the explicit host ports given to make-mdl-session
 ;; (#f when omitted); the host top-level loop requires both (ADR-0050).
 (struct mdl-session (root globals locals atoms namespace events read-values
-                          input-port output-port) #:transparent)
+                          input-port output-port source-verifier) #:transparent)
 (struct exn:fail:mdl-load exn:fail (diagnostic) #:transparent)
 (define current-load-chain (make-parameter '())) ; canonical paths, entry first
 (define-namespace-anchor anchor)
@@ -34,7 +35,8 @@
                  [current-mdl-globals (mdl-session-globals session)]
                  [current-mdl-locals (mdl-session-locals session)]
                  [current-mdl-atom-space (mdl-session-atoms session)]
-                 [current-mdl-read-values (mdl-session-read-values session)])
+                 [current-mdl-read-values (mdl-session-read-values session)]
+                 [current-mdl-function-name #f])
     (thunk)))
 
 (define (relative-name session path)
@@ -90,6 +92,13 @@
 ;; READSTRING ('enter at each call's entry, 'complete with the raw characters
 ;; the call consumed); the replay persistence host uses it. MDL code cannot
 ;; reach it. File READSTRING (below) never calls it.
+;; save-observer (#172 C3): an optional host-only procedure called after a
+;; valid SAVE is recorded, before SAVE returns to its compiled caller. It
+;; receives that caller's lexical MDL ATOM and a detached file-spec STRING.
+;; A missing observer leaves ADR-0048 unchanged; MDL code cannot access it.
+;; restore-observer (#172 C3): an optional host-only RESTORE decision callback.
+;; It receives a compiled caller ATOM and detached file-spec STRING. It may
+;; return #f for a failed image or transfer control out of the old session.
 ;; decl-violation-recorder (M4 #196; diagnostic only, SEMANTICS "Diagnostic-
 ;; only: attached-declaration violation recorder"): #f (the default) or a
 ;; host-only, test-only procedure of one argument. Attached #DECLs are not
@@ -101,11 +110,16 @@
 ;; allowlist, a list of mdl-read-only-file entries (default: none, so OPEN
 ;; "READ" reads nothing). Each names directory/name1.name2 inside SOURCE-ROOT;
 ;; read-only-file-bytes below reads it at each granted OPEN.
+;; source-verifier is an optional host check on the exact bytes parsed by
+;; FLOAD. It receives a root-relative path and the immutable source bytes.
 (define (make-mdl-session source-root #:output-port [output-port #f]
                           #:input-port [input-port #f]
                           #:clock [clock real-mdl-clock]
                           #:time-zone [time-zone 'local]
                           #:input-observer [input-observer #f]
+                          #:save-observer [save-observer #f]
+                          #:restore-observer [restore-observer #f]
+                          #:source-verifier [source-verifier #f]
                           #:read-only-files [read-only-files '()]
                           #:decl-violation-recorder [decl-violation-recorder #f])
   (define root (canonical-path (path->complete-path source-root)))
@@ -119,6 +133,9 @@
     (raise-argument-error 'make-mdl-session "mdl-clock?" clock))
   (unless (mdl-time-zone? time-zone)
     (raise-argument-error 'make-mdl-session "(or/c 'local 'utc)" time-zone))
+  (unless (or (not source-verifier) (procedure-arity-includes? source-verifier 2))
+    (raise-argument-error 'make-mdl-session "(or/c #f (procedure-arity-includes/c 2))"
+                          source-verifier))
   ;; The shared context constructor binds INCHAN/OUTCHAN (LVAL and GVAL)
   ;; to this session's terminal CHANNELs before any source runs.
   ;; ADR-0050: there is no input or output default; READSTRING on a session
@@ -130,6 +147,8 @@
                                     #:input-port input-port
                                     #:clock clock #:time-zone time-zone
                                     #:input-observer input-observer
+                                    #:save-observer save-observer
+                                    #:restore-observer restore-observer
                                     #:read-only-files read-only-files
                                     #:decl-violation-recorder decl-violation-recorder
                                     #:read-only-reader
@@ -137,7 +156,7 @@
   (define session
     (mdl-session root (mdl-context-globals context) (mdl-context-locals context)
                  (mdl-context-atom-space context) loader-namespace (box '())
-                 (make-hash) input-port output-port))
+                 (make-hash) input-port output-port source-verifier))
   (call-in-session session
     (lambda ()
       ;; Interpreter-supplied globals (MUDDLE, issue #51) intern in THIS
@@ -259,7 +278,12 @@
                        (lambda (e)
                          (fail! session "filesystem" "read" file #f #f
                                 (exn-message e)))])
-        (file->string path)))
+        (define verify (mdl-session-source-verifier session))
+        (if verify
+            (let ([source-bytes (bytes->immutable-bytes (file->bytes path))])
+              (verify file source-bytes)
+              (bytes->string/utf-8 source-bytes))
+            (file->string path))))
     (define reading-index (box 1))
     (define (read-eval percent-node)
       (with-handlers ([exn:fail:mdl-load? raise]
@@ -423,6 +447,17 @@
 (define (mdl-session-random-snapshot session)
   (call-in-session session mdl-random-state-snapshot))
 
+;; A host replacing an interactive session may carry its RANDOM stream to
+;; a verified candidate. No MDL binding or file can supply replacement words.
+(define (mdl-session-transfer-random! source destination)
+  (mdl-session-install-random-snapshot! destination (mdl-session-random-snapshot source)))
+
+(define (mdl-session-install-random-snapshot! destination snapshot)
+  (call-in-session destination (lambda () (mdl-install-random-state! snapshot))))
+
+(define (mdl-session-set-time-zone! session zone)
+  (call-in-session session (lambda () (mdl-set-time-zone! zone))))
+
 ;; Host-only (ADR-0054, ADR-0061): the messages of every MDL ERROR signalled
 ;; in the session so far, oldest first.
 (define (mdl-session-mdl-errors session)
@@ -466,7 +501,9 @@
 ;; host API only: no network or web entry point, and no MDL evaluator; input
 ;; reaches MDL only through the program's own READSTRING. ENTRY names the
 ;; GVAL applied with no arguments (for run.mud: "SAVE-IT", after the caller
-;; has loaded 77loadall.mud). The session must have been made with explicit
+;; has loaded 77loadall.mud). ENTRY #f enters the existing REP loop without
+;; running or printing a startup entry, for a host resuming a session.
+;; The session must have been made with explicit
 ;; #:input-port and #:output-port, so the loop never reads the process's own
 ;; standard input. It returns an mdl-session-outcome only when the program
 ;; QUITs: kind 'quit, or 'quit-after-mdl-error when an MDL ERROR was
@@ -478,13 +515,13 @@
                                      #:on-event [on-event void])
   (unless (mdl-session? session)
     (raise-argument-error 'mdl-session-run-interactive "mdl-session?" session))
-  (unless (string? entry)
-    (raise-argument-error 'mdl-session-run-interactive "string?" entry))
+  (unless (or (not entry) (string? entry))
+    (raise-argument-error 'mdl-session-run-interactive "(or/c #f string?)" entry))
   (unless (and (mdl-session-input-port session) (mdl-session-output-port session))
     (error 'mdl-session-run-interactive
            "requires a session made with explicit #:input-port and #:output-port (ADR-0050)"))
   (call-in-session
    session
    (lambda ()
-     (mdl-run-host-loop (lambda () (apply-global 'mdl-session-run-interactive entry '()))
+     (mdl-run-host-loop (and entry (lambda () (apply-global 'mdl-session-run-interactive entry '())))
                         #:max-passes max-passes #:on-event on-event))))

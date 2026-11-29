@@ -2,7 +2,7 @@
 ;; Bootstrap MDL runtime: intentionally incomplete and NOT a gameplay engine.
 (require racket/mpair racket/list racket/string racket/date racket/runtime-path
          "memory.rkt" "random36.rkt" "clock.rkt")
-(provide current-mdl-globals current-mdl-locals
+(provide current-mdl-globals current-mdl-locals current-mdl-function-name
          current-mdl-read-values mdl-register-read-value! mdl-read-value
          mdl-interpreter-version
          mdl-setg! mdl-gval mdl-define! mdl-define-subr!
@@ -32,7 +32,7 @@
          mdl-file-channels mdl-file-length mdl-close
          make-mdl-context mdl-context? mdl-context-globals mdl-context-locals
          mdl-context-atom-space call-with-mdl-context mdl-ensure-terminal-channels!
-         mdl-random-state-snapshot mdl-error-messages
+         mdl-random-state-snapshot mdl-install-random-state! mdl-set-time-zone! mdl-error-messages
          mdl-max mdl-abs mdl-image mdl-sleep mdl-time current-mdl-sleeper
          atom-space-inchan atom-space-outchan
          mdl-array? mdl-array-kind mdl-array-length form-elements mdl-base
@@ -108,6 +108,7 @@
 (struct mdl-decl-value (bindings result line column positionals) #:transparent)
 (define local-declarations (make-weak-hasheq))
 (define current-mdl-function-owner (make-parameter (gensym 'mdl-top-level)))
+(define current-mdl-function-name (make-parameter #f))
 (define current-mdl-activations (make-parameter '()))
 (define unassigned (gensym 'mdl-unassigned))
 (define restart-token (gensym 'mdl-restart))
@@ -873,8 +874,13 @@
       (hash-set! frame atom value))
     (thunk)))
 
-(define (mdl-with-function-scope thunk)
-  (parameterize ([current-mdl-function-owner (gensym 'mdl-function)])
+(define (mdl-with-function-scope name-or-thunk [maybe-thunk #f])
+  (define name (if maybe-thunk name-or-thunk #f))
+  (define thunk (or maybe-thunk name-or-thunk))
+  (unless (or (not name) (mdl-atom? name))
+    (raise-argument-error 'mdl-with-function-scope "(or/c #f mdl-atom?)" name))
+  (parameterize ([current-mdl-function-owner (gensym 'mdl-function)]
+                 [current-mdl-function-name name])
     (thunk)))
 
 ;; A PROG or REPEAT body runs as a vector of items: top-level label ATOMs
@@ -1453,12 +1459,15 @@
         (cdr entry)
         (if evaluate
             (parameterize ([current-mdl-function-owner caller-owner]
+                           [current-mdl-function-name caller-name]
                            [current-mdl-locals caller-locals])
               (mdl-eval (cdr entry)))
             (cdr entry))))
   (define caller-owner (current-mdl-function-owner))
+  (define caller-name (current-mdl-function-name))
   (define caller-locals (current-mdl-locals))
-  (parameterize ([current-mdl-function-owner (gensym 'mdl-interpreted)])
+  (parameterize ([current-mdl-function-owner (gensym 'mdl-interpreted)]
+                 [current-mdl-function-name #f])
   (let/ec escape
     (define frame (mdl-activation (current-mdl-function-owner) escape 'function
                                    #f #f #f #t decl))
@@ -1504,6 +1513,7 @@
                                      (mdl-tuple-value
                                       (apply mdl-list
                                              (parameterize ([current-mdl-function-owner caller-owner]
+                                                            [current-mdl-function-name caller-name]
                                                             [current-mdl-locals caller-locals])
                                                (map (lambda (entry)
                                                       (if (eq? (car entry) 'raw)
@@ -1907,13 +1917,13 @@
 ;; "Session-owned channels").
 (struct atom-space (initial root named types builtins manifests associations
                             global-declarations events interrupt-state memory
-                            random-state internal lookup [lookup-stack #:mutable]
+                            [random-state #:mutable] internal lookup [lookup-stack #:mutable]
                             inchan outchan channels
                             ;; ADR-0048: SAVE session records, newest first.
                             [save-records #:mutable]
                             ;; ADR-0052: session-owned host clock and zone
                             ;; for GETTIMEDATE's "now" and local decomposition.
-                            clock time-zone
+                            clock [time-zone #:mutable]
                             ;; ADR-0055: denied OPEN calls, newest first.
                             [open-records #:mutable]
                             ;; ADR-0054: messages of every MDL ERROR signalled
@@ -1922,6 +1932,10 @@
                             ;; ADR-0061: host-only READSTRING observer, or #f.
                             ;; Never reachable from MDL.
                             input-observer
+                            ;; #172 C3: host-only SAVE-call observer.
+                            save-observer
+                            ;; #172 C3: host-only RESTORE decision observer.
+                            restore-observer
                             ;; M4 S9 (#170): how many times TIME was called
                             ;; in this session (host-only; TIME's value).
                             [time-calls #:mutable]
@@ -1947,6 +1961,8 @@
 (define (make-mdl-atom-space #:clock [clock real-mdl-clock]
                              #:time-zone [time-zone 'local]
                              #:input-observer [input-observer #f]
+                             #:save-observer [save-observer #f]
+                             #:restore-observer [restore-observer #f]
                              #:read-only-files [read-only-files '()]
                              #:read-only-reader [read-only-reader #f]
                              #:decl-violation-recorder [decl-violation-recorder #f])
@@ -1963,6 +1979,16 @@
                    (procedure-arity-includes? input-observer 2)))
     (raise-argument-error 'make-mdl-atom-space "(or/c #f (procedure-arity-includes/c 2))"
                           input-observer))
+  (unless (or (not save-observer)
+              (and (procedure? save-observer)
+                   (procedure-arity-includes? save-observer 2)))
+    (raise-argument-error 'make-mdl-atom-space "(or/c #f (procedure-arity-includes/c 2))"
+                          save-observer))
+  (unless (or (not restore-observer)
+              (and (procedure? restore-observer)
+                   (procedure-arity-includes? restore-observer 2)))
+    (raise-argument-error 'make-mdl-atom-space "(or/c #f (procedure-arity-includes/c 2))"
+                          restore-observer))
   (unless (mdl-time-zone? time-zone)
     (raise-argument-error 'make-mdl-atom-space "(or/c 'local 'utc)" time-zone))
   (define named (make-hasheq))
@@ -2037,7 +2063,7 @@
               ;; R1 channels: the canonical seeded ROOT INCHAN/OUTCHAN
               ;; (seed-root! fails if either is missing from the inventory).
               (seed-root! "INCHAN") (seed-root! "OUTCHAN") (make-weak-hasheq)
-              '() clock time-zone '() '() input-observer 0
+              '() clock time-zone '() '() input-observer save-observer restore-observer 0
               read-only-files read-only-reader '() decl-violation-recorder))
 
 ;; ROOT names that are not built-in TYPEs or builtin-table SUBRs, each in
@@ -2437,6 +2463,9 @@
    (cons (mdl-save-record (add1 (length records)) file-spec
                           (mdl-interrupt-state-level (current-interrupt-state)))
          records))
+  (define observer (atom-space-save-observer space))
+  (when observer
+    (observer (current-mdl-function-name) (string-copy file-spec)))
   (string-copy "SAVED"))
 
 ;; ---------------------------------------------------------------------------
@@ -2635,11 +2664,24 @@
     (for ([i (in-range 7 11)]) (mdl-put! view i (string-copy ""))))
   channel)
 
-;; RESTORE stays intentionally unsupported (ADR-0048): it never reads or
-;; writes a file and fails after ordinary SUBR argument evaluation.
+;; ADR-0048 default: RESTORE is strict and never accesses the filesystem.
+;; An opted-in host may report a missing/invalid image as MDL FALSE or raise
+;; a nonlocal transfer to replace this session. A normal non-FALSE return
+;; cannot be mistaken for restoration. No game-specific branch lives here.
 (define (mdl-restore . args)
-  (error 'RESTORE
-         "restoring a saved image is not supported (maintainer decision 2026-11-23; ADR-0048)"))
+  (define observer (atom-space-restore-observer (current-mdl-atom-space)))
+  (unless observer
+    (error 'RESTORE
+           "restoring a saved image is not supported (maintainer decision 2026-11-23; ADR-0048)"))
+  (unless (= (length args) 1)
+    (error 'RESTORE "RESTORE expects one file-spec STRING for host observation"))
+  (define file-spec
+    (mdl-string-snapshot 'RESTORE (car args)
+                         "RESTORE expects one file-spec STRING for host observation"))
+  (define decision (observer (current-mdl-function-name) (string-copy file-spec)))
+  (unless (eq? decision #f)
+    (error 'RESTORE "restore observer returned unexpectedly; a successful restore must transfer control"))
+  (mdl-false '()))
 
 ;; ADR-0049 (maintainer decision 2026-11-23, "Inert REP + host loop"): a
 ;; predefined host value whose TYPE is SUBR (pinned Confusion: <TYPE ,REP> is
@@ -3131,6 +3173,16 @@
 (define (mdl-random-state-snapshot)
   (random36-state-copy (atom-space-random-state (current-mdl-atom-space))))
 
+;; Host continuation only. Install a detached copy and consume no draw.
+(define (mdl-install-random-state! snapshot)
+  (set-atom-space-random-state! (current-mdl-atom-space)
+                                 (random36-state-copy snapshot)))
+
+(define (mdl-set-time-zone! zone)
+  (unless (mdl-time-zone? zone)
+    (raise-argument-error 'mdl-set-time-zone! "(or/c 'local 'utc)" zone))
+  (set-atom-space-time-zone! (current-mdl-atom-space) zone))
+
 ;; ADR-0054/ADR-0061: host-only copy of the messages of every MDL ERROR
 ;; signalled in the current session, oldest first.
 (define (mdl-error-messages)
@@ -3414,6 +3466,8 @@
                           #:clock [clock real-mdl-clock]
                           #:time-zone [time-zone 'local]
                           #:input-observer [input-observer #f]
+                          #:save-observer [save-observer #f]
+                          #:restore-observer [restore-observer #f]
                           #:read-only-files [read-only-files '()]
                           #:read-only-reader [read-only-reader #f]
                           #:decl-violation-recorder [decl-violation-recorder #f])
@@ -3421,6 +3475,8 @@
                                (make-mdl-atom-space #:clock clock
                                                     #:time-zone time-zone
                                                     #:input-observer input-observer
+                                                    #:save-observer save-observer
+                                                    #:restore-observer restore-observer
                                                     #:read-only-files read-only-files
                                                     #:read-only-reader read-only-reader
                                                     #:decl-violation-recorder
@@ -3435,7 +3491,8 @@
 (define (call-with-mdl-context context thunk)
   (parameterize ([current-mdl-globals (mdl-context-globals context)]
                  [current-mdl-locals (mdl-context-locals context)]
-                 [current-mdl-atom-space (mdl-context-atom-space context)])
+                 [current-mdl-atom-space (mdl-context-atom-space context)]
+                 [current-mdl-function-name #f])
     (thunk)))
 
 (define (mdl-ensure-terminal-channels! #:output-port [output-port #f]
@@ -4540,11 +4597,12 @@
     (with-handlers ([mdl-quit-signal? (lambda (signal) (quit-outcome))]
                     [(lambda (raised) #t)
                      (lambda (raised) (set! leaving (box raised)) (raise raised))])
-     (define value (entry-thunk))
-     (on-event (list 'entry-returned value))
-     (define channel (default-output-channel 'host-loop))
-     (mdl-prin1 value channel)
-     (mdl-terpri channel)
+     (when entry-thunk
+       (define value (entry-thunk))
+       (on-event (list 'entry-returned value))
+       (define channel (default-output-channel 'host-loop))
+       (mdl-prin1 value channel)
+       (mdl-terpri channel))
      (define rep-atom (mdl-root-atom "REP"))
      (let loop ([pass 1])
        (when (and max-passes (> pass max-passes))

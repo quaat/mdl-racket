@@ -5,8 +5,9 @@
 ;; FRESH session per call with explicit ports, performs the faithful run.mud
 ;; path (<FLOAD "77loadall.mud"> then the host top-level loop applying
 ;; SAVE-IT; ADR-0049/ADR-0050), and returns a structured result. It adds no
-;; game behaviour of its own and exposes no MDL evaluator, REPL, network
-;; service or persistence: the only thing that reaches MDL is the text the
+;; game behaviour of its own and exposes no MDL evaluator, REPL or network
+;; service. With an explicit save directory the host can store game images.
+;; The only player input that reaches MDL is the text the
 ;; game itself reads with READSTRING.
 ;;
 ;; This module is the library only (it has no `main` submodule), so opening
@@ -25,7 +26,7 @@
 ;; (pinned source missing, load not PASS), and exn:break (DrRacket's Stop or
 ;; Ctrl-C), so a break ends the game without ending the host process.
 (require racket/runtime-path racket/string
-         "../mdl/loader.rkt" "game-files.rkt")
+         "../mdl/loader.rkt" "game-files.rkt" "game-command.rkt")
 
 (provide run-zork
          (struct-out zork-result)
@@ -67,6 +68,14 @@
    "[launcher] error instead of being guessed at. Type `quit` to leave.\n"
    "[launcher] ----------------------------------------------------------------------\n"))
 
+(define game-save-notice
+  (string-append
+   "[launcher] Preview of December 1977 Zork on the MDL-on-Racket runtime.\n"
+   "[launcher] Game save images are enabled. Type `save` to keep your game.\n"
+   "[launcher] Start the launcher with this directory again and type `restore`.\n"
+   "[launcher] Type `quit` to leave. Unsupported constructs stop the session.\n"
+   "[launcher] ----------------------------------------------------------------------\n"))
+
 ;; A guard that refuses any file write/delete or network use for the run
 ;; (the no-file policy of ADR-0055, enforced host-side as defense in depth).
 ;; Reads (loading the source) are allowed. A refusal raises exn:fail and
@@ -90,6 +99,7 @@
                   #:source-root [root default-source-root]
                   #:clock [clock real-mdl-clock]
                   #:time-zone [time-zone 'local]
+                  #:game-save-dir [game-save-dir #f]
                   #:notice? [notice? #t])
   (unless (input-port? in) (raise-argument-error 'run-zork "input-port?" in))
   (unless (output-port? out) (raise-argument-error 'run-zork "output-port?" out))
@@ -102,9 +112,10 @@
     (missing-source-error "~a not found in ~a\nRun `make sources` in the repository root first."
                     entry-file root))
   (when notice?
-    (write-string launcher-notice out)
+    (write-string (if game-save-dir game-save-notice launcher-notice) out)
     (flush-output out))
-  (parameterize ([current-security-guard (no-write-guard (current-security-guard))])
+  (define (run-plain)
+   (parameterize ([current-security-guard (no-write-guard (current-security-guard))])
     ;; A fresh session per call: no state is shared between two runs.
     (define session
       (make-mdl-session root #:input-port in #:output-port out
@@ -123,12 +134,15 @@
                                   (hash-ref failure 'file #f) (hash-ref failure 'line #f)
                                   (hash-ref failure 'construct #f))
                           "")))
-    (with-handlers ([exn:fail:mdl-input-exhausted?
-                     (lambda (e) (zork-result 'input-exhausted '() (exn-message e)))])
-      (define outcome (mdl-session-run-interactive session entry-function))
-      (zork-result (mdl-session-outcome-kind outcome)
-                   (mdl-session-outcome-mdl-errors outcome)
-                   #f))))
+    (mdl-session-run-interactive session entry-function)))
+  (with-handlers ([exn:fail:mdl-input-exhausted?
+                   (lambda (e) (zork-result 'input-exhausted '() (exn-message e)))])
+    (define outcome
+      (if game-save-dir
+          (game-command-play #:source-root root #:input in #:output out #:clock clock
+                             #:time-zone time-zone #:save-dir game-save-dir)
+          (run-plain)))
+    (zork-result (mdl-session-outcome-kind outcome) (mdl-session-outcome-mdl-errors outcome) #f)))
 
 ;; Process exit codes of the command line (zork/cli.rkt; only it exits):
 ;;   0    the game QUIT normally ('quit)

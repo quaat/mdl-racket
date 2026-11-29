@@ -4363,3 +4363,160 @@ failure (manual: an interrupt at or below the current level is not
 handled; ADR-0025). Still strict on this path: an ERROR argument whose TYPE
 PRINT does not print (VECTOR, FORM, FLOAT, NEWTYPE values); host failures
 are never turned into MDL ERRORs (ADR-0064 class C, and class B unchanged).
+
+## M4 C3: pinned Zork game-command SAVE/RESTORE (option A contract)
+
+Specification recorded before implementation, after the requester's
+2026-11-27 approval of option A on #172. This section defines **game-command
+compatibility** only. The existing M3 SAVE record, host prompt checkpoint,
+and manual §11.6 SAVE-activation continuation (#204) remain distinct
+(ADR-0048 and ADR-0061).
+
+**Source and reference.** `77patch.mud:9–13` redefines DO-SAVE and
+DO-RESTORE after the historical `77rooms.mud:377–444` definitions. In the
+pinned game, `save` calls `<SAVE "<SAVEFILE>ZORK.SAVE">` and then prints
+`Saving.`; `restore` prints `Restored.` before calling RESTORE. The old
+DO-RESTORE's 20-minute refusal and WINNERS exception are unreachable while
+the patched definition is installed. Native C1 P2/P3 shows the image is
+taken **inside the save turn**: MOVES includes that turn but its following
+lamp tick, villain attack, healing/death and other demons do not. C1 P4
+shows successful RESTORE prints the saved room with ROOM-INFO T and prompts
+through RDCOM. Confusion drops the suspended stack; it does not make SAVE
+return `"RESTORED"` as manual §11.6.2 requires.
+
+**Approved game result.** A `zork/` adapter may handle only the verified
+patched game call path. SAVE records a bounded checkpoint at that call,
+without changing puzzle state or the game's chosen RANDOM outcomes. A
+successful RESTORE rebuilds and verifies the SAVE-time game state in an
+isolated session, discards the restoring command's old session, and resumes
+the top-level RDCOM loop. No post-SAVE demon or SAVE caller continuation is
+re-executed. The pre-RESTORE output remains visible. The image is reusable
+and unchanged by RESTORE. All other MDL RESTORE calls raise ADR-0048's
+strict error. An invalid or missing game image leaves the active session
+intact; the native failed path (C1 P6) is compared separately and its
+leading `Restored.` is never treated as a success signal.
+
+**Two intentional reference-specific deviations.** The restored game
+continues the restoring process's naturally seeded RANDOM stream, including
+any draws it consumed before RESTORE; ROOM-INFO T can draw again. The
+restored INTIME is the saved one and the clock after restore is the current
+wall clock, so downtime counts in `time`. These reproduce pinned Confusion
+but differ from the manual's full-state claim and from host checkpoint
+resume, which preserves the saved RNG and uses a resumed logical clock.
+Tests must pin clocks and record natural seed/draw provenance; no test may
+select a seed to force a combat or puzzle outcome.
+
+**Required failing-before assertions.** Before implementing the adapter,
+record expected failures for `save.game-save-command`,
+`save.game-restore-command` and `save.player-facing-resume`. Native-backed
+success cases must cover: SAVE-turn lamp tick and villain blow/death undone
+on RESTORE (C1 P2/P3); `Restored.` plus ROOM-INFO T and RDCOM continuation
+in lit, dark, BRIEF and vehicle rooms (P4); restoring-process RNG in the
+troll fight (P1g); downtime and saved INTIME (P5); in-process and fresh-OS
+process restore (P7/P8); orphan-prompt `save` (P9); and repeated restore of
+one image (P10). Add the missing P11 capture for restore after death and
+resurrection in a disposable pinned-game copy, then assert it. Compare
+success and failure transcripts and read-only state checkpoints. Reject
+missing, truncated, corrupt, oversized, incompatible and symlink-routed
+files without changing an active session. Mutation tests must fail when
+the checkpoint is moved to the next prompt, a save-turn demon is replayed,
+the RNG stream or clock mode is swapped, or the success path merely returns
+from RESTORE. Host checkpoint tests continue to assert their different RNG
+and logical-clock contract.
+
+**Host observation slice for the SAVE call.** A session may opt into a
+host-only SAVE observer. After SAVE validates its arguments and appends its
+existing M3 record, but before it returns `"SAVED"`, the observer receives
+the exact lexical function ATOM of its compiled caller and a detached copy
+of the file-spec. It sees the world at the SAVE call, before caller actions
+and turn demons. Invalid SAVE forms never invoke it. A session without the
+observer has the existing ADR-0048 behaviour. The callback is never an MDL
+value and cannot be invoked from MDL; its exception propagates as a host
+exception, rather than becoming a false MDL success. The Zork adapter must
+match the caller ATOM by identity to the loaded DO-SAVE definition and
+verify the expected file-spec; a shared PNAME alone is insufficient. Calls
+from interpreted FUNCTION or MACRO bodies report `#f` because their runtime
+values do not retain a defining ATOM; evaluation of an interpreted call's
+raw arguments retains the compiled caller's ATOM. The ATOM does not identify
+which DO-SAVE closure is installed after redefinition, so the future adapter
+must also verify the pinned source and patched definition before accepting
+that caller.
+This observer records a candidate checkpoint only; it does not establish
+RESTORE or PLAYABLE support.
+
+**Host RESTORE decision slice.** A session may independently opt into a
+host-only `#:restore-observer`. Without one, ADR-0048's strict unsupported
+RESTORE is unchanged. With one, a RESTORE call must have exactly one STRING
+file-spec; it receives the same compiled caller ATOM (or `#f`) and a detached
+STRING copy after validation. It may return Racket `#f` only to report a
+missing or invalid image, in which case RESTORE returns an MDL FALSE and
+the current session continues through the game's own control flow. Any
+other normal callback return is a strict host error; a successful image
+transfer must raise a host-owned nonlocal transfer caught outside the old
+session. Callback errors propagate unchanged. No MDL code can install or
+invoke the callback. The eventual `zork/` observer must reject every caller
+other than the verified patched DO-RESTORE, and must verify the pinned
+file-spec, source and installed definition before attempting a restore.
+Returning FALSE for an invalid game image is a safe failure policy, not a
+claim that corrupted native Confusion images behave identically.
+
+**SAVE-time game image recording.** The `zork/` recorder uses a separate
+replay profile, `zork-1977-game-save-call/v1`, with the existing canonical,
+bounded `mdl-zork-replay/v1` envelope. This keeps a game-command image
+incompatible with the host RDCOM prompt checkpoint profile. It records the
+ordinary READSTRING input units, exact clock observations, source file
+hashes and pins, transcript prefix, selected read-only game state, MOVES and
+RANDOM snapshot at the DO-SAVE callback. It verifies that the callback is
+the pinned patched DO-SAVE closure and receives exactly
+`"<SAVEFILE>ZORK.SAVE"`; SAVE-IT and other SAVE callers create no game
+image. The loader's optional host source verifier checks the actual bytes
+passed to the reader before any expression in that file runs. The game
+command profile supplies a fixed SHA-256 manifest from the pinned commit.
+The image is stored in the host-owned private `zork-game` slot with
+the existing atomic writer. The file-spec is never interpreted as a host
+path. The game remains under a no-write/no-network guard; only the short
+host store operation uses the captured host security guard. An EOF or death
+after the SAVE call cannot move the image to a later command prompt. This
+recording step alone gives no successful RESTORE or M4 branch coverage.
+
+**Isolated game image reconstruction.** The host validates a game image
+before booting a fresh pinned session. The candidate receives only the
+recorded terminal input and clock observations. It checks each completed
+input unit and stops inside the final verified DO-SAVE, before its return.
+It must reproduce the input and clock history, saving RNG, selected state,
+MOVES and transcript digest. Earlier SAVE calls replay the M3 record with no
+write to the slot. A mismatch, extra or missing observation, or unreachable
+boundary refuses the image. Reconstruction has no live output and makes no
+changes to the active game. The separate continuation step still needs to
+adopt the restoring process's RNG and wall clock before ROOM-INFO and RDCOM.
+
+**Activation of a verified game image.** Host continuation re-enters the
+normal REP loop with the verified session's current REP and skips the
+startup entry and its printed return value. The game already calls
+ROOM-INFO T at RDCOM entry. The host copies the RNG from the restoring
+session without drawing or reseeding it and switches the candidate from
+recorded clock observations to the restoring process's wall source and
+time zone. An image recorded with the host local zone requires that
+zone to remain available for verifying its original clock history. An
+image recorded in UTC can be verified independently of the host local
+zone. These host
+operations are separate from MDL RESTORE and from the resumed logical
+clock used by C2. Only the verified candidate can receive subsequent
+terminal input. A failed validation returns through the original
+DO-RESTORE with MDL FALSE. After a successful activation, the old game
+never processes any further input or demons.
+
+**Saving after a RESTORE.** A continued game's input and clock history
+retains the replay prefix that produced the saved state. A versioned game
+history envelope marks each earlier verified DO-SAVE where the host
+discarded the suspended turn and re-entered REP. Each marker records its
+input unit count, the restoring process's natural START seed and draw
+count, and its zone. The host verifies the process RNG against that origin
+before issuing a marker. Reconstruction reaches each marker through
+ordinary recorded input, derives the earlier continuation's RNG from the
+seed and draw count, and performs the same host REP entry while its
+terminal ports remain isolated. The final DO-SAVE still requires the
+complete state, transcript, clock and RNG verification. The input count
+must increase at each earlier marker. Envelope size, marker count and
+total replay RNG draws are bounded before candidate creation. An image
+without continuation markers uses the existing SAVE-call image format.

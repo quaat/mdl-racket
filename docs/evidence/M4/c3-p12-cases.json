@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "name": "c3-p12-restore-timezone",
+  "issue": "#172 phase C3",
+  "engine": "confusion-patched-1977",
+  "game_dir": "mdlzork_771212/patched_confusion",
+  "entries": {
+    "game": [
+      "<FLOAD \"77loadall.mud\">",
+      "<SAVE-IT>"
+    ],
+    "game_diagnostic": [
+      "<FLOAD \"77loadall.mud\">",
+      "<diag forms>",
+      "<SAVE-IT>"
+    ],
+    "bare": []
+  },
+  "default_clock": {
+    "epoch": 250776000,
+    "tz": "UTC",
+    "microseconds": 0
+  },
+  "repetitions": 2,
+  "protocol": "Each case repetition gets ONE fresh copy of the game directory under $TMPDIR; its processes run sequentially in that copy (B sees A's files). Pipe mode: all stdin (entry lines + commands, one per line) is written at once, then EOF. Fixed clock per process via LD_PRELOAD fixed_time.so (scripts/reference/fixed_time.c), MDL_FIXED_EPOCH=<epoch>, TZ=<process tz>. 'diagnostic_twin' cases are also run with diagnostic forms (READSTRING/RANDOM wrappers printing {{...}} markers to stdout); the twin's stdout with markers removed must equal the transcript run's stdout from 'Welcome to Dungeon.' on.",
+  "cases": [
+    {
+      "name": "P12-restoring-timezone",
+      "probe": "P5",
+      "question": "Does RESTORE keep the saved INTIME but compute live elapsed time in the restoring process timezone?",
+      "processes": [
+        {
+          "label": "A",
+          "entry": "game",
+          "epoch": 250776000,
+          "tz": "UTC",
+          "commands": [
+            "save"
+          ]
+        },
+        {
+          "label": "B",
+          "entry": "game",
+          "epoch": 250779725,
+          "tz": "Europe/Oslo",
+          "commands": [
+            "restore",
+            "time"
+          ]
+        }
+      ],
+      "setup": [
+        "remove SAVEFILE/ZORK.SAVE"
+      ],
+      "diagnostic_twin": true
+    }
+  ]
+}

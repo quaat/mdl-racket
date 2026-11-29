@@ -22,6 +22,7 @@
   (define fixed-epoch #f)
   (define notice? #t)
   (define save-dir #f)
+  (define game-save-dir #f)
   (define save-slot #f)
   (define resume-slot #f)
   (define save-after 0)
@@ -43,6 +44,8 @@
                       (set! notice? #f)]
      [("--save-dir") dir "Host-owned directory containing save slots"
                      (set! save-dir dir)]
+     [("--game-save-dir") dir "Enable game SAVE and RESTORE using this private directory"
+                          (set! game-save-dir dir)]
      [("--save-slot") slot "Write SLOT at RDCOM prompt number N (default 0)"
                        (set! save-slot slot)]
      [("--save-after") n "Save at eligible RDCOM command prompt N (default 0)"
@@ -54,6 +57,8 @@
      [("--resume") slot "Resume SLOT in a fresh process"
                     (set! resume-slot slot)]))
   (when (and save-after-given? (not save-slot)) (usage-exit "--save-after requires --save-slot"))
+  (when (and game-save-dir (or save-dir save-slot resume-slot))
+    (usage-exit "--game-save-dir is separate from host checkpoint options"))
   (when (and (or save-slot resume-slot) (not save-dir))
     (usage-exit "--save-slot and --resume require --save-dir"))
   (when (and save-dir (not (or save-slot resume-slot)))
@@ -142,6 +147,7 @@
            (run-zork #:input (current-input-port) #:output (current-output-port)
                      #:clock (if fixed-epoch (make-fixed-mdl-clock fixed-epoch) real-mdl-clock)
                      #:time-zone (if fixed-epoch 'utc 'local)
+                     #:game-save-dir game-save-dir
                      #:notice? notice?)]))
       (flush-output (current-output-port))
       (when (replay-result? result)
