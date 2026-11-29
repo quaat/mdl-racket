@@ -1,5 +1,5 @@
 #lang racket/base
-(require rackunit racket/file racket/port racket/string racket/runtime-path
+(require rackunit racket/file racket/path racket/port racket/string racket/runtime-path
          "../mdl/replay.rkt" "../zork/persistence.rkt")
 
 (define-runtime-path cli "../zork/cli.rkt")
@@ -95,6 +95,33 @@
    (check-equal? parent-out "")
    (check-regexp-match #rx"parent path" parent-err)
    (delete-file alias)
+   ;; A relative symbolic link resolves against its own directory, not the
+   ;; process's current directory (independent review 2026-11-29, M3).
+   (define real-dir (build-path dir "real"))
+   (make-directory real-dir)
+   (file-or-directory-permissions real-dir #o700)
+   (make-file-or-directory-link "real" (build-path dir "rel"))
+   (define-values (rel-code rel-out rel-err)
+     (apply cli-run "quit\ny\n"
+            (append common (list "--save-dir" (path->string (build-path dir "rel"))
+                                 "--save-slot" "viarel"))))
+   (check-equal? rel-code 0 rel-err)
+   (check-true (file-exists? (build-path real-dir "viarel.save")))
+   (check-false (file-exists? "real/viarel.save"))
+   ;; The same kind of link pointing into the pinned source tree is refused.
+   (define upstream-rel (build-path dir "up-rel"))
+   (make-file-or-directory-link
+    (find-relative-path (normalize-path dir) (normalize-path zork-default-source-root))
+    upstream-rel)
+   (define-values (uprel-code uprel-out uprel-err)
+     (apply cli-run "" (append common (list "--save-dir" (path->string upstream-rel)
+                                       "--save-slot" "forbidden"))))
+   (check-equal? uprel-code 2)
+   (check-equal? uprel-out "")
+   (check-regexp-match #rx"upstream" uprel-err)
+   (check-false (file-exists? (build-path zork-default-source-root "forbidden.save")))
+   (delete-file upstream-rel)
+   (delete-file (build-path dir "rel"))
    (define-values (again-code again-out again-err)
      (apply cli-run "inventory\nquit\ny\n"
             (append common (list "--save-dir" (path->string dir) "--resume" "house"))))

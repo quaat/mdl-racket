@@ -69,12 +69,12 @@
       (when resume-slot (slot-path save-dir resume-slot))
       (unless (directory-exists? save-dir)
         (usage-exit (format "save directory does not exist: ~a" save-dir)))
-      (define (resolved p)
-        (define parts (explode-path (simplify-path (path->complete-path p))))
-        (path->string
-         (for/fold ([base (car parts)]) ([part (in-list (cdr parts))])
-           (define next (build-path base part))
-           (if (link-exists? next) (resolve-path next) next))))
+      ;; normalize-path makes the path complete and resolves every symbolic
+      ;; link against the link's own directory. (An earlier version spliced
+      ;; resolve-path's result in directly; for a relative link that named a
+      ;; directory relative to the current directory instead, so the upstream
+      ;; exclusion could be bypassed and the slot written elsewhere.)
+      (define (resolved p) (path->string (normalize-path p)))
       (define upstream (resolved (build-path zork-default-source-root 'up 'up 'up)))
       (define selected (resolved save-dir))
       (when (or (equal? selected (regexp-replace #rx"/+$" upstream ""))
