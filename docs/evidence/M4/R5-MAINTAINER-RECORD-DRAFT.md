@@ -37,3 +37,10 @@ What each deviation changes for the game and for general MDL programs.
 Known gaps that remain after M4 (for example full MDL SAVE/RESTORE
 continuation semantics, general error compatibility, the L0–L5 conformance
 backlog).
+
+To be listed here when the draft is completed for the integrated revision:
+the required branch `thief.stolen-objects-released` covers a stolen treasure
+being found in the Treasure Room and taken after the thief's death; the
+thief dying while still carrying loot (the bag drop) is not exercised
+(independent review 2026-11-29, finding M6;
+[review record](INDEPENDENT-REVIEW-2026-11-29.md)).

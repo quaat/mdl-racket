@@ -71,5 +71,31 @@ reviewed them (section below).
 
 ## Review of the fixes
 
-See the PR for the second agent's report on the changes made after
-`3ed51a7`.
+A second fresh agent reviewed `git diff 3ed51a7 7ffeb97` read-only. No
+BLOCKING or HIGH finding. It confirmed the fixes for H1, H2, M3 and M7, the
+recomputed baseline digest (36 branches, version 2), the corrected thief
+notes against the native checkpoints, all 23 source line references in the
+post-M4 plan, and that GNU make 4.3 does not export `MAKE`, so a plain
+`make m4-accept` is not blocked. It did not run the aggregate gates.
+
+| ID | Severity | Finding | Disposition |
+|---|---|---|---|
+| F1 | MEDIUM | The revision binding exempted whatever path the manifest named as the record (a test file with the record in a comment passed), and any manifest edit. | **Fixed.** The record must be a Markdown file under `docs/` and not a symbolic link; the manifest may differ from the reviewed commit only in R5's `maintainer_record`. |
+| F2 | MEDIUM | `MAKEFILES` was not scrubbed, so a makefile with `.IGNORE:` still turned failures into exit 0. | **Fixed.** Added to the scrubbed variables. |
+| F3 | LOW | Rename detection hid a file moved to `docs/*.md`. | **Fixed.** `git diff --no-renames`. |
+| F4 | LOW | assume-unchanged and skip-worktree files escaped the clean-tree check. | **Fixed.** `git ls-files -v` flags are refused. |
+| F5 | LOW | `--save-dir` gave a raw `normalize-path` error when the pinned sources were absent. | **Fixed.** The missing-sources message comes first. |
+| F6 | LOW | Stale wording about the digest; the restore diagnostic described too broadly; the R5 draft did not mention M6. | **Fixed** in M4-CHECK, the docstring and SEMANTICS; M6 is in the R5 draft's remaining limitations. |
+
+Residual trust the reviewer listed and this change does not remove:
+untracked or ignored files such as `compiled/*.zo` are outside the
+clean-tree check; `PATH` decides which `make`, `racket` and `raco` run; the
+tree and `HEAD` are checked after the targets ran. The gate is a guard
+against drift and mistakes on a maintainer's own machine, not against a
+local adversary. Tests for F1, F3 and F4 run real git
+(`test_manifest_may_change_only_in_the_record_pointer`).
+
+Practical consequence for the acceptance commit: copy the draft to make the
+record (do not `git mv` it: `test_real_draft_never_counts` needs the draft
+to remain); any evidence added with the record must be Markdown under
+`docs/`.

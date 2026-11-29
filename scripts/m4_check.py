@@ -247,7 +247,7 @@ def approval_problems(branches: dict) -> list[str]:
 
     The approval is bound to one baseline (ADR-0063 amendment, 2026-11-29):
     `baseline_approval` must name the current `baseline_version` and the exact
-    set of required branch ids. A later baseline, or any added, removed or
+    set of required branch ids with their covering checks. A later baseline, or any added, removed or
     renamed required branch, is unapproved until the maintainer's approval of
     that baseline is recorded. A PROVISIONAL or unspecified list is unapproved."""
     problems = []
@@ -393,6 +393,15 @@ def maintainer_record_problems(path: Path, lock_commits: list[str] | None = None
                                check_git: bool = True) -> list[str]:
     if "draft" in path.name.lower():
         return ["a draft can never be the maintainer record"]
+    if check_git:
+        # The record is a Markdown document under docs/, never a symlink: the
+        # revision binding exempts this path, so it must not be able to name
+        # a code, test or data file.
+        rel0 = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else None
+        if rel0 is None or not (rel0.startswith("docs/") and rel0.endswith(".md")):
+            return ["the maintainer record must be a Markdown file under docs/"]
+        if path.is_symlink():
+            return ["the maintainer record may not be a symbolic link"]
     try:
         raw = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as e:
@@ -464,6 +473,16 @@ def maintainer_record_problems(path: Path, lock_commits: list[str] | None = None
         elif dirty:
             problems.append("the tracked working tree has uncommitted changes; acceptance "
                             "is computed for a committed revision only")
+        # assume-unchanged ("h"/lower case) and skip-worktree ("S") entries hide
+        # edits from git status.
+        flags = git("ls-files", "-v")
+        if flags is None:
+            problems.append("git ls-files is unavailable; hidden index flags cannot be ruled out")
+        else:
+            hidden = [ln[2:] for ln in flags.splitlines() if ln[:1] == "S" or ln[:1].islower()]
+            if hidden:
+                problems.append("tracked files are marked assume-unchanged or skip-worktree: "
+                                + ", ".join(hidden[:8]))
     return problems
 
 
@@ -478,8 +497,34 @@ def acceptance_delta_allowed(path: str, record_path: str) -> bool:
     return path.startswith("docs/") and path.endswith(".md")
 
 
+def _without_record_pointer(manifest: dict) -> dict:
+    """The manifest with every R5 `maintainer_record` value blanked."""
+    out = json.loads(json.dumps(manifest))
+    for req in out.get("m4_plan_requirements", []):
+        if str(req.get("id", "")).startswith("R5"):
+            req["maintainer_record"] = None
+    return out
+
+
+def manifest_delta_problems(sha: str) -> list[str]:
+    """Since the reviewed commit the manifest may change in one place only:
+    the R5 requirement's `maintainer_record` pointer."""
+    rel_manifest = MANIFEST.relative_to(ROOT).as_posix()
+    try:
+        before = json.loads(git_raw("show", f"{sha}:{rel_manifest}") or "")
+        after = json.loads(git_raw("show", f"HEAD:{rel_manifest}") or "")
+    except ValueError:
+        return ["the manifest cannot be read at the reviewed commit and at HEAD"]
+    if _without_record_pointer(before) != _without_record_pointer(after):
+        return ["the manifest changed since the reviewed commit in more than the R5 "
+                "maintainer_record pointer"]
+    return []
+
+
 def revision_binding_problems(sha: str, record_path: str) -> list[str]:
-    changed = git("diff", "--name-only", sha, "HEAD")
+    # --no-renames: a file moved to docs/x.md must show as a deletion of the
+    # original path, not only as the new Markdown file.
+    changed = git("diff", "--no-renames", "--name-only", sha, "HEAD")
     if changed is None:
         return ["cannot list the changes since the reviewed commit (git unavailable)"]
     outside = sorted(p for p in changed.splitlines()
@@ -488,6 +533,8 @@ def revision_binding_problems(sha: str, record_path: str) -> list[str]:
         shown = ", ".join(outside[:8]) + (" ..." if len(outside) > 8 else "")
         return [f"files other than the record, the manifest and documentation changed "
                 f"since the reviewed commit {sha[:12]}: {shown}"]
+    if MANIFEST.relative_to(ROOT).as_posix() in changed.splitlines():
+        return manifest_delta_problems(sha)
     return []
 
 
@@ -630,7 +677,8 @@ def tool_version(cmd: list[str]) -> str | None:
 
 # Inherited make flags can turn a failing recipe into exit 0 (`-i`, `-k`, `-n`,
 # `-t`, `-q`). Every target runs without them, whatever the caller's make had.
-SCRUBBED_ENV = ("MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEOVERRIDES", "MAKELEVEL")
+SCRUBBED_ENV = ("MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEOVERRIDES", "MAKELEVEL",
+                "MAKEFILES")
 
 
 def child_env() -> dict[str, str]:

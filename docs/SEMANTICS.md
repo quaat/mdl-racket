@@ -4485,9 +4485,15 @@ Limits of the game-command adapter, stated after the independent review of
   byte is hash-verified and no evaluator is exposed.
 - *A failed restore.* An absent, unreadable, invalid or divergent image
   makes RESTORE return FALSE and play continues. An absent image is silent,
-  as natively. For an image that exists and is refused, the launcher writes
+  as natively. For an image that is read and refused, or a slot file that
+  cannot be read, the launcher writes
   `zork: the saved game was not restored: <reason>` to the host's error
-  port, because the game has already printed `Restored.`. Any other failure
+  port, because the game has already printed `Restored.`. The reason is the
+  host's own message: it may span lines and name a host path, and for a
+  zone mismatch it reads "SAVE-time verification differs from the image"
+  without naming the zone. Two refusals are still silent: a directory at
+  the slot path, and a save directory that stops being a private mode-0700
+  directory during the session. Any other failure
   while the candidate session is built is a host or runtime defect and is
   strict: the session ends with that error.
 - *A failed save.* A host store failure during the game's `save` (the slot

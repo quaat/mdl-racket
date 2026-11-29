@@ -69,6 +69,10 @@
       (when resume-slot (slot-path save-dir resume-slot))
       (unless (directory-exists? save-dir)
         (usage-exit (format "save directory does not exist: ~a" save-dir)))
+      ;; Before the upstream root is resolved: normalize-path raises on a
+      ;; missing directory, and this message says what to do about it.
+      (unless (file-exists? (build-path zork-default-source-root "77loadall.mud"))
+        (usage-exit "pinned game sources are missing; run `make sources`"))
       ;; normalize-path makes the path complete and resolves every symbolic
       ;; link against the link's own directory. (An earlier version spliced
       ;; resolve-path's result in directly; for a relative link that named a
@@ -87,9 +91,7 @@
       ;; Use the physical directory checked above for every later operation;
       ;; a symlink in the caller's path cannot be retargeted between preflight
       ;; and a prompt callback.
-      (set! save-dir selected)
-      (unless (file-exists? (build-path zork-default-source-root "77loadall.mud"))
-        (usage-exit "pinned game sources are missing; run `make sources`"))))
+      (set! save-dir selected)))
   ;; Read and validate a resumed image before printing a notice or creating a
   ;; session. replay-restore validates again at its own API boundary.
   (define checkpoint

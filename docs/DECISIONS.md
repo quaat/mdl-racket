@@ -2707,6 +2707,12 @@ Added after the independent review of 2026-11-29 (findings H1, H2, M1;
   `GNUMAKEFLAGS`, `MAKEOVERRIDES`, `MAKELEVEL`), which could turn a failing
   recipe into exit 0, and an overridden `MAKE` blocks M4_ACCEPTED.
 
+After the review of these fixes (findings F1 to F4): the record must be a
+Markdown file under `docs/` and not a symbolic link; the manifest may
+differ from the reviewed commit only in R5's `maintainer_record` value;
+renames are listed as deletions (`git diff --no-renames`); files marked
+assume-unchanged or skip-worktree are refused; `MAKEFILES` is scrubbed too.
+
 The check still verifies form and anchoring, never the truth of the record.
 Tests: `test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs`,
 `test_uncommitted_changes_never_accept` in `tests/test_m4_check.py`.

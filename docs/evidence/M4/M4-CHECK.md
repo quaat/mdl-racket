@@ -194,7 +194,7 @@ word of `list_status`, so version 2 inherited version 1's approval text
 and printed "branch list APPROVED (baseline v2)" before the maintainer had
 reviewed it. `gameplay-branches.json` now has a `baseline_approval`
 record bound to the baseline version, the required-branch count and the
-SHA-256 of the sorted required branch ids. `m4_check.py` reports the list
+SHA-256 of the required branch ids with their covering checks. `m4_check.py` reports the list
 as NOT APPROVED, and GAMEPLAY_RELIABILITY as NOT YET, when any of these
 differ. `tests/test_m4_check.py` covers a bumped version, an added
 branch whose check passes, a removed or renamed branch, a malformed

@@ -358,13 +358,13 @@ def test_four_passing_terms_without_an_r5_requirement_never_accept():
     assert acc(_terms(), renamed)["status"] == NOT_YET
     doubled = deepcopy(MANIFEST)
     doubled["m4_plan_requirements"] += [
-        {"id": "R5", "text": "a", "satisfied_by_term": None, "maintainer_record": "r5.md",
+        {"id": "R5", "text": "a", "satisfied_by_term": None, "maintainer_record": "docs/r5.md",
          "maintainer_record_policy": "ADR-0063"},
         {"id": "R5b", "text": "b", "satisfied_by_term": "PLAYABLE"}]
     assert any("exactly one R5" in r for r in acc(_terms(), doubled)["reasons"])
     unpolicied = deepcopy(MANIFEST)
     unpolicied["m4_plan_requirements"].append(
-        {"id": "R5", "text": "a", "satisfied_by_term": None, "maintainer_record": "r5.md"})
+        {"id": "R5", "text": "a", "satisfied_by_term": None, "maintainer_record": "docs/r5.md"})
     assert any("exactly one R5" in r for r in acc(_terms(), unpolicied)["reasons"])
 
 
@@ -464,7 +464,7 @@ def record_repo(tmp_path, monkeypatch):
     monkeypatch.setattr(m, "ROOT", tmp_path)
     (tmp_path / "sources.lock.json").write_text(_json.dumps(LOCK), encoding="utf-8")
     git_ok = {"ls-files": True, "merge-base": True}
-    git_out = {"diff": "", "status": ""}
+    git_out = {"diff": "", "status": "", "ls-files": ""}
     monkeypatch.setattr(m, "MANIFEST", tmp_path / "tests/scenarios/m4-manifest.json")
     def fake_git(*a):
         if a[0] in git_out:
@@ -487,11 +487,12 @@ def record_repo(tmp_path, monkeypatch):
     man = deepcopy(MANIFEST)
     man["m4_plan_requirements"].append({"id": "R5", "text": "exceptions justified",
                                         "satisfied_by_term": None,
-                                        "maintainer_record": "r5.md",
+                                        "maintainer_record": "docs/r5.md",
                                         "maintainer_record_policy": "ADR-0063"})
-    def run(text, name="r5.md", data=None, terms=None):
+    def run(text, name="docs/r5.md", data=None, terms=None):
         man["m4_plan_requirements"][-1]["maintainer_record"] = name
         path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
         if data is not None:
             path.write_bytes(data)
         else:
@@ -530,7 +531,7 @@ def test_good_maintainer_record_passes(record_repo):
 def test_bad_maintainer_records_never_pass(record_repo, label, record):
     t = record_repo(record)
     assert t["status"] == NOT_YET, label
-    assert any("maintainer record r5.md" in r for r in t["reasons"]), label
+    assert any("maintainer record docs/r5.md" in r for r in t["reasons"]), label
 
 
 def test_draft_file_and_bad_encoding_never_pass(record_repo):
@@ -559,7 +560,7 @@ def test_record_must_be_committed_and_anchored(record_repo):
 def test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs(record_repo):
     """ADR-0063 amendment (2026-11-29): the accepted commit is the reviewed
     commit plus the record, the manifest pointer and documentation."""
-    record_repo.git_out["diff"] = "r5.md\ntests/scenarios/m4-manifest.json\nREADME.md\n" \
+    record_repo.git_out["diff"] = "docs/r5.md\nREADME.md\n" \
                                   "docs/STATUS.md\ndocs/evidence/M4/M4-CHECK.md\n"
     assert record_repo(GOOD_RECORD)["status"] == PASS
     for extra in ("mdl/runtime/core.rkt", "zork/game-command.rkt", "scripts/m4_check.py",
@@ -567,7 +568,7 @@ def test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs(reco
                   ".github/workflows/reference.yml",
                   "docs/evidence/M4/gameplay-branches.json",
                   "docs/evidence/M4/full-completion-reference.json", "sources.lock.json"):
-        record_repo.git_out["diff"] = "r5.md\n" + extra + "\n"
+        record_repo.git_out["diff"] = "docs/r5.md\n" + extra + "\n"
         t = record_repo(GOOD_RECORD)
         assert t["status"] == NOT_YET, extra
         assert any("changed since the reviewed commit" in r and extra in r for r in t["reasons"])
@@ -576,7 +577,7 @@ def test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs(reco
 
 
 def test_uncommitted_changes_never_accept(record_repo):
-    record_repo.git_out["status"] = " M r5.md"
+    record_repo.git_out["status"] = " M docs/r5.md"
     t = record_repo(GOOD_RECORD)
     assert t["status"] == NOT_YET and any("uncommitted changes" in r for r in t["reasons"])
     record_repo.git_out["status"] = None
@@ -625,6 +626,81 @@ def test_record_checks_against_real_git(tmp_path, monkeypatch):
     g("commit", "-qam", "late change")
     probs = m.maintainer_record_problems(record, lock)
     assert any("changed since the reviewed commit" in p and "code.rkt" in p for p in probs)
+
+
+def test_record_must_be_markdown_under_docs(record_repo, tmp_path):
+    """The binding exempts the record's path, so that path may not name a
+    code, test or data file, or a symlink (fix review F1)."""
+    for name in ("r5.md", "tests/other_test.rkt", "docs/evidence/M4/data.json",
+                 "scripts/r5.md"):
+        t = record_repo(GOOD_RECORD, name=name)
+        assert t["status"] == NOT_YET, name
+        assert any("Markdown file under docs/" in r for r in t["reasons"]), name
+    assert record_repo(GOOD_RECORD)["status"] == PASS
+    target = tmp_path / "docs" / "r5.md"
+    link = tmp_path / "docs" / "link.md"
+    link.symlink_to(target)
+    man_name = "docs/link.md"
+    path = tmp_path / man_name
+    probs = m.maintainer_record_problems(path, [v["commit"] for v in LOCK["sources"].values()])
+    assert any("symbolic link" in p for p in probs)
+
+
+def test_hidden_index_flags_never_accept(record_repo):
+    record_repo.git_out["ls-files"] = "H README.md\nh tests/x_test.rkt\n"
+    t = record_repo(GOOD_RECORD)
+    assert t["status"] == NOT_YET and any("assume-unchanged" in r for r in t["reasons"])
+    record_repo.git_out["ls-files"] = "H README.md\nS mdl/loader.rkt\n"
+    assert record_repo(GOOD_RECORD)["status"] == NOT_YET
+    record_repo.git_out["ls-files"] = "H README.md\n"
+    assert record_repo(GOOD_RECORD)["status"] == PASS
+
+
+def test_manifest_may_change_only_in_the_record_pointer(tmp_path, monkeypatch):
+    """Real git: after the reviewed commit the manifest may gain the R5 record
+    pointer and nothing else; a rename to docs/*.md shows as a deletion; an
+    assume-unchanged edit is refused (fix review F1, F3, F4)."""
+    import json as _json
+    g, _ = _real_git_repo(tmp_path, monkeypatch)
+    lock = [v["commit"] for v in LOCK["sources"].values()]
+    man_path = tmp_path / "tests/scenarios/m4-manifest.json"
+    man_path.parent.mkdir(parents=True)
+    man = {"scenarios": [{"name": "a"}],
+           "m4_plan_requirements": [{"id": "R5", "maintainer_record": None,
+                                     "maintainer_record_policy": "ADR-0063"}]}
+    man_path.write_text(_json.dumps(man), encoding="utf-8")
+    (tmp_path / "tests/big_test.rkt").write_text("(check)\n" * 40, encoding="utf-8")
+    g("add", "-A"); g("commit", "-qm", "reviewed with manifest")
+    import subprocess as sp
+    sha = sp.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True,
+                 text=True, check=True).stdout.strip()
+    record = tmp_path / "docs" / "r5.md"
+    record.parent.mkdir()
+    record.write_text(GOOD_RECORD.replace("0123456789abcdef0123456789abcdef01234567", sha),
+                      encoding="utf-8")
+    man["m4_plan_requirements"][0]["maintainer_record"] = "docs/r5.md"
+    man_path.write_text(_json.dumps(man), encoding="utf-8")
+    g("add", "-A"); g("commit", "-qm", "record and pointer")
+    assert m.maintainer_record_problems(record, lock) == []
+    man["scenarios"] = []                                   # anything else in the manifest
+    man_path.write_text(_json.dumps(man), encoding="utf-8")
+    g("commit", "-qam", "manifest drift")
+    probs = m.maintainer_record_problems(record, lock)
+    assert any("more than the R5" in p for p in probs)
+    man["scenarios"] = [{"name": "a"}]
+    man_path.write_text(_json.dumps(man), encoding="utf-8")
+    g("commit", "-qam", "manifest back")
+    assert m.maintainer_record_problems(record, lock) == []
+    g("mv", "tests/big_test.rkt", "docs/big.md")            # a deletion hidden as a rename
+    g("commit", "-qm", "rename")
+    probs = m.maintainer_record_problems(record, lock)
+    assert any("tests/big_test.rkt" in p for p in probs)
+    g("mv", "docs/big.md", "tests/big_test.rkt"); g("commit", "-qm", "rename back")
+    assert m.maintainer_record_problems(record, lock) == []
+    g("update-index", "--assume-unchanged", "code.rkt")
+    (tmp_path / "code.rkt").write_text("hidden edit\n", encoding="utf-8")
+    probs = m.maintainer_record_problems(record, lock)
+    assert any("assume-unchanged" in p for p in probs)
 
 
 def test_real_draft_never_counts():
