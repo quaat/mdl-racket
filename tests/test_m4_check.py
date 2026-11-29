@@ -200,9 +200,32 @@ def test_failing_playable_subcheck_fails_playable():
     assert m.playable_term(MANIFEST, results)["status"] == FAIL
 
 
+@pytest.mark.parametrize("status", [PASS, FAIL, NOT_RUN])
+def test_playable_session_gate_controls_status(status):
+    manifest = {**MANIFEST, "playable_gate": {"check": "test-m4-playable-session"}}
+    results = {**ALL_PASS, "test-m4-playable-session": {"status": status}}
+    assert m.playable_term(manifest, results)["status"] == status
+    assert "test-m4-playable-session" in m.manifest_targets(manifest)
+
+
 def test_full_completion_not_run_without_a_check():
     t = m.full_completion_term(MANIFEST, ALL_PASS)
     assert t["status"] == NOT_RUN and t["reasons"] == ["Phase 6"]
+
+
+def test_full_completion_requires_both_completion_routes():
+    manifest = {**MANIFEST, "full_completion": {
+        "check": "test-m4-complete-game", "resume_check": "test-m4-complete-game-resume"}}
+    assert set(m.manifest_targets(manifest)) >= {
+        "test-m4-complete-game", "test-m4-complete-game-resume"}
+    results = {"test-m4-complete-game": {"status": PASS}}
+    assert m.full_completion_term(manifest, results)["status"] == NOT_RUN
+    results["test-m4-complete-game-resume"] = {"status": FAIL}
+    assert m.full_completion_term(manifest, results)["status"] == FAIL
+    results["test-m4-complete-game-resume"] = {"status": PASS}
+    assert m.full_completion_term(manifest, results)["status"] == PASS
+    manifest["full_completion"]["resume_check"] = manifest["full_completion"]["check"]
+    assert m.full_completion_term(manifest, results)["status"] == FAIL
 
 
 # -- M4_ACCEPTED and exit policy ------------------------------------------------
@@ -446,15 +469,16 @@ def test_real_manifest_is_complete():
 
 
 def test_real_branch_list_cannot_pass_today():
-    """Conservative: the declared branch list has uncovered branches and open
-    blockers, so GAMEPLAY_RELIABILITY cannot be PASS even if every check passes."""
+    """An open inventory blocker prevents GAMEPLAY_RELIABILITY from passing."""
     manifest, branches = m.load_json(m.MANIFEST), m.load_json(m.BRANCHES)
     every_pass = {t: {"status": PASS} for t in m.manifest_targets(manifest)}
     terms = m.compute_terms(manifest, branches, every_pass, [])
     assert terms["SCENARIO_PARITY"]["status"] == PASS
     assert terms["GAMEPLAY_RELIABILITY"]["status"] == NOT_YET
     assert {"INV-06"} <= set(terms["GAMEPLAY_RELIABILITY"]["blocking_open"])
-    assert terms["PLAYABLE"]["status"] == NOT_RUN
+    assert terms["PLAYABLE"]["status"] == PASS
+    missing_gate = {**every_pass, manifest["playable_gate"]["check"]: {"status": NOT_RUN}}
+    assert m.compute_terms(manifest, branches, missing_gate, [])["PLAYABLE"]["status"] == NOT_RUN
     assert terms["FULL_COMPLETION"]["status"] == NOT_RUN
     assert terms["M4_ACCEPTED"]["status"] == NOT_YET
     # The 23-branch baseline is maintainer-approved (2026-11-26); R5 has no

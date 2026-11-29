@@ -10,10 +10,8 @@ collapsed into one PASS:
                         check that ran and passed, no blocking inventory item
                         is open, and the branch list is maintainer-APPROVED
                         (docs/evidence/M4/gameplay-branches.json)
-  PLAYABLE              NOT RUN: no verified PLAYABLE gate exists; the available
-                        evidence sub-checks are run and reported, a failing one
-                        makes the term FAIL, passing ones never make it PASS
-  FULL_COMPLETION       NOT RUN: no complete-game run exists (Phase 6)
+  PLAYABLE              a verified player session including fresh-process resume
+  FULL_COMPLETION       both complete-game checks pass, including resume
   M4_ACCEPTED           PASS only if all four terms PASS and every M4 PLAN
                         requirement is met (R5: a committed maintainer record
                         with the required fields); otherwise NOT YET
@@ -89,14 +87,20 @@ def makefile_recipe(text: str, target: str) -> str:
     return m.group(1) if m else ""
 
 
-def manifest_targets(manifest: dict) -> dict[str, str]:
-    """target -> kind ('scenario', 'persistence', 'playable')."""
-    out: dict[str, str] = {}
+def declared_targets(manifest: dict):
     for kind, key in (("scenario", "scenarios"), ("persistence", "persistence"),
                       ("playable", "playable_subchecks")):
         for entry in manifest.get(key, []):
-            out[entry["target"]] = kind
-    return out
+            yield kind, key, entry.get("target")
+    for kind, key, fields in (("playable-gate", "playable_gate", ("check",)),
+                              ("completion", "full_completion", ("check", "resume_check"))):
+        for field in fields:
+            if target := manifest.get(key, {}).get(field):
+                yield kind, key, target
+
+
+def manifest_targets(manifest: dict) -> dict[str, str]:
+    return {target: kind for kind, _, target in declared_targets(manifest) if target}
 
 
 def completeness_problems(manifest: dict, makefile_text: str,
@@ -112,23 +116,20 @@ def completeness_problems(manifest: dict, makefile_text: str,
         problems.append("manifest declares no scenarios")
     declared = manifest_targets(manifest)
     seen: set[str] = set()
-    for kind, key in (("scenario", "scenarios"), ("persistence", "persistence"),
-                      ("playable", "playable_subchecks")):
-        for entry in manifest.get(key, []):
-            t = entry.get("target")
-            if not t:
-                problems.append(f"{key} entry without a target: {entry}")
-                continue
-            if t in seen:
-                problems.append(f"target {t} declared twice")
-            seen.add(t)
-            if t not in targets:
-                problems.append(f"{kind} target {t} is not a Makefile target")
+    for kind, key, t in declared_targets(manifest):
+        if not t:
+            problems.append(f"{key} entry without a target")
+            continue
+        if t in seen:
+            problems.append(f"target {t} declared twice")
+        seen.add(t)
+        if t not in targets:
+            problems.append(f"{kind} target {t} is not a Makefile target")
     for t in sorted(targets):
         if t.startswith("test-m4-") and t not in declared:
             problems.append(f"Makefile target {t} is not in tests/scenarios/m4-manifest.json")
     for t, kind in declared.items():
-        if t.startswith("test-m4-") and kind not in ("scenario", "persistence"):
+        if t.startswith("test-m4-") and kind == "playable":
             problems.append(f"{t} must be a scenario or persistence entry, not {kind}")
     listed_files = {e.get("scenario_file") for e in scenarios}
     excluded = {e.get("file") for e in manifest.get("excluded_scenario_files", [])}
@@ -278,6 +279,14 @@ def playable_term(manifest: dict, results: dict) -> dict:
     subs = {e["name"]: _status(results, e["target"])
             for e in manifest.get("playable_subchecks", [])}
     failed = [n for n, s in subs.items() if s == FAIL]
+    check = manifest.get("playable_gate", {}).get("check")
+    if check:
+        status = _status(results, check)
+        reasons = [f"sub-check failed: {name}" for name in failed]
+        if status != PASS:
+            reasons.append(f"{check}: {status}")
+        return {"status": FAIL if failed else status, "scope": f"player session check {check}",
+                "reasons": reasons, "subchecks": subs}
     missing = list(manifest.get("playable_missing", [])) or ["no PLAYABLE gate declared"]
     reasons = ["sub-check failed: " + ", ".join(failed)] if failed else []
     reasons += [f"missing: {m}" for m in missing]
@@ -293,9 +302,17 @@ def full_completion_term(manifest: dict, results: dict) -> dict:
     if not check:
         return {"status": NOT_RUN, "scope": "no complete-game check exists",
                 "reasons": [fc.get("reason", "no complete-game check declared")]}
-    s = _status(results, check)
-    return {"status": s, "scope": f"complete-game check {check}",
-            "reasons": [] if s == PASS else [f"{check}: {s}"]}
+    resume = fc.get("resume_check")
+    if resume == check:
+        return {"status": FAIL, "scope": "complete-game checks with fresh-process resume",
+                "reasons": ["completion and resume require distinct checks"]}
+    checks = {t: _status(results, t) for t in (check, resume) if t}
+    reasons = [f"{t}: {s}" for t, s in checks.items() if s != PASS]
+    if not resume:
+        reasons.append("no complete-game resume check declared")
+    status = FAIL if FAIL in checks.values() else NOT_RUN if reasons else PASS
+    return {"status": status, "scope": "complete-game checks with fresh-process resume",
+            "reasons": reasons, "checks": checks}
 
 
 # The committed R5 maintainer record (ADR-0063 amendment, 2026-11-26). An agent
@@ -597,11 +614,12 @@ def main(argv: list[str] | None = None) -> int:
     per_prefix = None
     if args.per_prefix:
         per_prefix = run(PER_PREFIX_TARGET, "per-prefix", blocked)
-    for key, kind in (("persistence", "persistence"), ("playable_subchecks", "playable")):
-        for e in manifest.get(key, []):
-            why = blocked or ("not run: --scenarios-only" if args.scenarios_only else None) \
-                or ("skipped by --skip" if e["target"] in args.skip else None)
-            run(e["target"], kind, why)
+    for name, kind in declared.items():
+        if kind == "scenario":
+            continue
+        why = blocked or ("not run: --scenarios-only" if args.scenarios_only else None) \
+            or ("skipped by --skip" if name in args.skip else None)
+        run(name, kind, why)
 
     terms = compute_terms(manifest, branches, results, problems, per_prefix)
     code = exit_code(terms, checks, problems, args.require_accepted)

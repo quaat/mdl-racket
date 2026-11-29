@@ -35,7 +35,17 @@ test-historical: sources
 	@raco test tests/historical_handle_test.rkt
 	@raco test tests/save_call_observer_test.rkt tests/restore_call_observer_test.rkt
 	@raco test tests/game_command_save_image_test.rkt tests/game_command_reconstruction_test.rkt
-	@raco test tests/game_command_activation_test.rkt tests/game_command_fresh_process_test.rkt
+	@raco test tests/game_command_activation_test.rkt tests/game_command_resave_probe.rkt
+
+.PHONY: test-m4-game-persistence test-m4-playable-session
+
+# Each invocation runs independently from a private empty save directory.
+test-m4-game-persistence: sources
+	@M4_C3_CASES=P2-lamp-moves,P3b-troll-save-turn-wound,P3c-troll-save-turn-death,P4a-dark-cellar,P4b-brief,P4c-superbrief,P4d-boat-board,P4e-boat-river,P1g-A-then-restore-first,P5a-downtime,P8-restore-first,P9a-orphan-throw,P10a-twice-in-process,P11-save-grue-resurrect-restore,P12-restoring-timezone raco test tests/game_command_fresh_process_test.rkt
+	@raco test tests/game_command_activation_test.rkt tests/game_command_save_image_test.rkt tests/game_command_reconstruction_test.rkt tests/game_command_resave_probe.rkt
+
+test-m4-playable-session: sources
+	@M4_C3_CASES=P13-save-after-restore raco test tests/game_command_fresh_process_test.rkt
 
 test-m2-g3: sources
 	@racket tests/historical_g3_test.rkt
