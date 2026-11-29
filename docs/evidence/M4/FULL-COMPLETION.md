@@ -58,6 +58,48 @@ and 214, empty at 215). Same natural START seed, player commands only.
 Two orderings of the added commands were tried natively; both reached the
 bag drop and the first is used.
 
+### Provenance of the bag's contents
+
+In the bag-drop route the garlic is **given** to the thief by the player.
+It is not stolen. The maintainer accepted the two thief routes as the M4
+coverage on condition that the source shows one mechanism for stolen and
+gifted objects. Inspection of the pinned `patched_confusion` sources
+(2026-11-29) confirms it:
+
+- The bag is one field: `HOBJS`, a `<LIST [REST ANY]>` slot of the HACK
+  structure (`77defs.mud:264`). Its elements are the OBJECTs themselves.
+  Nothing records how an object came to be there.
+- **Stolen from the player:** ROB-ADV (`77defs.mud:364`) splices the object
+  out of the player's `AOBJS` and conses it onto the list it returns; the
+  ROBBER demon stores that list with `<PUT .HACK ,HOBJS …>`
+  (`77act1.mud:1353`, `1381`).
+- **Stolen from a room:** ROB-ROOM (`77defs.mud:376`) calls REMOVE-OBJECT,
+  sets `OTOUCH?` and conses the object onto the same list
+  (`77act1.mud:1352`, `1380`, `1404`); the demon's other pilfering paths do
+  `(.X !.HH)` directly (`77act1.mud:1418`, `1427`).
+- **Given or thrown by the player:** ROBBER-FUNCTION calls REMOVE-OBJECT and
+  `<PUT .DEM ,HOBJS (.PRSOBJ !<HOBJS .DEM>)>` (`77act1.mud:1577`–`1579`).
+- **Released at death:** ROBBER-FUNCTION's `DEAD!` branch
+  (`77act1.mud:1493`–`1500`) tests only whether `HOBJS` is empty, prints
+  "His booty remains.", and for every element inserts it into the room and
+  sets its ECHO-ROOM-BIT, then sets `HOBJS` to `()`. It does not inspect the
+  objects.
+
+So stolen and gifted objects enter the same list and the death handler
+releases them without distinguishing them. No further route is required
+for M4 on this point.
+
+Differences that do exist, none in the death handler: theft selects by
+value (ROB-ADV and ROB-ROOM take objects with `OTVAL` above 0 that are not
+SACRED; one pilfering path takes zero-value objects with probability 20%),
+whereas a gift can be any object, here one with `OTVAL` 0; ROB-ROOM sets
+`OTOUCH?`; and before a fight the demon deposits only objects with `OTVAL`
+above 0 in the Treasure Room (`77act1.mud:1305`–`1312`), which is why the
+painting had left the bag on the recovery route. The stolen-treasure half
+of the behaviour (in the bag at 13 and 47, deposited by 212, taken after
+his death) is the recovery route's evidence; the release from a non-empty
+bag is the bag-drop route's.
+
 The [full route](full-completion-route.json) uses 766 inputs, including
 QUIT confirmation. The [reference](full-completion-reference.json)
 retains the complete game transcript, its hash, two matching fresh native

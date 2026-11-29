@@ -214,3 +214,165 @@ check is declared under `gameplay_regressions` in the manifest and runs in
 tests/historical_thief_bag_drop_test.rkt` exit 0, 345 checks, the game
 text byte-identical to the native capture; a reference altered at
 checkpoint 214 makes it exit 1.
+
+## Final technical verification (2026-11-29)
+
+**Revisions.**
+
+| | Commit | Tree |
+|---|---|---|
+| Tested (head of PR #217) | `e29675f2fad00528293f0be8a5adfeb93aa98f28` | `ff716cf0b781b6b2406ab268affe222411ea495e` |
+| Merged (`main`, merge of #217) | `e09c519a4c4978e9e71f0179f1606e3d744e87ec` | `ff716cf0b781b6b2406ab268affe222411ea495e` |
+
+The merge commit's parents are `47d4c0e` (main) and `e29675f`. The two
+trees are the same object, `git diff e29675f e09c519` is empty, the source
+pins and the toolchain are the same, and the run used no input that
+depends on the commit id. The run on `e29675f` is therefore evidence for
+the merged tree. It was **not** repeated on the merge commit, by the
+maintainer's instruction not to repeat an identical expensive run. The
+report itself names `e29675f`, not `e09c519`.
+
+**Configuration.** Racket 7.9 BC; Python 3.12.2; GNU Make 4.3; clean
+tracked tree before and after; `sources.lock.json`: MIT Zork
+`d94501340842e006791fce0757dc0043b8ec8916`, mdlzork
+`bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3`; pinned `mdli` SHA-256
+`6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789`; manual transcription
+`89707367b951ea79bedc71f51ab213886e0f62ce`; boot clock 250776000 UTC;
+`M4_TARGET_TIMEOUT=14400`; one job at a time. `m4_check.py` ran its targets
+with plain `make` and without the inherited `MAKEFLAGS`, `MFLAGS`,
+`MAKEOVERRIDES` and `MAKELEVEL` (recorded in the report). Hosted CI on
+`e29675f` (Racket 8.10 BC) passed: smoke, conformance and native reference
+run 46280792517.
+
+**Commands and results** (integrating session, in this order):
+
+| Command | Exit | Result |
+|---|---:|---|
+| `make sources` | 0 | both pins verified, trees clean |
+| `make test` | 0 | 5,684 Racket checks; 164 Python tests passed, 1 deselected |
+| `make test-historical` | 0 | all pinned-source tests passed |
+| `make test-conformance-harness` | 0 | 33 passed |
+| `make test-manual` | 0 | 74 PASS, 14 XFAIL, 0 FAIL, 0 XPASS |
+| `scripts/inventory_manual.py <manual at 8970736> --check` | 0 | inventory reproduces byte for byte |
+| `M3_NATIVE=require make m3-check` | 0 | overall PASS, fresh native capture included |
+| `M4_TARGET_TIMEOUT=14400 make m4-check` | 0 | 36 checks PASS; four terms PASS; M4_ACCEPTED NOT YET (per-prefix not part of this target; R5) |
+| `M4_TARGET_TIMEOUT=14400 make m4-accept` | 3 | 37 checks PASS including per-prefix (26 scenarios, 947 boots); SCENARIO_PARITY, GAMEPLAY_RELIABILITY (36/36, baseline v3), PLAYABLE, FULL_COMPLETION PASS; M4_ACCEPTED NOT YET with one reason: R5, no maintainer record |
+
+Exit 3 alone is not the evidence. The report was read term by term: every
+check has status PASS and exit 0, no check is NOT RUN, `blocking_open` is
+empty, all 36 branches are PASS, both completion checks are PASS, and the
+only entry under M4_ACCEPTED's reasons is R5.
+
+**The five terms** (from `artifacts/m4-accept/m4-check.json`, generated
+2026-11-29T18:43:54.043546+00:00, SHA-256
+`7571ffe5059797c79c3c867547277a86a24a9923aa924193384e27b29d642297`):
+
+| Term | Status | Scope and reasons |
+|---|---|---|
+| SCENARIO_PARITY | PASS | 26 scenarios, single-run and per-prefix, fixed clock and seed |
+| GAMEPLAY_RELIABILITY | PASS | 36 of 36 required branches have a covering check that ran and passed; branch list APPROVED (baseline v3); no open blocking item |
+| PLAYABLE | PASS | player session check `test-m4-playable-session` |
+| FULL_COMPLETION | PASS | `test-m4-full-completion` PASS and `test-m4-full-completion-resume` PASS |
+| M4_ACCEPTED | NOT YET | one reason: "R5-accepted-exceptions-justified … (no maintainer record)" |
+
+**Every check of the acceptance run:**
+
+| Kind | Target | Status | Exit | Seconds |
+|---|---|---|---:|---:|
+| prerequisite | `sources` | PASS | 0 | 0.1 |
+| scenario | `test-m4-house-cellar` | PASS | 0 | 45.2 |
+| scenario | `test-m4-mailbox-drop` | PASS | 0 | 11.9 |
+| scenario | `test-m4-orphan-prompt` | PASS | 0 | 11.4 |
+| scenario | `test-m4-top-parser` | PASS | 0 | 11.9 |
+| scenario | `test-m4-sword-glow` | PASS | 0 | 17.2 |
+| scenario | `test-m4-troll-combat` | PASS | 0 | 11.6 |
+| scenario | `test-m4-parser-ambiguity` | PASS | 0 | 6.2 |
+| scenario | `test-m4-cyclops-room` | PASS | 0 | 6.6 |
+| scenario | `test-m4-mirror-bat` | PASS | 0 | 12.2 |
+| scenario | `test-m4-strange-passage` | PASS | 0 | 6.2 |
+| scenario | `test-m4-help-info` | PASS | 0 | 6.0 |
+| scenario | `test-m4-grue-resurrection` | PASS | 0 | 12.0 |
+| scenario | `test-m4-grue-refusal` | PASS | 0 | 17.0 |
+| scenario | `test-m4-troll-death` | PASS | 0 | 11.8 |
+| scenario | `test-m4-treasure-deposit` | PASS | 0 | 11.7 |
+| scenario | `test-m4-thief-robbery` | PASS | 0 | 126.3 |
+| scenario | `test-m4-cure-recovery` | PASS | 0 | 6.3 |
+| scenario | `test-m4-lamp-burnout` | PASS | 0 | 7.1 |
+| scenario | `test-m4-match-clock` | PASS | 0 | 6.5 |
+| scenario | `test-m4-boat-river` | PASS | 0 | 24.3 |
+| scenario | `test-m4-dam-sluice` | PASS | 0 | 6.5 |
+| scenario | `test-m4-maint-leak` | PASS | 0 | 6.5 |
+| scenario | `test-m4-coal-machine` | PASS | 0 | 31.3 |
+| scenario | `test-m4-gas-room` | PASS | 0 | 30.6 |
+| scenario | `test-m4-balloon-ledge` | PASS | 0 | 30.9 |
+| scenario | `test-m4-thief-fight` | PASS | 0 | 17.7 |
+| per-prefix | `m4-scenarios-per-prefix` | PASS | 0 | 6687.2 |
+| gameplay | `test-m4-thief-recovery` | PASS | 0 | 8.8 |
+| gameplay | `test-m4-thief-bag-drop` | PASS | 0 | 8.7 |
+| persistence | `test-m4-game-persistence` | PASS | 0 | 334.6 |
+| persistence | `test-m4-replay-persistence` | PASS | 0 | 239.8 |
+| playable | `test-m3-session` | PASS | 0 | 23.5 |
+| playable | `test-m3-launcher` | PASS | 0 | 45.1 |
+| playable-gate | `test-m4-playable-session` | PASS | 0 | 31.5 |
+| completion | `test-m4-full-completion` | PASS | 0 | 13.2 |
+| completion | `test-m4-full-completion-resume` | PASS | 0 | 51.8 |
+
+Assertion counts in the same run: thief recovery 379, thief bag drop 345,
+uninterrupted completion 1,416, resumed completion 56, playable session 29.
+The per-prefix protocol reported "all turns match the reference" for each
+of the 26 scenarios, 947 boots in total, with no divergence.
+
+**What this establishes, item by item.**
+
+| Requirement | Result |
+|---|---|
+| SCENARIO_PARITY | PASS |
+| GAMEPLAY_RELIABILITY | PASS, 36 of 36 branches under baseline v3 |
+| PLAYABLE | PASS |
+| FULL_COMPLETION | PASS |
+| Uninterrupted 500-point completion | PASS (`test-m4-full-completion`) |
+| Resumed 500-point completion | PASS (`test-m4-full-completion-resume`) |
+| Complete per-prefix verification | PASS, 26 scenarios, 947 boots |
+| Blocking inventory items | none open |
+| Conformance | 74 PASS, 14 XFAIL (expected, issue-linked), 0 FAIL, 0 XPASS; harness 33 passed |
+| Remaining unmet acceptance requirement | R5 only |
+
+**Not established here.** Milestone acceptance: that needs the maintainer's
+committed R5 record and `make m4-accept` exit 0 on that revision. The run
+was on Racket 7.9 BC; hosted CI covers 8.10 BC without the per-prefix
+protocol; Racket CS is untested (#214).
+
+**Evidence archive.** The complete reports, logs, execution configuration,
+source pins and reproduction notes of this run, with the two earlier runs
+it refers to, are kept outside the source history on the orphan branch
+[`evidence/m4-acceptance`](https://github.com/quaat/mdl-racket/tree/evidence/m4-acceptance),
+commit `7db594fd77be410dd9a142beff69edc14320900b`:
+`m4-acceptance-evidence-2026-11-29.tar.gz`, SHA-256
+`8a05c1f84a9572293c1180358fd09e57c5686152ffa624514e6890509d517e24`, with a
+`SHA256SUMS` covering the archive and each of its 192 files, a README with
+the reproduction commands, and the acceptance report itself as
+`m4-accept-e29675f-m4-check.json`. Paths inside the logs are those of the
+machine that ran them.
+
+**Accepted limitations (maintainer, 2026-11-29).** Local acceptance
+verification on Racket 7.9 BC; hosted verification on 8.10 BC without the
+per-prefix protocol; Racket CS deferred to release readiness; two
+general-purpose independent reviews in place of the unavailable Codex
+review; no separate agent review of the test-only thief bag-drop change;
+the documented expected conformance failures; the documented deviations
+from historical MDL; strict persistence failure behaviour pending #216;
+deferred gameplay branches under #215; outstanding language semantics under
+#177, #178 and #204; local single-user execution only. Accepting these for
+M4 is not acceptance of the complete MDL language specification, nor
+readiness for shared or networked execution.
+
+**After acceptance.** How later release-readiness changes are requalified
+against the revision-bound acceptance, with the M4 record preserved, is in
+[POST-M4-PLAN](../../POST-M4-PLAN.md), "Requalifying later changes".
+
+**Earlier runs, for the record.** The authoring session's `make m4-accept`
+on its candidate `71502b3` exited 3 with all checks and per-prefix passing;
+its unmet items were INV-06 (then listed open) and R5. On `main` `47d4c0e`
+the integrating session ran every command above except `make m4-accept`,
+all exit 0, with the four terms PASS under baseline v2; the acceptance run
+there was stopped on purpose when the thief bag-drop work superseded it.

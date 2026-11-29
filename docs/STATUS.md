@@ -1,4 +1,4 @@
-# Status — 2026-11-29 (`main` = `86e19d3`: M3 accepted; L0 conformance infrastructure, C2 and C3 integrated; M4 Phase D in PR #213; M4_ACCEPTED NOT YET)
+# Status — 2026-11-29 (`main` = `e09c519`: M0–M3 accepted; M4 technically verified, **not accepted**: the maintainer's R5 record is the one remaining requirement)
 
 The parallel [language conformance status](conformance/STATUS.md) records L0
 and its regression evidence. Gameplay acceptance remains with epic #163.
@@ -30,26 +30,40 @@ These words are used with one meaning each in this file and in the README.
 | #180 | L0 conformance infrastructure | `da781ea` | smoke, conformance, native reference pass on `fe11133` |
 | #211 | C2 host checkpoint slots and prompt-boundary resume | `cf62b85` | pass on `c2c5cd6` (reference run 46267128408) |
 | #212 | C3 the game's `save`/`restore` (option A) and the PLAYABLE gate | `86e19d3` | pass on `3683e4e` (reference run 46267924051) |
-| #213 | Phase D thief recovery, 500-point completion, baseline v2 approval | this PR | see the PR |
+| #213 | Phase D thief recovery, 500-point completion, baseline v2 approval, acceptance-gate hardening | `47d4c0e` | pass on `7529588` |
+| #217 | The thief's bag drop at death; baseline v3 | `e09c519` | pass on `e29675f` (reference run 46280792517) |
 
 After each merge the next branch received the new mainline by a merge
 commit, and the effective code diff (`mdl/`, `zork/`, `tests/`, `scripts/`,
 `Makefile`) was compared with the reviewed diff: identical for C2, C3 and
 Phase D.
 
-### The five terms
+### The five terms: final technical verification
 
-| Term | `main` `86e19d3` (hosted reference run 46267924051, regression success) | Phase D candidate (this PR) |
-|---|---|---|
-| SCENARIO_PARITY | PASS, 26 scenarios, single-run | PASS, 26 scenarios, single-run |
-| GAMEPLAY_RELIABILITY | NOT YET: 23 of 23 branches of baseline v1 covered; INV-06 still listed open | PASS expected when every check runs: 36 of 36 branches of approved baseline v2; no open blocking item. Hosted result in the PR |
-| PLAYABLE | PASS (`test-m4-playable-session`, three public-launcher processes) | PASS |
-| FULL_COMPLETION | NOT RUN (no complete-game check on main yet) | PASS on the reviewed head `71502b3` (hosted run 46263458484) |
-| M4_ACCEPTED | NOT YET | NOT YET: no maintainer R5 record; the integrated `make m4-accept` (per-prefix) has not yet run on main |
+Tested commit `e29675f2fad00528293f0be8a5adfeb93aa98f28` (head of #217),
+merged as `main` `e09c519a4c4978e9e71f0179f1606e3d744e87ec`. Both have tree
+`ff716cf0b781b6b2406ab268affe222411ea495e`, so the run below is evidence
+for the merged tree. It was not repeated on the merge commit. Details,
+commands and exit statuses: [M4-CHECK](evidence/M4/M4-CHECK.md), "Final
+technical verification".
 
-Not yet observed on the integrated mainline: `make m4-accept` with the
-per-prefix protocol. The authoring session started one on the candidate
-`71502b3`; it is inherited evidence for that head only.
+| Term | Result of `make m4-accept` on `e29675f` (local, Racket 7.9 BC) |
+|---|---|
+| SCENARIO_PARITY | **PASS**: 26 scenarios, single-run and per-prefix (947 boots), each under one fixed clock and seed |
+| GAMEPLAY_RELIABILITY | **PASS**: 36 of 36 required branches, baseline v3 (approved); every covering check ran and passed; no blocking inventory item open |
+| PLAYABLE | **PASS**: `test-m4-playable-session` (save, quit, restore, save again, quit, restore in three public-launcher processes) and both launcher sub-checks |
+| FULL_COMPLETION | **PASS**: 500 points uninterrupted (`test-m4-full-completion`) and 500 points across two game saves in three processes (`test-m4-full-completion-resume`) |
+| M4_ACCEPTED | **NOT YET**: one unmet requirement, R5 (no maintainer record) |
+
+`make m4-accept` exited 3. All 37 declared checks ran and passed, the
+per-prefix protocol included, and nothing was skipped. The report lists
+exactly one unmet requirement: R5, the maintainer's record.
+
+This is a technical result. It is not milestone acceptance. M4 is accepted
+only when `make m4-accept` exits 0 on a revision that contains the
+maintainer's committed R5 record. A draft for the maintainer's review is at
+[R5-MAINTAINER-RECORD-DRAFT](evidence/M4/R5-MAINTAINER-RECORD-DRAFT.md);
+it does not satisfy the gate.
 
 ### Maintainer decisions of 2026-11-29
 
@@ -64,14 +78,45 @@ per-prefix protocol. The authoring session started one on the candidate
 - **D3** gameplay baseline v2 (36 branches, the original 23 retained)
   approved; approval is bound to the baseline version and the exact branch
   set (ADR-0063 amendment). Not exhaustive coverage.
+- **Baseline v3** (same day, after the independent review): the same 36
+  branches; `thief.stolen-objects-released` requires both
+  `test-m4-thief-recovery` and `test-m4-thief-bag-drop`. The maintainer
+  accepted the two routes as the M4 thief coverage after a source check
+  that stolen and gifted objects share one mechanism
+  ([FULL-COMPLETION](evidence/M4/FULL-COMPLETION.md), "Provenance of the
+  bag's contents"). The garlic in the bag-drop route is given, not stolen.
+- **#216** A failed game `save` stays strict for M4. Softening it for
+  recoverable host storage failures is a release requirement under #214.
 - **D4** M4 needs all scenario parity checks, all required branches,
   player-facing persistence, uninterrupted 500-point completion, 500-point
   completion across game SAVE/RESTORE, the per-prefix protocol, no open
   blocking inventory item, and a valid committed R5 record.
 
+### Independent review
+
+[Record](evidence/M4/INDEPENDENT-REVIEW-2026-11-29.md). The Codex review
+that was asked for could not run: its configured models were not available
+to the authenticated account. Two fresh general-purpose agents reviewed the
+integrated candidate and then the fixes. Neither is a Codex review. No
+BLOCKING finding. The acceptance gate was hardened as a result
+(version-bound baseline approval, R5 bound to the reviewed revision,
+scrubbed make flags), one C2 path check was fixed, and finding M6 (the
+thief's bag drop was not exercised) is closed by #217.
+
+### Known limitations after M4
+
+- Gameplay beyond the 36 required branches is not gated (#215).
+- General MDL conformance is a separate track (epic #177; L0 is #178):
+  74 PASS and 14 XFAIL on the manual corpus, most manual constructs
+  untested; manual §11.6 SAVE/RESTORE is #204.
+- No MDL execution service may be exposed while #120 is open.
+- Release work, including #216 and Racket CS support (#181), is #214.
+- Priorities after acceptance: [POST-M4-PLAN](POST-M4-PLAN.md). The release
+  (#214) comes first; #215 and #177 continue as separate workstreams.
+
 ### INV-06 (#172)
 
-Resolved by C3 on `86e19d3`. With `--game-save-dir`, the pinned game's
+Resolved by C3 on `86e19d3`; #172 is closed. With `--game-save-dir`, the pinned game's
 `restore` installs the SAVE-call image and play continues, as in pinned
 Confusion. Evidence: `test-m4-game-persistence` (15 native-compared cases,
 including P11 death and resurrection and P12 timezone) and

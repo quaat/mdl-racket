@@ -14,6 +14,10 @@ Rules that carry over from M4 into all three:
 - No original game logic is altered to make a test easier.
 - No MDL execution service is exposed while #120 is open.
 
+Order of work (maintainer, 2026-11-29): formal M4 acceptance, then
+workstream A, the release (#214), as the primary focus. Workstreams B (#215)
+and C (#177) continue separately and do not gate the release.
+
 ## A. Zork release readiness
 
 Goal: a stable release candidate of the pinned December 1977 game that a
@@ -27,7 +31,51 @@ person can install and play from the documentation alone.
 | A4 | User-facing persistence documentation | Two different features with different semantics: the game's `save`/`restore` with `--game-save-dir` (restoring process's RNG, downtime counted) and host checkpoints with `--save-dir` (saved RNG, logical clock). One image slot per game save directory. Explain both without internal vocabulary. |
 | A5 | Release packaging and reproducible smoke test | A tagged release; a smoke script that boots, plays a short fixed route, saves, restores in a fresh process and quits, comparing with the committed transcript. Licence review of what is shipped: the runtime is MIT-0; Confusion (GPLv3) and the game sources stay external. |
 | A6 | Security and operational limits, stated | Local single-user use only. The save directory's same-UID trust boundary; checksums are integrity, not authentication. #120 (huge constructor lengths abort the VM) blocks any shared or networked service. |
-| A7 | Release candidate | Cut after A1–A6, from a mainline revision on which `make m4-accept` exits 0. |
+| A8 | Persistence robustness (#216). **Required before A7** by maintainer decision. | After a recoverable host storage failure during the game's `save`: keep the session, give an unambiguous diagnostic, preserve the previous valid save. Internal invariant violations, unsafe runtime states and resource-limit exhaustion stay strict. Probe pinned Confusion's behaviour first. Filesystem confinement, security boundaries and MDL error semantics are not weakened. |
+| A7 | Release candidate | Cut only after A1–A6 **and A8** are done, from a mainline revision that passes the release requalification below. A8 (#216) is a hard prerequisite, not a follow-up. |
+
+Dependency order: A1 to A6 and A8 in any practical order (the maintainer's
+priority is installation, Racket CS, CLI and DrRacket usability including
+#218, persistence robustness, documentation, packaging), then A7. The item
+numbers are identifiers, not a sequence.
+
+### Requalifying later changes against the M4 acceptance
+
+The M4 acceptance is bound to one revision. `make m4-accept` reports
+M4_ACCEPTED PASS only where the committed R5 record's reviewed commit
+differs from the checked commit by the record, its manifest pointer and
+documentation (ADR-0063). Release work will change the runtime, the
+launcher and the tests, so on every later revision `make m4-accept` will
+report M4_ACCEPTED NOT YET and exit 3, naming the changed files. That is
+the mechanism working. It is not a regression, and it is not to be made to
+pass by editing the M4 record.
+
+- **The M4 record is preserved.** `docs/evidence/M4/R5-MAINTAINER-RECORD.md`
+  and its reviewed commit are never edited, re-dated or re-pointed. The
+  accepted revision is identified by its commit and by the milestone tag
+  proposed at acceptance.
+- **Every change after acceptance** must keep the four technical terms:
+  `make m4-check` exits 0 with SCENARIO_PARITY, GAMEPLAY_RELIABILITY,
+  PLAYABLE and FULL_COMPLETION PASS. The hosted reference job runs
+  `make m4-check` on each pull request, but it reports GAMEPLAY_RELIABILITY
+  as NOT RUN, because it runs the two launcher sub-checks in an earlier
+  step and skips them there; the full four-term result comes from a local
+  `make m4-check`. A change that touches the runtime, the scenario
+  runner, the game adapter or persistence also runs the per-prefix
+  protocol (`make m4-scenarios-per-prefix`) before merge.
+- **A release candidate is requalified as a whole.** On the candidate
+  revision: the full command list of the M4 final verification, with
+  `make m4-accept` expected to exit 3 with all 37 or more checks PASS and
+  M4_ACCEPTED NOT YET for one reason only, the revision binding; the same
+  on each supported Racket (BC and CS); and a new, separate maintainer
+  record for the release, citing the M4 record as its baseline. How that
+  release record is declared and checked (a release manifest and gate of
+  its own, so that the M4 requirement list stays as accepted) is a design
+  task under #214 and needs a maintainer decision before the first release
+  candidate.
+- **Changes to what M4 requires** (a new gameplay baseline version, a new
+  accepted deviation) remain maintainer decisions recorded in ADR-0063 and
+  in a baseline approval; they do not alter the M4 record either.
 
 ## B. Extended gameplay fidelity
 

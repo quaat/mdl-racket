@@ -1,6 +1,6 @@
 # MDL on Racket — original Zork preservation harness
 
-> **Status (2026-11-29): `main` (`86e19d3`) — M0–M3 accepted; M4 in progress, not accepted.** On main, the pinned December 1977 game plays through its own `save` and `restore` (PLAYABLE PASS on the hosted merge preview). The 500-point completion gates and the approved 36-branch gameplay baseline are in PR #213. M4_ACCEPTED is NOT YET: the integrated `make m4-accept` run and the maintainer's R5 record are outstanding. This repository is a starting
+> **Status (2026-11-29): `main` (`e09c519`) — M0–M3 accepted; M4 technically verified, not yet accepted.** The pinned December 1977 game plays to its own 500-point maximum, with its own `save` and `restore`, matching pinned Confusion on every gated route. The one remaining acceptance requirement is the maintainer's R5 record. This repository is a starting
 > point for developing an MDL-compatible `#lang mdl` in Racket and validating it
 > against the reconstructed December 1977 Zork running in Confusion.
 >
@@ -86,19 +86,27 @@ them separately ([TESTING](docs/TESTING.md),
 regression result. Milestone acceptance is `make m4-accept` exit 0 with the
 maintainer's committed R5 record, and nothing else.
 
-| Term | `main` `86e19d3` (hosted merge preview of #212, run 46267924051) | Phase D candidate, PR #213 |
-|---|---|---|
-| SCENARIO_PARITY | PASS for the 26 declared scenarios, each under one fixed clock and seed | PASS |
-| GAMEPLAY_RELIABILITY | NOT YET: 23 of 23 branches of baseline v1 covered, INV-06 listed open | 36 of 36 branches of baseline v2 (approved by the maintainer 2026-11-29); INV-06 resolved by C3 |
-| PLAYABLE | PASS: start, progress, `save`, quit, `restore` in a fresh process, save again, quit, restore (three public-launcher processes) | PASS |
-| FULL_COMPLETION | NOT RUN on main | PASS on the reviewed head `71502b3`: 500 points uninterrupted, and 500 points across two game saves in three processes |
-| M4_ACCEPTED | NOT YET | NOT YET: needs the integrated `make m4-accept` and the maintainer's R5 record |
+| Term | `make m4-accept` on tree `ff716cf0` (tested commit `e29675f`, merged as `main` `e09c519`) |
+|---|---|
+| SCENARIO_PARITY | **PASS**: 26 scenarios, single-run and per-prefix (947 boots), each under one fixed clock and seed |
+| GAMEPLAY_RELIABILITY | **PASS**: 36 of 36 required branches, baseline v3 (approved); every covering check ran and passed; no blocking inventory item open |
+| PLAYABLE | **PASS**: `test-m4-playable-session` (save, quit, restore, save again, quit, restore in three public-launcher processes) and both launcher sub-checks |
+| FULL_COMPLETION | **PASS**: 500 points uninterrupted (`test-m4-full-completion`) and 500 points across two game saves in three processes (`test-m4-full-completion-resume`) |
+| M4_ACCEPTED | **NOT YET**: one unmet requirement, R5 (no maintainer record) |
+
+`make m4-accept` exited 3. All 37 declared checks ran and passed, the
+per-prefix protocol included, and nothing was skipped. The report lists
+exactly one unmet requirement: R5, the maintainer's record. Details: [M4-CHECK](docs/evidence/M4/M4-CHECK.md).
 
 What the completion result covers: the pinned December 1977 reconstruction,
 766 player inputs from a fresh boot, a naturally derived START seed, all 23
 scored treasures in the case, the source maximum of 500 points. The game
 saves on the resumed route are taken at 410 points (after input 662) and
-454 points (after input 755). The 36 required branches are a minimum
+454 points (after input 755). The thief is covered by two routes: his defeat
+and the recovery of a stolen painting, and the drop of his bag at death (in
+that route the object in the bag was given to him, not stolen; the source
+uses one mechanism for both). The 36 required branches (baseline v3,
+approved by the maintainer) are a minimum
 contract, not exhaustive gameplay coverage; deferred branches are listed in
 [COMPLETION-BRANCH-DISPOSITIONS](docs/evidence/M4/COMPLETION-BRANCH-DISPOSITIONS.md).
 General MDL language conformance is a separate track

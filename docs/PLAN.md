@@ -240,7 +240,16 @@ session smoke (WP4) is **not** PLAYABLE and not M3 acceptance.
 
 ## M4 — Comprehensive behavioral equivalence
 
-> **Progress (2026-11-29, `main` = `86e19d3`).** L0 conformance
+> **Progress (2026-11-29, `main` = `e09c519`).** M4 is technically
+> verified and not yet accepted: `make m4-accept` passes every technical
+> requirement on the merged tree (baseline v3, 36 branches; uninterrupted
+> and resumed 500-point completion; per-prefix), and the maintainer's R5
+> record is the one remaining requirement. After acceptance the first
+> priority is the Zork release (#214); extended gameplay fidelity (#215)
+> and MDL conformance (#177) continue as separate workstreams
+> ([POST-M4-PLAN](POST-M4-PLAN.md)). The earlier notes follow.
+>
+> **Earlier progress (2026-11-29, `main` = `86e19d3`).** L0 conformance
 > infrastructure (#180), the C2 host checkpoint (#211) and the game's own
 > save/restore under option A (#212) are integrated; PLAYABLE passes on the
 > hosted merge preview; INV-06 is resolved. Phase D (500-point completion,
