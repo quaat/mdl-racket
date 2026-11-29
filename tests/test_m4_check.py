@@ -37,8 +37,8 @@ BRANCHES = {
     "baseline_approval": {
         "baseline_version": 1, "approved_by": "maintainer", "date": "2026-11-26",
         "decision": "test approval", "required_branches": 2,
-        "required_branch_ids_sha256":
-            "c0ca7e83d47282b99c10e6953b06390868af7511158d7e7aceca237c9b5b7b3a",
+        "required_branches_sha256":
+            "22f00c632234465f3fa9aa7868d9c3c1f8a0a0eb2838446498e5aa1cf489c6ff",
     },
     "baseline_history": [{"version": 1}],
     "categories": [
@@ -338,13 +338,66 @@ def acc(terms, man, results=None, per_prefix=FULL["per_prefix"]):
     return m.m4_accepted_term(terms, man, {} if results is None else results, per_prefix)
 
 
-def test_m4_accepted_pass_only_when_all_four_terms_pass():
-    assert acc(_terms(), MANIFEST)["status"] == PASS
+def test_m4_accepted_pass_only_when_all_four_terms_pass(record_repo):
+    assert record_repo(GOOD_RECORD)["status"] == PASS
     for name in m.TERMS[:-1]:
         for s in (FAIL, NOT_RUN, NOT_YET):
-            t = acc(_terms(**{name: s}), MANIFEST)
+            t = record_repo(GOOD_RECORD, terms=_terms(**{name: s}))
             assert t["status"] == NOT_YET, (name, s)
             assert any(name in r for r in t["reasons"])
+
+
+def test_four_passing_terms_without_an_r5_requirement_never_accept():
+    """A manifest that drops, renames or re-points R5 cannot be accepted."""
+    t = acc(_terms(), MANIFEST)
+    assert t["status"] == NOT_YET
+    assert any("exactly one R5" in r for r in t["reasons"])
+    renamed = deepcopy(MANIFEST)
+    renamed["m4_plan_requirements"].append(
+        {"id": "R-five", "text": "exceptions", "satisfied_by_term": "PLAYABLE"})
+    assert acc(_terms(), renamed)["status"] == NOT_YET
+    doubled = deepcopy(MANIFEST)
+    doubled["m4_plan_requirements"] += [
+        {"id": "R5", "text": "a", "satisfied_by_term": None, "maintainer_record": "r5.md",
+         "maintainer_record_policy": "ADR-0063"},
+        {"id": "R5b", "text": "b", "satisfied_by_term": "PLAYABLE"}]
+    assert any("exactly one R5" in r for r in acc(_terms(), doubled)["reasons"])
+    unpolicied = deepcopy(MANIFEST)
+    unpolicied["m4_plan_requirements"].append(
+        {"id": "R5", "text": "a", "satisfied_by_term": None, "maintainer_record": "r5.md"})
+    assert any("exactly one R5" in r for r in acc(_terms(), unpolicied)["reasons"])
+
+
+def test_real_manifest_declares_exactly_one_r5_requirement():
+    reqs = m.load_json(m.MANIFEST)["m4_plan_requirements"]
+    r5 = [r for r in reqs if r["id"].startswith("R5")]
+    assert len(r5) == 1 and r5[0]["maintainer_record_policy"]
+    assert r5[0]["satisfied_by_term"] is None
+
+
+def test_overridden_make_never_accepts(record_repo, monkeypatch):
+    monkeypatch.setenv("MAKE", "/tmp/wrapper")
+    t = record_repo(GOOD_RECORD)
+    assert t["status"] == NOT_YET and any("MAKE is overridden" in r for r in t["reasons"])
+
+
+def test_child_environment_drops_make_flags(monkeypatch):
+    """`make -i m4-accept` exports MAKEFLAGS=i, under which a failing recipe
+    exits 0. The targets must not inherit it."""
+    for name in m.SCRUBBED_ENV:
+        monkeypatch.setenv(name, "i")
+    monkeypatch.setenv("M4_KEEP", "1")
+    env = m.child_env()
+    assert not set(m.SCRUBBED_ENV) & set(env) and env["M4_KEEP"] == "1"
+
+
+def test_failing_target_fails_under_inherited_ignore_errors(tmp_path, monkeypatch):
+    mk = tmp_path / "mk"
+    mk.write_text("bad:\n\tfalse\n", encoding="utf-8")
+    monkeypatch.setenv("MAKEFLAGS", "i")
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    r = m.run_target("bad", ["make", "-f", str(mk), "bad"], 60, tmp_path / "logs")
+    assert r["status"] == FAIL and r["exit_code"] != 0
 
 
 @pytest.mark.parametrize("per_prefix", [None, {"status": NOT_RUN}, {"status": FAIL}])
@@ -418,21 +471,35 @@ def record_repo(tmp_path, monkeypatch):
             return git_out[a[0]]
         return "" if git_ok.get(a[0], False) else None
     monkeypatch.setattr(m, "git", fake_git)
+    monkeypatch.delenv("MAKE", raising=False)
+    # `git show HEAD:<path>`: by default the committed record is the file.
+    committed = {"text": None, "tracked": True}
+    def fake_git_raw(*a):
+        if not committed["tracked"]:
+            return None
+        if committed["text"] is not None:
+            return committed["text"]
+        try:
+            return (tmp_path / a[1].split(":", 1)[1]).read_text(encoding="utf-8")
+        except (OSError, UnicodeError):
+            return None
+    monkeypatch.setattr(m, "git_raw", fake_git_raw)
     man = deepcopy(MANIFEST)
     man["m4_plan_requirements"].append({"id": "R5", "text": "exceptions justified",
                                         "satisfied_by_term": None,
                                         "maintainer_record": "r5.md",
                                         "maintainer_record_policy": "ADR-0063"})
-    def run(text, name="r5.md", data=None):
+    def run(text, name="r5.md", data=None, terms=None):
         man["m4_plan_requirements"][-1]["maintainer_record"] = name
         path = tmp_path / name
         if data is not None:
             path.write_bytes(data)
         else:
             path.write_text(text, encoding="utf-8")
-        return acc(_terms(), man)
+        return acc(terms or _terms(), man)
     run.git_ok = git_ok
     run.git_out = git_out
+    run.committed = committed
     return run
 
 
@@ -473,10 +540,17 @@ def test_draft_file_and_bad_encoding_never_pass(record_repo):
 
 
 def test_record_must_be_committed_and_anchored(record_repo):
-    record_repo.git_ok["ls-files"] = False
+    record_repo.committed["tracked"] = False
     t = record_repo(GOOD_RECORD)
-    assert t["status"] == NOT_YET and any("git-tracked" in r for r in t["reasons"])
-    record_repo.git_ok["ls-files"] = True
+    assert t["status"] == NOT_YET and any("not committed at HEAD" in r for r in t["reasons"])
+    record_repo.committed["tracked"] = True
+    # Committed as PENDING, edited to ACCEPTED in the working tree only.
+    record_repo.committed["text"] = GOOD_RECORD.replace("ACCEPTED", "PENDING")
+    t = record_repo(GOOD_RECORD)
+    assert t["status"] == NOT_YET
+    assert any("differs from the record committed at HEAD" in r for r in t["reasons"])
+    assert any("not ACCEPTED" in r for r in t["reasons"])
+    record_repo.committed["text"] = None
     record_repo.git_ok["merge-base"] = False
     t = record_repo(GOOD_RECORD)
     assert t["status"] == NOT_YET and any("not an ancestor" in r for r in t["reasons"])
@@ -507,6 +581,50 @@ def test_uncommitted_changes_never_accept(record_repo):
     assert t["status"] == NOT_YET and any("uncommitted changes" in r for r in t["reasons"])
     record_repo.git_out["status"] = None
     assert record_repo(GOOD_RECORD)["status"] == NOT_YET
+
+
+def _real_git_repo(tmp_path, monkeypatch):
+    import subprocess as sp
+    def g(*a):
+        sp.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid",
+                "-c", "commit.gpgsign=false", *a], cwd=tmp_path, check=True,
+               capture_output=True)
+    monkeypatch.setattr(m, "ROOT", tmp_path)
+    monkeypatch.setattr(m, "MANIFEST", tmp_path / "tests/scenarios/m4-manifest.json")
+    g("init", "-q")
+    (tmp_path / "code.rkt").write_text("1\n", encoding="utf-8")
+    g("add", "-A"); g("commit", "-qm", "reviewed")
+    sha = sp.run(["git", "rev-parse", "HEAD"], cwd=tmp_path, capture_output=True,
+                 text=True, check=True).stdout.strip()
+    return g, sha
+
+
+def test_record_checks_against_real_git(tmp_path, monkeypatch):
+    """The form tests fake git; this one runs it. Staged-only, working-tree-only
+    and post-review code changes must each be refused."""
+    g, sha = _real_git_repo(tmp_path, monkeypatch)
+    lock = [v["commit"] for v in LOCK["sources"].values()]
+    record = tmp_path / "docs" / "r5.md"
+    record.parent.mkdir()
+    text = GOOD_RECORD.replace("0123456789abcdef0123456789abcdef01234567", sha)
+    assert sha in text
+    record.write_text(text, encoding="utf-8")
+    probs = m.maintainer_record_problems(record, lock)
+    assert any("not committed at HEAD" in p for p in probs)          # untracked
+    g("add", "-A")
+    assert any("not committed at HEAD" in p for p in m.maintainer_record_problems(record, lock))  # staged only
+    g("commit", "-qm", "record")
+    assert m.maintainer_record_problems(record, lock) == []
+    record.write_text(text + "\nextra\n", encoding="utf-8")       # uncommitted edit
+    probs = m.maintainer_record_problems(record, lock)
+    assert any("differs from the record committed" in p for p in probs)
+    assert any("uncommitted changes" in p for p in probs)
+    record.write_text(text, encoding="utf-8")
+    assert m.maintainer_record_problems(record, lock) == []
+    (tmp_path / "code.rkt").write_text("2\n", encoding="utf-8")    # code after review
+    g("commit", "-qam", "late change")
+    probs = m.maintainer_record_problems(record, lock)
+    assert any("changed since the reviewed commit" in p and "code.rkt" in p for p in probs)
 
 
 def test_real_draft_never_counts():
@@ -633,10 +751,14 @@ def test_real_branch_list_passes_only_with_every_check_and_never_accepts():
     required = [b for c in branches["categories"] for b in c["branches"]
                 if b.get("required", True)]
     assert len(required) == 36
+    # This test must hold unchanged at the acceptance commit, so it does not
+    # assert that the record is absent: without a record R5 is unmet; with one,
+    # whatever the checker says about it is what decides (every_pass has no
+    # per-prefix run, so M4_ACCEPTED is NOT YET here either way).
     r5 = [r for r in manifest["m4_plan_requirements"] if r["id"].startswith("R5")]
-    assert r5 and r5[0]["maintainer_record"] is None
-    assert r5[0]["satisfied_by_term"] is None
-    assert any("R5" in r for r in terms["M4_ACCEPTED"]["reasons"])
+    assert len(r5) == 1 and r5[0]["satisfied_by_term"] is None
+    if r5[0]["maintainer_record"] is None:
+        assert any("R5" in r for r in terms["M4_ACCEPTED"]["reasons"])
     for name in ("combat", "death-and-recovery", "timers", "objects", "scoring",
                  "save-load"):
         assert name in {c["name"] for c in branches["categories"]}

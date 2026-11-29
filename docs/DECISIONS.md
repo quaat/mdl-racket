@@ -2660,8 +2660,11 @@ required by final acceptance. [Full completion evidence](evidence/M4/FULL-COMPLE
   carry over to a list the maintainer has not approved.
 - *Mechanism.* The list carries a `baseline_approval` record with
   `baseline_version`, `approved_by`, `date`, `decision`,
-  `required_branches` and `required_branch_ids_sha256` (SHA-256 over the
-  sorted required branch ids, one per line). The list counts as approved
+  `required_branches` and `required_branches_sha256` (SHA-256 over one line
+  per required branch in id order: the id, a tab, and its covering checks
+  sorted and comma-joined; the checks were added after the independent
+  review, finding M2, so an approved branch cannot be re-pointed at a
+  weaker check). The list counts as approved
   only when `list_status` begins APPROVED, the record names the current
   `baseline_version`, and the count and digest equal the current required
   set. Any later baseline, and any added, removed or renamed required
@@ -2691,6 +2694,18 @@ tracked record counted. Now:
   `README.md` and Markdown files under `docs/` may differ. Any other changed
   path leaves M4_ACCEPTED at NOT YET and is named in the report;
 - the tracked working tree must be clean.
+
+Added after the independent review of 2026-11-29 (findings H1, H2, M1;
+`docs/evidence/M4/INDEPENDENT-REVIEW-2026-11-29.md`):
+
+- the record is read from `HEAD` (`git show`), so a staged or locally
+  edited file never counts;
+- `m4_check.py` itself requires exactly one `R5…` maintainer-record
+  requirement with its policy in the manifest, so R5 cannot be dropped,
+  renamed or pointed at a term;
+- every target runs without inherited make flags (`MAKEFLAGS`, `MFLAGS`,
+  `GNUMAKEFLAGS`, `MAKEOVERRIDES`, `MAKELEVEL`), which could turn a failing
+  recipe into exit 0, and an overridden `MAKE` blocks M4_ACCEPTED.
 
 The check still verifies form and anchoring, never the truth of the record.
 Tests: `test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs`,

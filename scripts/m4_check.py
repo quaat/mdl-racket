@@ -230,8 +230,13 @@ def required_branch_ids(branches: dict) -> list[str]:
 
 
 def branch_set_digest(branches: dict) -> str:
-    """SHA-256 over the sorted required-branch ids, one per line."""
-    return hashlib.sha256("\n".join(required_branch_ids(branches)).encode("utf-8")).hexdigest()
+    """SHA-256 over the required branches, one line per branch in id order:
+    the id, a tab, and its covering checks sorted and comma-joined. Binding the
+    checks means an approved branch cannot be re-pointed at a weaker check."""
+    lines = sorted(f"{b['id']}\t{','.join(sorted(b.get('checks', [])))}"
+                   for cat in branches.get("categories", [])
+                   for b in cat.get("branches", []) if b.get("required", True))
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
 
 
 APPROVAL_TEXT_FIELDS = ("approved_by", "date", "decision")
@@ -263,8 +268,9 @@ def approval_problems(branches: dict) -> list[str]:
     if approval.get("required_branches") != len(ids):
         problems.append(f"baseline_approval covers {approval.get('required_branches')} "
                         f"required branches, the list has {len(ids)}")
-    if approval.get("required_branch_ids_sha256") != branch_set_digest(branches):
-        problems.append("the required branch ids differ from the approved set")
+    if approval.get("required_branches_sha256") != branch_set_digest(branches):
+        problems.append("the required branch ids or their covering checks differ from the "
+                        "approved set")
     for field in APPROVAL_TEXT_FIELDS:
         value = approval.get(field)
         if not isinstance(value, str) or not value.strip():
@@ -388,10 +394,21 @@ def maintainer_record_problems(path: Path, lock_commits: list[str] | None = None
     if "draft" in path.name.lower():
         return ["a draft can never be the maintainer record"]
     try:
-        text = _visible_text(path.read_text(encoding="utf-8"))
+        raw = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as e:
         return [f"unreadable ({getattr(e, 'strerror', None) or e})"]
     problems: list[str] = []
+    if check_git:
+        # The record that counts is the one committed at HEAD, not the file in
+        # the working tree or the index.
+        rel_record = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
+        committed = git_raw("show", f"HEAD:{rel_record}")
+        if committed is None:
+            return ["not committed at HEAD, or git is unavailable"]
+        if committed != raw:
+            problems.append("the working-tree file differs from the record committed at HEAD")
+        raw = committed
+    text = _visible_text(raw)
 
     def one(name: str) -> str | None:
         values = _field_values(text, name)
@@ -490,6 +507,14 @@ def m4_accepted_term(terms: dict, manifest: dict, results: dict,
         lock = [v["commit"] for v in load_json(ROOT / "sources.lock.json")["sources"].values()]
     except (OSError, KeyError, ValueError):
         unmet.append("sources.lock.json unreadable")
+    # R5 cannot be dropped, renamed or re-pointed at a term by editing the
+    # manifest: exactly one maintainer-record requirement must be declared.
+    r5 = [r for r in reqs if str(r.get("id", "")).startswith("R5")]
+    if len(r5) != 1 or r5[0].get("maintainer_record_policy") is None:
+        unmet.append("the manifest must declare exactly one R5 maintainer-record "
+                     f"requirement with its policy (found {len(r5)})")
+    if os.environ.get("MAKE"):
+        unmet.append("MAKE is overridden in the environment; acceptance uses the plain make")
     for req in reqs:
         term = req.get("satisfied_by_term")
         if req.get("maintainer_record_policy") is not None or str(req.get("id", "")).startswith("R5"):
@@ -566,6 +591,13 @@ def sha256_file(path: Path) -> str | None:
     return h.hexdigest()
 
 
+def git_raw(*args: str) -> str | None:
+    """git's stdout exactly as written (no stripping), or None on failure."""
+    r = subprocess.run(["git", "-c", f"safe.directory={ROOT}", *args], cwd=ROOT,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout if r.returncode == 0 else None
+
+
 def git(*args: str) -> str | None:
     # safe.directory: CI containers check the repository out as another user,
     # and git then refuses to read it ("dubious ownership"), which left the
@@ -596,6 +628,15 @@ def tool_version(cmd: list[str]) -> str | None:
     return (r.stdout or r.stderr).strip() if r.returncode == 0 else None
 
 
+# Inherited make flags can turn a failing recipe into exit 0 (`-i`, `-k`, `-n`,
+# `-t`, `-q`). Every target runs without them, whatever the caller's make had.
+SCRUBBED_ENV = ("MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEOVERRIDES", "MAKELEVEL")
+
+
+def child_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k not in SCRUBBED_ENV}
+
+
 def run_target(name: str, command: list[str], timeout: float, logs: Path) -> dict:
     logs.mkdir(parents=True, exist_ok=True)
     log = logs / f"{name}.log"
@@ -605,7 +646,7 @@ def run_target(name: str, command: list[str], timeout: float, logs: Path) -> dic
         fh.flush()
         try:
             r = subprocess.run(command, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
-                               timeout=timeout)
+                               timeout=timeout, env=child_env())
             code: int | None = r.returncode
         except subprocess.TimeoutExpired:
             fh.write(f"\nTIMEOUT after {timeout} s\n")
@@ -725,6 +766,8 @@ def main(argv: list[str] | None = None) -> int:
         "git_commit_source": commit_source,
         "git_branch": git("rev-parse", "--abbrev-ref", "HEAD"),
         "git_worktree_dirty": bool(dirty) if dirty is not None else None,
+        "make_command": make,
+        "scrubbed_environment": {k: os.environ[k] for k in SCRUBBED_ENV if k in os.environ},
         "sources_lock": {k: v["commit"] for k, v in lock["sources"].items()},
         "racket_version": tool_version([os.environ.get("RACKET", "racket"), "--version"]),
         "python": sys.version.split()[0],
