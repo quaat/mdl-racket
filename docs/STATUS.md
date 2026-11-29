@@ -1,5 +1,22 @@
 # Status — 2026-11-27 (`main` = `98ed6c4`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06; INV-07 resolved by #173 B1/B2); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
 
+## M4 C3 game-command persistence (2026-11-29, local branch)
+
+Code commit `d5f4b795d2074ccd8a795a831232677e166efc4d` passed
+`make test`, `make test-historical`, the seven native M3 checks and
+`make m4-check`. The report shows SCENARIO_PARITY PASS for 26 scenarios,
+GAMEPLAY_RELIABILITY NOT YET (23 of 23 baseline v1, INV-06 open),
+PLAYABLE PASS on the public launcher across three fresh processes,
+FULL_COMPLETION NOT RUN and M4_ACCEPTED NOT YET. Fifteen native cases
+cover the game's SAVE boundary and restoration, including post-resurrection
+restore, changed clock and timezone, restoring-process RNG, and repeated
+restore. The public test also saves again after restoring.
+[Persistence gate evidence](evidence/M4/C3-PLAYER-PERSISTENCE.md)
+
+PR #180 remains open, with its original head preserved and the infrastructure
+rebased locally. GitHub publication and hosted CI are pending for the local
+work. #172, #178, and epic #163 remain open.
+
 ## M4 C3 SAVE observation branch (2026-11-28)
 
 On the isolated local `feat/172-game-command-save` branch stacked on the

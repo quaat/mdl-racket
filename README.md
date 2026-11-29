@@ -79,8 +79,10 @@ The reference CI workflow runs all of these.
 [#163](https://github.com/quaat/mdl-racket/issues/163):
 
 The local C3 development branch supports the game's `save` and `restore`
-through the launcher's `--game-save-dir` option. See the setup below and
-[the C3 evidence](docs/evidence/M4/C3-PLAYER-PERSISTENCE.md).
+through the launcher's `--game-save-dir` option. Its PLAYABLE gate passed
+on the unmerged branch across three fresh processes. Reproduce with
+`make test-m4-playable-session` and `make test-m4-game-persistence`.
+See the setup below and [the C3 evidence](docs/evidence/M4/C3-PLAYER-PERSISTENCE.md).
 
 `make m4-check` computes the five terms from the declared
 [scenario manifest](tests/scenarios/m4-manifest.json) and

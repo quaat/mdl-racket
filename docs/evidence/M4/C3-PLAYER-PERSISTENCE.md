@@ -27,8 +27,10 @@ checkpoints and their logical clock rules use the separate C2 path.
 The first process saves north of the house, then quits. The second boots
 and restores that image, enters the kitchen, saves and quits. The third
 boots and restores the kitchen image, runs `score`, then quits. The
-reported score is 10 of 500 in 7 moves. The test checks the first image at
-NHOUS/MOVES 2, the second at KITCH/MOVES 6, and that the last restore
+first process quits at 0 of 500 in 3 moves. The second quits at 10 of 500
+in 7 moves. The third reports 10 of 500 in 7 moves on `score` and in
+8 moves on `quit`. The test checks the first image at NHOUS/MOVES 2,
+the second at KITCH/MOVES 6, and that the last restore
 leaves the second image unchanged. All three Racket runs use the public
 command line and player input from the native reference.
 
@@ -94,3 +96,24 @@ game and leaves the on-disk slot intact.
 
 The local branch can exercise the three existing save branches in
 baseline v1. INV-06 remains open pending integration and acceptance.
+
+## Complete branch regression
+
+Code commit `d5f4b795d2074ccd8a795a831232677e166efc4d` was tested sequentially
+using Racket 7.9. The local offline Make wrapper validates the commit,
+configured remote and clean tracked files of both source pins before running
+source-dependent targets. The pinned Confusion executable was already built.
+
+| Command | Exit | Result |
+|---|---|---|
+| `make test` | 0 | 5,684 Racket checks and 140 Python tests passed, 1 deselected |
+| `make test-historical` | 0 | Pinned historical suites passed, including 43 observer checks, 21 image and reconstruction checks, and 21 activation and history checks |
+| `M3_NATIVE=require make m3-check` | 0 | 7/7, including fresh native transcript parity |
+| `make m4-check` | 0 | All 26 scenarios, both persistence checks, both launcher sub-checks and PLAYABLE passed |
+
+The five terms on this commit were **SCENARIO_PARITY PASS**,
+**GAMEPLAY_RELIABILITY NOT YET** (23 of 23, baseline v1, INV-06 open),
+**PLAYABLE PASS**, **FULL_COMPLETION NOT RUN**, and **M4_ACCEPTED NOT YET**.
+Mainline remains `98ed6c44899836602dea2e31a9de3d52bebf6c39`. Hosted CI and
+integration are pending. #172 and INV-06 remain open. The gate used the
+approved Option A behavior. Authentic MDL continuation remains #204.
