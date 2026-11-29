@@ -1365,6 +1365,17 @@ M4 acceptance record. Record the decision on #172 when GitHub writes are
 available. See ADR-0061's corresponding implementation boundary and
 `evidence/M4/C1-SAVE-RESTORE-NATIVE.md`.
 
+**Maintainer confirmation (2026-11-29, decision D2, recorded on #172).** The
+maintainer approved option A for the pinned Zork reconstruction: the state is
+captured at the original SAVE call; a successful restore replaces the
+restoring session and resumes the top-level game loop without rerunning the
+rest of the save turn; the restoring process's RNG state is kept; downtime
+counts in elapsed game time; a failed restore leaves the active session
+intact. This is Zork-specific compatibility with pinned Confusion. Host
+checkpoints keep their separate prompt-boundary, RNG and logical-clock
+semantics. Full historical MDL SAVE/RESTORE continuation remains a separate,
+unweakened requirement under #204.
+
 This contract follows the pinned game's active definitions in `77patch.mud`
 9–13. They replace the 1977 DO-SAVE/DO-RESTORE definitions in `77rooms.mud`
 377–444, so the latter's 20-minute refusal, WINNERS exception, THEN update
@@ -2402,6 +2413,7 @@ commands. The three save branches (`save.game-save-command`,
 ### Game-command amendment (option A approved 2026-11-27)
 
 The requester approved the option A contract recorded under ADR-0048.
+The maintainer confirmed it on 2026-11-29 (decision D2, recorded on #172).
 Capability 3 uses a narrow `zork/` adapter to intercept only the pinned
 game's patched DO-SAVE and DO-RESTORE calls. It captures SAVE-time state
 inside the `save` turn, replays that state into an isolated fresh session,
