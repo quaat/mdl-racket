@@ -249,6 +249,11 @@
       "name": "thief-recovery",
       "target": "test-m4-thief-recovery",
       "covers": "With ordinary commands the hero defeats the thief, recovers the stolen painting, takes the chalice, and removes and redeposits the painting. One continuous native-backed run with 15 state checkpoints."
+    },
+    {
+      "name": "thief-bag-drop",
+      "target": "test-m4-thief-bag-drop",
+      "covers": "The thief dies while carrying loot. The first 212 inputs of the thief-recovery route, then the hero gives the thief the garlic in the Treasure Room (it goes into his bag), kills him (\"His booty remains.\"), and takes the garlic and his dropped sword from the floor. One continuous native-backed run with 13 state checkpoints."
     }
   ],
   "persistence": [

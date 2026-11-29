@@ -38,6 +38,7 @@ test-historical: sources
 	@raco test tests/game_command_activation_test.rkt tests/game_command_resave_probe.rkt
 
 .PHONY: test-m4-game-persistence test-m4-playable-session test-m4-thief-recovery \
+	test-m4-thief-bag-drop \
 	test-m4-full-completion test-m4-full-completion-resume
 
 # Each invocation runs independently from a private empty save directory.
@@ -50,6 +51,11 @@ test-m4-playable-session: sources
 
 test-m4-thief-recovery: sources
 	@raco test tests/historical_thief_recovery_test.rkt
+
+# The thief dies while carrying loot: ROBBER-FUNCTION's bag drop at DEAD!
+# ("His booty remains."), not reached by thief-recovery (review M6).
+test-m4-thief-bag-drop: sources
+	@raco test tests/historical_thief_bag_drop_test.rkt
 
 test-m4-full-completion: sources
 	@raco test tests/historical_full_completion_test.rkt

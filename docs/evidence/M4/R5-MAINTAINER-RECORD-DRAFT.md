@@ -38,9 +38,7 @@ Known gaps that remain after M4 (for example full MDL SAVE/RESTORE
 continuation semantics, general error compatibility, the L0–L5 conformance
 backlog).
 
-To be listed here when the draft is completed for the integrated revision:
-the required branch `thief.stolen-objects-released` covers a stolen treasure
-being found in the Treasure Room and taken after the thief's death; the
-thief dying while still carrying loot (the bag drop) is not exercised
-(independent review 2026-11-29, finding M6;
-[review record](INDEPENDENT-REVIEW-2026-11-29.md)).
+Note for completing this draft: the independent review's finding M6 (the
+thief's bag drop at death was not exercised) is closed by
+`test-m4-thief-bag-drop` and baseline v3
+([review record](INDEPENDENT-REVIEW-2026-11-29.md)).

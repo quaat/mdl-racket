@@ -229,15 +229,16 @@ def test_approval_record_needs_its_text_fields(field):
 
 
 def test_real_next_baseline_would_be_unapproved():
-    """The committed approval covers baseline v2 only: a v3, or a 37th required
-    branch covered by a passing check, cannot give GAMEPLAY_RELIABILITY PASS."""
+    """The committed approval covers baseline v3 only: a v4, or a 37th required
+    branch covered by a passing check, cannot give GAMEPLAY_RELIABILITY PASS; nor
+    can v3 with the bag-drop check taken off its branch again."""
     manifest, branches = m.load_json(m.MANIFEST), m.load_json(m.BRANCHES)
     assert m.approval_problems(branches) == []
-    assert branches["baseline_approval"]["baseline_version"] == 2
+    assert branches["baseline_approval"]["baseline_version"] == 3
     every_pass = {t: {"status": PASS} for t in m.manifest_targets(manifest)}
     v3 = deepcopy(branches)
-    v3["baseline_version"] = 3
-    v3["baseline_history"].append({"version": 3})
+    v3["baseline_version"] = 4
+    v3["baseline_history"].append({"version": 4})
     v3["blocking_inventory"] = []
     assert m.gameplay_reliability_term(v3, every_pass)["status"] == NOT_YET
     grown = deepcopy(branches)
@@ -245,6 +246,18 @@ def test_real_next_baseline_would_be_unapproved():
     grown["categories"][0]["branches"].append(
         {"id": "combat.new", "required": True, "checks": ["test-m4-thief-fight"]})
     assert m.gameplay_reliability_term(grown, every_pass)["status"] == NOT_YET
+    weakened = deepcopy(branches)
+    weakened["blocking_inventory"] = []
+    for cat in weakened["categories"]:
+        for b in cat["branches"]:
+            if b["id"] == "thief.stolen-objects-released":
+                assert b["checks"] == ["test-m4-thief-recovery", "test-m4-thief-bag-drop"]
+                b["checks"] = ["test-m4-thief-recovery"]
+    assert m.gameplay_reliability_term(weakened, every_pass)["status"] == NOT_YET
+    unrun = {**every_pass, "test-m4-thief-bag-drop": {"status": NOT_RUN}}
+    assert m.gameplay_reliability_term(branches, unrun)["status"] == NOT_RUN
+    failed = {**every_pass, "test-m4-thief-bag-drop": {"status": FAIL}}
+    assert m.gameplay_reliability_term(branches, failed)["status"] == FAIL
 
 
 def test_approved_branch_list_scope_names_the_baseline():
@@ -791,7 +804,7 @@ def test_real_manifest_is_complete():
 
 
 def test_real_branch_list_passes_only_with_every_check_and_never_accepts():
-    """With every declared check passing, the approved baseline v2 gives
+    """With every declared check passing, the approved baseline gives
     GAMEPLAY_RELIABILITY PASS (INV-06 resolved by #172 C3); a re-opened
     blocker, an unrun or failed covering check each prevent it, and
     M4_ACCEPTED still needs the maintainer's R5 record."""
@@ -823,7 +836,7 @@ def test_real_branch_list_passes_only_with_every_check_and_never_accepts():
     # The baseline follows the maintainer-approved versioning procedure. R5 has no
     # maintainer record yet, so M4_ACCEPTED cannot be PASS whatever passes.
     assert m.list_approved(branches)
-    assert branches["baseline_version"] == 2
+    assert branches["baseline_version"] == 3
     required = [b for c in branches["categories"] for b in c["branches"]
                 if b.get("required", True)]
     assert len(required) == 36

@@ -201,3 +201,16 @@ branch whose check passes, a removed or renamed branch, a malformed
 record, and the real list extended to a hypothetical version 3. The
 approval covers the declared minimum contract only. It is not exhaustive
 gameplay coverage.
+
+## Baseline v3: the thief's bag drop (2026-11-29)
+
+Baseline version 3 keeps the 36 branch ids. `thief.stolen-objects-released`
+gains the required check `test-m4-thief-bag-drop` (the thief dies while
+carrying loot), because the thief-recovery route reaches his death with an
+empty bag (independent review, finding M6). The maintainer approved
+version 3 on 2026-11-29; the `baseline_approval` record names it. The new
+check is declared under `gameplay_regressions` in the manifest and runs in
+`make m4-check`. Observed on the branch that added it: `raco test
+tests/historical_thief_bag_drop_test.rkt` exit 0, 345 checks, the game
+text byte-identical to the native capture; a reference altered at
+checkpoint 214 makes it exit 1.
