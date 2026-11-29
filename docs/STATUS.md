@@ -1,6 +1,12 @@
-# Status — 2026-11-27 (`main` = `98ed6c4`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06; INV-07 resolved by #173 B1/B2); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
+# Status — 2026-11-27 (`main` = `98ed6c4`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
 
-## M4 C3 game-command persistence (2026-11-29, local branch)
+The parallel [language conformance status](conformance/STATUS.md) records L0
+and its regression evidence. Gameplay acceptance remains with epic #163.
+PR #180's infrastructure was rebased on `98ed6c4` and merged as `da781ea`
+(2026-11-29); its local conformance result is recorded separately in [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
+The historical milestone sections below retain their original audited commits.
+
+## M4 C3 game-command persistence (2026-11-29, PR #212)
 
 Code commit `d5f4b795d2074ccd8a795a831232677e166efc4d` passed
 `make test`, `make test-historical`, the seven native M3 checks and
@@ -13,9 +19,11 @@ restore, changed clock and timezone, restoring-process RNG, and repeated
 restore. The public test also saves again after restoring.
 [Persistence gate evidence](evidence/M4/C3-PLAYER-PERSISTENCE.md)
 
-PR #180 remains open, with its original head preserved and the infrastructure
-rebased locally. GitHub publication and hosted CI are pending for the local
-work. #172, #178, and epic #163 remain open.
+Option A was approved by the maintainer on 2026-11-29 (decision D2 on #172).
+Hosted CI on `8391efa` passed (smoke runs 46263449858 and 46263453988;
+native reference run 46263453905). The sections below are the branch's
+development record in the order written. #172, #178 and epic #163 remain
+open until the integrated evidence is recorded.
 
 ## M4 C3 SAVE observation branch (2026-11-28)
 
@@ -65,25 +73,19 @@ There is still no durable game image or successful restore, so INV-06, #172
 and the five mainline M4 terms are unchanged. See
 [C3 RESTORE evidence](evidence/M4/C3-RESTORE-OBSERVER.md).
 
-## M4 C2 branch update (2026-11-27)
+## M4 C2 host checkpoint (merged 2026-11-29)
 
-On the isolated branch `feat/172-host-checkpoint` based on `98ed6c4`,
-ADR-0061 capability 2 now has a host-owned private save directory, confined
-slot names, atomic checkpoint writes, and launcher `--save-slot`/`--resume`
-at eligible RDCOM prompts. A fresh-process save, resume and continuation;
-repeated restore and a later save; corruption and structural clock-history
-rejection; and the no-duplicate-output check pass in
-`tests/persistence_cli_test.rkt`. Final branch runs: `make test` exit 0
-(5,678 Racket checks, 136 Python tests), `m3-check` exit 0 including fresh
-native capture, and `m4-check` exit 0 with all 26 scenarios and persistence
-PASS. A later directory-path guard passes 36 focused CLI checks; the full
-M4 run preceded that guard. An independent review found security and usability issues; fixes were
-made and the second review found two more, also fixed, but a final independent
-green re-review could not be obtained in this session. GitHub issue creation
-was denied by the environment's approval policy, so no PR or CI run exists.
-The C2 technical checks pass on this unmerged branch; review and publication
-remain BLOCKED. This is branch evidence only. The game's own RESTORE remains strict pending
-#172, and the five M4 acceptance terms below have not changed. See
+PR #211 (C2 commit `9320fd2`) merged as `cf62b85`. ADR-0061 capability 2 has a host-owned
+private save directory, confined slot names, atomic checkpoint writes, and
+launcher `--save-slot`/`--resume` at eligible RDCOM prompts. A fresh-process
+save, resume and continuation; repeated restore and a later save; corruption
+and structural clock-history rejection; and the no-duplicate-output check
+pass in `tests/persistence_cli_test.rkt`. Hosted CI on `9320fd2` passed
+(smoke runs 46262560905 and 46262601740; native reference run 46262601375).
+The authoring session's reviews found security and usability issues, which
+were fixed. The integrating session read the diff in full. Hosted CI on the
+merged-in head `c2c5cd6` also passed. Without the C3 adapter the game's own
+RESTORE remains strict. See
 [C2 evidence](evidence/M4/C2-HOST-CHECKPOINT.md).
 
 ## Current state (2026-11-26)
@@ -110,7 +112,7 @@ Racket v7.9 BC; CI: racket:8.10-bc (runs 45176163020, 45176121779).
 | Local session smoke | **PASS (mainline)** | quit/n, inventory, quit/y through the game's FINISH → RECORD → QUIT, byte-identical to native, no files written (`make test-m3-session`, `make test-m3-launcher`) |
 | PLAYABLE | NOT RUN | M4 ([backlog](evidence/M4/SCENARIO-BACKLOG.md)) |
 
-### M4 on `main` (`5b27177`, 2026-11-26)
+### M4 integration history (audited snapshot at `5b27177`, 2026-11-26)
 
 Verified 2026-11-26: `origin/main` = `5b27177`; every PR below is merged.
 Two hosted workflows run, on different events: "Harness checks" (`ci.yml`,
@@ -152,7 +154,8 @@ evidence, test only) merged as `fe05f86`, #205 (Phase A decisions) as
 | Phase A decisions, approved baseline v1 | #205, `3786e6c` | no runtime change |
 | #173 B1 PRINT | #207, `da973a7` | no scenario change |
 | #173 B2 OBLIST trailers; HANDLE path (INV-07 resolved) | #208, `1fcebf9` | no scenario change |
-| Unnamed-OBLIST decision record and regressions | this PR | no runtime change |
+| Unnamed-OBLIST decision record and regressions | #209, `f8312c1` | no runtime change |
+| C1 native SAVE/RESTORE investigation | #210, `98ed6c4` | native evidence only; game-command decision still open at this snapshot |
 | WP4 replay persistence (ADR-0061) | #165 | host proof of concept |
 
 #### Acceptance terms (epic [#163](https://github.com/quaat/mdl-racket/issues/163))
