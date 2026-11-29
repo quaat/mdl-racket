@@ -14,6 +14,10 @@ Rules that carry over from M4 into all three:
 - No original game logic is altered to make a test easier.
 - No MDL execution service is exposed while #120 is open.
 
+Order of work (maintainer, 2026-11-29): formal M4 acceptance, then
+workstream A, the release (#214), as the primary focus. Workstreams B (#215)
+and C (#177) continue separately and do not gate the release.
+
 ## A. Zork release readiness
 
 Goal: a stable release candidate of the pinned December 1977 game that a
@@ -27,6 +31,7 @@ person can install and play from the documentation alone.
 | A4 | User-facing persistence documentation | Two different features with different semantics: the game's `save`/`restore` with `--game-save-dir` (restoring process's RNG, downtime counted) and host checkpoints with `--save-dir` (saved RNG, logical clock). One image slot per game save directory. Explain both without internal vocabulary. |
 | A5 | Release packaging and reproducible smoke test | A tagged release; a smoke script that boots, plays a short fixed route, saves, restores in a fresh process and quits, comparing with the committed transcript. Licence review of what is shipped: the runtime is MIT-0; Confusion (GPLv3) and the game sources stay external. |
 | A6 | Security and operational limits, stated | Local single-user use only. The save directory's same-UID trust boundary; checksums are integrity, not authentication. #120 (huge constructor lengths abort the VM) blocks any shared or networked service. |
+| A8 | Persistence robustness (#216, a release requirement by maintainer decision) | After a recoverable host storage failure during the game's `save`: keep the session, give an unambiguous diagnostic, preserve the previous valid save. Internal invariant violations, unsafe runtime states and resource-limit exhaustion stay strict. Probe pinned Confusion's behaviour first. Filesystem confinement, security boundaries and MDL error semantics are not weakened. |
 | A7 | Release candidate | Cut after A1–A6, from a mainline revision on which `make m4-accept` exits 0. |
 
 ## B. Extended gameplay fidelity
