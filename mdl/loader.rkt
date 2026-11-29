@@ -8,6 +8,7 @@
          mdl-session-save-records exn:fail:mdl-load?
          exn:fail:mdl-load-diagnostic
          mdl-session-run-interactive mdl-session-transfer-random! mdl-session-set-time-zone!
+         mdl-session-install-random-snapshot!
          exn:fail:mdl-input-exhausted exn:fail:mdl-input-exhausted?
          mdl-session-random-snapshot random36-state-words random36-state-draws
          mdl-session-mdl-errors mdl-session-storage-stats
@@ -449,7 +450,9 @@
 ;; A host replacing an interactive session may carry its RANDOM stream to
 ;; a verified candidate. No MDL binding or file can supply replacement words.
 (define (mdl-session-transfer-random! source destination)
-  (define snapshot (mdl-session-random-snapshot source))
+  (mdl-session-install-random-snapshot! destination (mdl-session-random-snapshot source)))
+
+(define (mdl-session-install-random-snapshot! destination snapshot)
   (call-in-session destination (lambda () (mdl-install-random-state! snapshot))))
 
 (define (mdl-session-set-time-zone! session zone)

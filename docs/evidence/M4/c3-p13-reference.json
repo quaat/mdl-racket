@@ -1,0 +1,968 @@
+{
+ "schema_version": 1,
+ "kind": "c1-save-restore-native-reference",
+ "cases_file": "docs/evidence/M4/c3-p13-cases.json",
+ "driver": "docs/evidence/M4/c1_save_restore_probe.py",
+ "engine": "confusion-patched-1977",
+ "recorded_at": "2026-11-28T16:45:07.876769+00:00",
+ "interpreter": ".cache/build/confusion_patched/mdli",
+ "interpreter_sha256_before": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789",
+ "interpreter_sha256_after": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789",
+ "upstream_mdlzork_head": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3",
+ "upstream_mdlzork_tree_before": {
+  "files": 369,
+  "sha256": "829dec20b2aea0a48048e4971a5f887ec5322599c80b547366b04e315fef3b29"
+ },
+ "upstream_mdlzork_tree_after": {
+  "files": 369,
+  "sha256": "829dec20b2aea0a48048e4971a5f887ec5322599c80b547366b04e315fef3b29"
+ },
+ "tree_hash_method": "sha256 over sorted 'relpath NUL sha256(file) LF' of every regular file under .cache/upstream/mdlzork (including .git)",
+ "game_dir": "mdlzork_771212/patched_confusion",
+ "shim_src_sha256": "d1fa86520eab80891c95c9cbec8a35401fd1fe55c1d6fa6b18165a30736ab925",
+ "shim": "scripts/reference/fixed_time.c compiled once per capture: gcc -shared -fPIC -O2 -o fixed_time.so fixed_time.c -ldl; LD_PRELOAD, MDL_FIXED_EPOCH=<process epoch>, TZ=<process tz>",
+ "protocol": "Each case repetition gets ONE fresh copy of the game directory under $TMPDIR; its processes run sequentially in that copy (B sees A's files). Pipe mode: all stdin (entry lines + commands, one per line) is written at once, then EOF. Fixed clock per process via LD_PRELOAD fixed_time.so (scripts/reference/fixed_time.c), MDL_FIXED_EPOCH=<epoch>, TZ=<process tz>. 'diagnostic_twin' cases are also run with diagnostic forms (READSTRING/RANDOM wrappers printing {{...}} markers to stdout); the twin's stdout with markers removed must equal the transcript run's stdout from 'Welcome to Dungeon.' on.",
+ "diag_forms": "<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n",
+ "cases": [
+  {
+   "name": "P13-save-after-restore",
+   "probe": "P13",
+   "question": "Can two separate restoring processes continue from each native SAVE boundary, with a second SAVE after the first successful RESTORE?",
+   "processes": [
+    {
+     "label": "A",
+     "entry": "game",
+     "epoch": 250776000,
+     "tz": "UTC",
+     "commands": [
+      "north",
+      "save",
+      "quit",
+      "y"
+     ]
+    },
+    {
+     "label": "B",
+     "entry": "game",
+     "epoch": 250779725,
+     "tz": "UTC",
+     "commands": [
+      "restore",
+      "east",
+      "open window",
+      "west",
+      "save",
+      "quit",
+      "y"
+     ]
+    },
+    {
+     "label": "C",
+     "entry": "game",
+     "epoch": 250783450,
+     "tz": "UTC",
+     "commands": [
+      "restore",
+      "score",
+      "quit",
+      "y"
+     ]
+    }
+   ],
+   "setup": [
+    "remove SAVEFILE/ZORK.SAVE"
+   ],
+   "diagnostic_twin": true,
+   "note": "Only legitimate player commands. Process B saves from the kitchen after restoring the northern-house image.",
+   "runs": [
+    {
+     "variant": "transcript",
+     "rep": 1,
+     "workdir": "$TMPDIR/c1-save-restore/P13-save-after-restore-tx-r1-x0gdjr5k/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nnorth\nsave\nquit\ny\n",
+       "stdin_sha256": "3580e376f65a1879995f6c87502db690721d9f59a99128dc1813dc266991fc75",
+       "exit_status": 0,
+       "elapsed_seconds": 0.21,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>Saving.\n>\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "stdout_sha256": "5afbe8dc562330da6c38bef12e11b2e039067e40e2ab3dedb2f172dd163f250a",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 874924,
+        "sha256": "8c2d82b7db7bf6511b6d80ddcdda743f26831885d6eb995f8a86182112a99f7f"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "d0570bfeef584e452b156a6071f6dfa456ffd574a2ab12b3ee00449881c584ad"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": null,
+         "after": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 874924,
+          "sha256": "8c2d82b7db7bf6511b6d80ddcdda743f26831885d6eb995f8a86182112a99f7f"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>Saving.\n>\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "game_part_sha256": "2cc05bad25488b6065ea734d6c14d43caae6902544c8b28b18093b03b9e1e7b4"
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "east",
+        "open window",
+        "west",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nrestore\neast\nopen window\nwest\nsave\nquit\ny\n",
+       "stdin_sha256": "d1ccb80b7b748960c55863190ac5041c5f8d7048690c2f28b100d70e39da80f5",
+       "exit_status": 0,
+       "elapsed_seconds": 0.24,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Saving.\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "stdout_sha256": "11bd27f393ad36f1838d3c283f1205116034892a6caf6d682d90e12bccb861b5",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 874946,
+        "sha256": "4450653ef855fa71e65145d13bb2280ae35149b288de90829d2c40ae34444c3d"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 874632,
+          "sha256": "d0570bfeef584e452b156a6071f6dfa456ffd574a2ab12b3ee00449881c584ad"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "289ea65d243baa6f10d7e0378444a4da993e19c5b5f9deadb223f5a24a56c0dc"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         },
+         "after": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": {
+          "size": 874924,
+          "sha256": "8c2d82b7db7bf6511b6d80ddcdda743f26831885d6eb995f8a86182112a99f7f"
+         },
+         "after": {
+          "size": 874946,
+          "sha256": "4450653ef855fa71e65145d13bb2280ae35149b288de90829d2c40ae34444c3d"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Saving.\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "game_part_sha256": "d338905a18005560b81e4e684d917f8582b80fa2804b5a8cd70b36e6717c54be"
+      },
+      {
+       "label": "C",
+       "entry": "game",
+       "clock": {
+        "epoch": 250783450,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "score",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nrestore\nscore\nquit\ny\n",
+       "stdin_sha256": "e25f0ea8edc4f271952f9afe452da9d732814a4a761452d6704bb8e5e43c78bf",
+       "exit_status": 0,
+       "elapsed_seconds": 0.2,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "stdout_sha256": "2a67d815fa2bcd78e55a821c650a1dc4a93a8446f3dfb1b4f4dc488d222472d1",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 874946,
+        "sha256": "4450653ef855fa71e65145d13bb2280ae35149b288de90829d2c40ae34444c3d"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 874632,
+          "sha256": "289ea65d243baa6f10d7e0378444a4da993e19c5b5f9deadb223f5a24a56c0dc"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "d6cd1770f3bafdb3bc4495af24ba314fe64396ef7adac52529af1be1762d679c"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         },
+         "after": {
+          "size": 182,
+          "sha256": "00918ded8e3e5426c9f4c37aced9888afd9e5a3cf607a79abf0a1905ad71a41b"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "game_part_sha256": "9b0644b4e4cf3a8cf204aa18b9c1eaa230153c8c5f503f7cbaf09d9ad6802c44"
+      }
+     ]
+    },
+    {
+     "variant": "transcript",
+     "rep": 2,
+     "workdir": "$TMPDIR/c1-save-restore/P13-save-after-restore-tx-r2-l2p8drh5/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nnorth\nsave\nquit\ny\n",
+       "stdin_sha256": "3580e376f65a1879995f6c87502db690721d9f59a99128dc1813dc266991fc75",
+       "exit_status": 0,
+       "elapsed_seconds": 0.21,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>Saving.\n>\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "stdout_sha256": "5afbe8dc562330da6c38bef12e11b2e039067e40e2ab3dedb2f172dd163f250a",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 874949,
+        "sha256": "24988a848cccd99fa8a1faf5c97671bd70596e54a7b2bfd1991ea4bd73ade0fe"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "edcdf62362eaa0a3daac3f45c0c6552388c0283888a2f7a0f63c1b32fda41d04"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": null,
+         "after": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 874949,
+          "sha256": "24988a848cccd99fa8a1faf5c97671bd70596e54a7b2bfd1991ea4bd73ade0fe"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>Saving.\n>\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "game_part_sha256": "2cc05bad25488b6065ea734d6c14d43caae6902544c8b28b18093b03b9e1e7b4"
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "east",
+        "open window",
+        "west",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nrestore\neast\nopen window\nwest\nsave\nquit\ny\n",
+       "stdin_sha256": "d1ccb80b7b748960c55863190ac5041c5f8d7048690c2f28b100d70e39da80f5",
+       "exit_status": 0,
+       "elapsed_seconds": 0.23,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Saving.\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "stdout_sha256": "11bd27f393ad36f1838d3c283f1205116034892a6caf6d682d90e12bccb861b5",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 874948,
+        "sha256": "7dbed2f4e3f1f47b7eebb721b73f8e60e32054faa53281e9df39cabd5b130093"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 874632,
+          "sha256": "edcdf62362eaa0a3daac3f45c0c6552388c0283888a2f7a0f63c1b32fda41d04"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "b35d098449f0d2744c6293807bfe4ecf9ee394e6ef967c9bb790fc34792e37f3"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         },
+         "after": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": {
+          "size": 874949,
+          "sha256": "24988a848cccd99fa8a1faf5c97671bd70596e54a7b2bfd1991ea4bd73ade0fe"
+         },
+         "after": {
+          "size": 874948,
+          "sha256": "7dbed2f4e3f1f47b7eebb721b73f8e60e32054faa53281e9df39cabd5b130093"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>With great effort, you open the window far enough to allow entry.\n>You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>Saving.\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "game_part_sha256": "d338905a18005560b81e4e684d917f8582b80fa2804b5a8cd70b36e6717c54be"
+      },
+      {
+       "label": "C",
+       "entry": "game",
+       "clock": {
+        "epoch": 250783450,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "score",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nrestore\nscore\nquit\ny\n",
+       "stdin_sha256": "e25f0ea8edc4f271952f9afe452da9d732814a4a761452d6704bb8e5e43c78bf",
+       "exit_status": 0,
+       "elapsed_seconds": 0.21,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "stdout_sha256": "2a67d815fa2bcd78e55a821c650a1dc4a93a8446f3dfb1b4f4dc488d222472d1",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 874948,
+        "sha256": "7dbed2f4e3f1f47b7eebb721b73f8e60e32054faa53281e9df39cabd5b130093"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 874632,
+          "sha256": "b35d098449f0d2744c6293807bfe4ecf9ee394e6ef967c9bb790fc34792e37f3"
+         },
+         "after": {
+          "size": 874632,
+          "sha256": "095a7c75942d8f36ea75100497213da6c54ceb5a5b08fded89e2bbac2ae1213d"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         },
+         "after": {
+          "size": 182,
+          "sha256": "00918ded8e3e5426c9f4c37aced9888afd9e5a3cf607a79abf0a1905ad71a41b"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>Restored.\nYou are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n",
+       "game_part_sha256": "9b0644b4e4cf3a8cf204aa18b9c1eaa230153c8c5f503f7cbaf09d9ad6802c44"
+      }
+     ]
+    },
+    {
+     "variant": "diagnostic",
+     "rep": 1,
+     "workdir": "$TMPDIR/c1-save-restore/P13-save-after-restore-diag-r1-vg2c_pu4/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nnorth\nsave\nquit\ny\n",
+       "stdin_sha256": "f390bfffa7b93e82433d0bad1b1a7b33125b07d8389af36faae0e3aef2e90aa2",
+       "exit_status": 0,
+       "elapsed_seconds": 0.21,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=3 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}",
+       "stdout_sha256": "74b6b813429a790e6c40e6d2ea96c47288662a423509fdc1dee7729338f8e835",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 880126,
+        "sha256": "85428fea9752a86fe2ef5a26317bb3f70c602b22f1106c387e5e93f2c129a97a"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 879815,
+          "sha256": "b75be7c38e4204e52573538efb8fef4a06a5ccd84cd67c59c1ef35f072f0563b"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": null,
+         "after": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 880126,
+          "sha256": "85428fea9752a86fe2ef5a26317bb3f70c602b22f1106c387e5e93f2c129a97a"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=3 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}",
+       "game_part_sha256": "a0d28e7bc51a573d38a036a7e08f64a908839b728d0992999b19062b48dbd8d2",
+       "game_part_stripped_sha256": "2cc05bad25488b6065ea734d6c14d43caae6902544c8b28b18093b03b9e1e7b4",
+       "diag_markers": [
+        "{{R 10438660480=>16566282405}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"north\"}}",
+        "{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"quit\"}}",
+        "{{CP MOVES=3 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"y\"}}"
+       ]
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "east",
+        "open window",
+        "west",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nrestore\neast\nopen window\nwest\nsave\nquit\ny\n",
+       "stdin_sha256": "a392be8d740cee093d9d62c7cbd8a4343de6e08af5f7634d2d30ecdf0f002488",
+       "exit_status": 0,
+       "elapsed_seconds": 0.26,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438667930=>16566278079}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438667930 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802655502}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=4 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"RK)  \"}}",
+       "stdout_sha256": "410bc1cf088ce9ee97d3901a58f429087be643b767f473687636fbe1999c8fb8",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 880254,
+        "sha256": "46cd3b066c6df1f15d596299f01ce0af455ba097cfeafe9d2a81fc7c45f5539f"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879815,
+          "sha256": "b75be7c38e4204e52573538efb8fef4a06a5ccd84cd67c59c1ef35f072f0563b"
+         },
+         "after": {
+          "size": 879862,
+          "sha256": "7f4a3207b1872bce730bebe10000f1dea8b0048bf354fd81270f8c1b2d1c4a5c"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         },
+         "after": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": {
+          "size": 880126,
+          "sha256": "85428fea9752a86fe2ef5a26317bb3f70c602b22f1106c387e5e93f2c129a97a"
+         },
+         "after": {
+          "size": 880254,
+          "sha256": "46cd3b066c6df1f15d596299f01ce0af455ba097cfeafe9d2a81fc7c45f5539f"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438667930=>16566278079}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438667930 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802655502}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=4 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"RK)  \"}}",
+       "game_part_sha256": "c915c262f66f47f333f8b62fab17d1b820f2cfa1704df811dce9b8ea2051ccb4",
+       "game_part_stripped_sha256": "d338905a18005560b81e4e684d917f8582b80fa2804b5a8cd70b36e6717c54be",
+       "diag_markers": [
+        "{{R 10438667930=>16566278079}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438667930 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-21802655502}}",
+        "{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"east\"}}",
+        "{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"open window\"}}",
+        "{{CP MOVES=4 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"west\"}}",
+        "{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"quit\"}}",
+        "{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"y\"}}",
+        "{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"RK)  \"}}"
+       ]
+      },
+      {
+       "label": "C",
+       "entry": "game",
+       "clock": {
+        "epoch": 250783450,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "score",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nrestore\nscore\nquit\ny\n",
+       "stdin_sha256": "7f10bcd50467e7a59344427d6175956c5d1030347c7a4c292275c33fc54009d4",
+       "exit_status": 0,
+       "elapsed_seconds": 0.24,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675380=>16566301329}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675380 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682549}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\r\n   \"}}",
+       "stdout_sha256": "fe77f15841d9039d29de7c1ad67f587654e128ad7477f33da8b5081276ff81e5",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 880254,
+        "sha256": "46cd3b066c6df1f15d596299f01ce0af455ba097cfeafe9d2a81fc7c45f5539f"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879862,
+          "sha256": "7f4a3207b1872bce730bebe10000f1dea8b0048bf354fd81270f8c1b2d1c4a5c"
+         },
+         "after": {
+          "size": 879846,
+          "sha256": "5ca75904dfb333447517129cc675ceadca3c8fd7d9bd46b148f77542b8bedef1"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         },
+         "after": {
+          "size": 182,
+          "sha256": "00918ded8e3e5426c9f4c37aced9888afd9e5a3cf607a79abf0a1905ad71a41b"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675380=>16566301329}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675380 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682549}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\r\n   \"}}",
+       "game_part_sha256": "b8e3ec26db6aff46d052cf3240cb4ee431b6fa1dfca54b43c5f431b1df6022bf",
+       "game_part_stripped_sha256": "9b0644b4e4cf3a8cf204aa18b9c1eaa230153c8c5f503f7cbaf09d9ad6802c44",
+       "diag_markers": [
+        "{{R 10438675380=>16566301329}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675380 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-21802682549}}",
+        "{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"score\"}}",
+        "{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"quit\"}}",
+        "{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"y\"}}",
+        "{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\r\n   \"}}"
+       ]
+      }
+     ]
+    },
+    {
+     "variant": "diagnostic",
+     "rep": 2,
+     "workdir": "$TMPDIR/c1-save-restore/P13-save-after-restore-diag-r2-yvbyqgoz/game",
+     "setup_done": [
+      "remove SAVEFILE/ZORK.SAVE"
+     ],
+     "processes": [
+      {
+       "label": "A",
+       "entry": "game",
+       "clock": {
+        "epoch": 250776000,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "north",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nnorth\nsave\nquit\ny\n",
+       "stdin_sha256": "f390bfffa7b93e82433d0bad1b1a7b33125b07d8389af36faae0e3aef2e90aa2",
+       "exit_status": 0,
+       "elapsed_seconds": 0.21,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=3 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}",
+       "stdout_sha256": "74b6b813429a790e6c40e6d2ea96c47288662a423509fdc1dee7729338f8e835",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 880255,
+        "sha256": "542431700f3427c3e237e6dbec5383995c275ca1cb70d0ae01587d6df8477fd1"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879667,
+          "sha256": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4"
+         },
+         "after": {
+          "size": 879805,
+          "sha256": "dfccc8b60abfdaf4d5a556f3d9587766085d3c9dcc4e40e6f279f679fc747494"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": null,
+         "after": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": null,
+         "after": {
+          "size": 880255,
+          "sha256": "542431700f3427c3e237e6dbec5383995c275ca1cb70d0ae01587d6df8477fd1"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438660480=>16566282405}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"north\"}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 0 [total of 500 points], in 3 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=3 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}",
+       "game_part_sha256": "a0d28e7bc51a573d38a036a7e08f64a908839b728d0992999b19062b48dbd8d2",
+       "game_part_stripped_sha256": "2cc05bad25488b6065ea734d6c14d43caae6902544c8b28b18093b03b9e1e7b4",
+       "diag_markers": [
+        "{{R 10438660480=>16566282405}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"north\"}}",
+        "{{CP MOVES=1 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"quit\"}}",
+        "{{CP MOVES=3 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"y\"}}"
+       ]
+      },
+      {
+       "label": "B",
+       "entry": "game",
+       "clock": {
+        "epoch": 250779725,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "east",
+        "open window",
+        "west",
+        "save",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nrestore\neast\nopen window\nwest\nsave\nquit\ny\n",
+       "stdin_sha256": "a392be8d740cee093d9d62c7cbd8a4343de6e08af5f7634d2d30ecdf0f002488",
+       "exit_status": 0,
+       "elapsed_seconds": 0.24,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438667930=>16566278079}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438667930 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802655502}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=4 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"RK)  \"}}",
+       "stdout_sha256": "410bc1cf088ce9ee97d3901a58f429087be643b767f473687636fbe1999c8fb8",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 880265,
+        "sha256": "ce3bee113f814845232ee7a3643e8027761ae496177b00237df32ffc540dba2b"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879805,
+          "sha256": "dfccc8b60abfdaf4d5a556f3d9587766085d3c9dcc4e40e6f279f679fc747494"
+         },
+         "after": {
+          "size": 879822,
+          "sha256": "16c1fbb5bf97ae58a7bbcc9ceff9bd35445163b268926232f7fa4f7db83167ee"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 131,
+          "sha256": "87c634d5b8ad9a4d5d653eab620bf3a402bad8e52ed18d8a76f933d61acad08f"
+         },
+         "after": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         }
+        },
+        "SAVEFILE/ZORK.SAVE": {
+         "before": {
+          "size": 880255,
+          "sha256": "542431700f3427c3e237e6dbec5383995c275ca1cb70d0ae01587d6df8477fd1"
+         },
+         "after": {
+          "size": 880265,
+          "sha256": "ce3bee113f814845232ee7a3643e8027761ae496177b00237df32ffc540dba2b"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438667930=>16566278079}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438667930 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802655502}}You are facing the north side of a white house.  There is no door here,\r\nand all the windows are barred.\n>{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"east\"}}You are behind the white house.  In one corner of the house there\r\nis a small window which is slightly ajar.\n>{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"open window\"}}With great effort, you open the window far enough to allow entry.\n>{{CP MOVES=4 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"west\"}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"save\"}}Saving.\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"RK)  \"}}",
+       "game_part_sha256": "c915c262f66f47f333f8b62fab17d1b820f2cfa1704df811dce9b8ea2051ccb4",
+       "game_part_stripped_sha256": "d338905a18005560b81e4e684d917f8582b80fa2804b5a8cd70b36e6717c54be",
+       "diag_markers": [
+        "{{R 10438667930=>16566278079}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438667930 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-21802655502}}",
+        "{{CP MOVES=2 HERE=NHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"east\"}}",
+        "{{CP MOVES=3 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"open window\"}}",
+        "{{CP MOVES=4 HERE=EHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"west\"}}",
+        "{{CP MOVES=5 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"save\"}}",
+        "{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"quit\"}}",
+        "{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"y\"}}",
+        "{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"RK)  \"}}"
+       ]
+      },
+      {
+       "label": "C",
+       "entry": "game",
+       "clock": {
+        "epoch": 250783450,
+        "tz": "UTC",
+        "microseconds": 0
+       },
+       "host_before": [],
+       "commands": [
+        "restore",
+        "score",
+        "quit",
+        "y"
+       ],
+       "stdin": "<FLOAD \"77loadall.mud\">\n<PROG () <SETG DIAG-TROLL <FIND-OBJ \"TROLL\">> <SETG DIAG-LAMP <FIND-OBJ \"LAMP\">> T>\n<SETG DIAG-P <FUNCTION (N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T>>\n<SETG DIAG-G <FUNCTION (N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>>>\n<SETG DIAG-STATE <FUNCTION () <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T>>\n<SETG DIAG-ORIG-RANDOM ,RANDOM>\n<SETG RANDOM <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R>>\n<SETG DIAG-ORIG-READSTRING ,READSTRING>\n<SETG READSTRING <FUNCTION (\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R>>\n<SAVE-IT>\nrestore\nscore\nquit\ny\n",
+       "stdin_sha256": "7f10bcd50467e7a59344427d6175956c5d1030347c7a4c292275c33fc54009d4",
+       "exit_status": 0,
+       "elapsed_seconds": 0.21,
+       "stdout_raw": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nT\n#FUNCTION ((N V) <PRINC \" \"> <PRINC .N> <PRINC \"=\"> <PRIN1 .V> T)\n#FUNCTION ((N A) <DIAG-P .N <COND (<GASSIGNED? .A> ,.A) (T UNASSIGNED)>>)\n#FUNCTION (() <PRINC \"{{CP\"> <DIAG-G \"MOVES\" MOVES> <DIAG-P \"HERE\" <RID ,HERE>> <DIAG-P \"LIT\" <COND (<LIT? ,HERE> T)>> <DIAG-G \"RAW\" RAW-SCORE> <DIAG-P \"ASTR\" <ASTRENGTH ,WINNER>> <DIAG-G \"DEATHS\" DEATHS> <DIAG-P \"LN\" <CTICK ,LNTIN>> <DIAG-P \"LNF\" <CFLAG ,LNTIN>> <DIAG-P \"CU\" <CTICK ,CURIN>> <DIAG-P \"CUF\" <CFLAG ,CURIN>> <DIAG-P \"TROLL\" <OCAPAC ,DIAG-TROLL>> <DIAG-P \"TFIGHT\" <COND (<TRNN ,DIAG-TROLL ,FIGHTBIT> T)>> <DIAG-P \"LAMPL\" <OLIGHT? ,DIAG-LAMP>> <DIAG-G \"BR\" BRIEF!-FLAG> <DIAG-G \"SB\" SUPER-BRIEF!-FLAG> <DIAG-P \"VEH\" <COND (<AVEHICLE ,WINNER> <OID <AVEHICLE ,WINNER>>)>> <DIAG-P \"INTIME\" <CHTYPE ,INTIME FIX>> <DIAG-G \"PLAYED\" PLAYED-TIME> <DIAG-G \"PW\" PARSE-WON> <DIAG-P \"PRSO\" <TYPE <2 ,PRSVEC>>> <PRINC \"}}\"> T)\n#SUBR *0000000000000000000125*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <SET DIAG-R <APPLY ,DIAG-ORIG-RANDOM !.DIAG-A>> <PRINC \"{{R\"> <MAPF <> <FUNCTION (X) <PRINC \" \"> <PRIN1 .X>> .DIAG-A> <PRINC \"=>\"> <PRIN1 .DIAG-R> <PRINC \"}}\"> .DIAG-R)\n#SUBR *0000000000000000000201*\n#FUNCTION ((\"TUPLE\" DIAG-A \"AUX\" DIAG-R) <DIAG-STATE> <SET DIAG-R <APPLY ,DIAG-ORIG-READSTRING !.DIAG-A>> <PRINC \"{{IN \"> <PRIN1 <SUBSTRUC <1 .DIAG-A> 0 .DIAG-R>> <PRINC \"}}\"> .DIAG-R)\nWelcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675380=>16566301329}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675380 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682549}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\r\n   \"}}",
+       "stdout_sha256": "fe77f15841d9039d29de7c1ad67f587654e128ad7477f33da8b5081276ff81e5",
+       "stderr_raw": "",
+       "savefile_after": {
+        "exists": true,
+        "size": 880265,
+        "sha256": "ce3bee113f814845232ee7a3643e8027761ae496177b00237df32ffc540dba2b"
+       },
+       "files_changed": {
+        "MDL/MADADV.SAVE": {
+         "before": {
+          "size": 879822,
+          "sha256": "16c1fbb5bf97ae58a7bbcc9ceff9bd35445163b268926232f7fa4f7db83167ee"
+         },
+         "after": {
+          "size": 879805,
+          "sha256": "adabb373611efd417f3cc27ce7b87c549f114fb59794e4d652f97692db21e903"
+         }
+        },
+        "MDL/ZORK.LOG": {
+         "before": {
+          "size": 175,
+          "sha256": "2964556985d53b275e5eec278921fbb1a20970a213d8ee4f3f290afaed73d10b"
+         },
+         "after": {
+          "size": 182,
+          "sha256": "00918ded8e3e5426c9f4c37aced9888afd9e5a3cf607a79abf0a1905ad71a41b"
+         }
+        }
+       },
+       "files_removed": [],
+       "game_part_raw": "Welcome to Dungeon.\r\nThis version created December 12.\n{{R 10438675380=>16566301329}}\nYou are in an open field west of a big white house, with a boarded\r\nfront door.\nThere is a small mailbox here.\n>{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675380 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}{{IN \"restore\"}}Restored.\n{{R=>-21802682549}}You are in the kitchen of the white house.  A table seems to have\r\nbeen used recently for the preparation of food.  A passage leads to\r\nthe west and a dark staircase can be seen leading upward.  To the\r\neast is a small window which is open.\nOn the table is an elongated brown sack, smelling of hot peppers.\nA bottle is sitting on the table.\nThe glass bottle contains:\n A quantity of water\n>{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"score\"}}\nYour score would be 10 [total of 500 points], in 7 moves.\nThis score gives you the rank of Beginner.\n>{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"quit\"}}\nYour score would be 10 [total of 500 points], in 8 moves.\nThis score gives you the rank of Beginner.\nDo you wish to leave the game? (Y is affirmative): \n{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"y\"}}{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}{{IN \"\r\n   \"}}",
+       "game_part_sha256": "b8e3ec26db6aff46d052cf3240cb4ee431b6fa1dfca54b43c5f431b1df6022bf",
+       "game_part_stripped_sha256": "9b0644b4e4cf3a8cf204aa18b9c1eaa230153c8c5f503f7cbaf09d9ad6802c44",
+       "diag_markers": [
+        "{{R 10438675380=>16566301329}}",
+        "{{CP MOVES=0 HERE=WHOUS!-ROOMS LIT=T RAW=0 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438675380 PLAYED=0 PW=UNASSIGNED PRSO=FALSE}}",
+        "{{IN \"restore\"}}",
+        "{{R=>-21802682549}}",
+        "{{CP MOVES=6 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"score\"}}",
+        "{{CP MOVES=7 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"quit\"}}",
+        "{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"y\"}}",
+        "{{CP MOVES=8 HERE=KITCH!-ROOMS LIT=T RAW=10 ASTR=0 DEATHS=0 LN=350 LNF=#FALSE () CU=0 CUF=#FALSE () TROLL=2 TFIGHT=#FALSE () LAMPL=-1 BR=#FALSE () SB=#FALSE () VEH=#FALSE () INTIME=10438660480 PLAYED=0 PW=VERB PRSO=FALSE}}",
+        "{{IN \"\r\n   \"}}"
+       ]
+      }
+     ]
+    }
+   ],
+   "determinism": {
+    "diagnostic": {
+     "A": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     },
+     "B": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     },
+     "C": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     }
+    },
+    "transcript": {
+     "A": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     },
+     "B": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     },
+     "C": {
+      "stdout_identical": true,
+      "stderr_identical": true,
+      "exit_identical": true,
+      "savefile_identical": false
+     }
+    }
+   },
+   "diagnostic_stripped_equals_transcript": {
+    "A": true,
+    "B": true,
+    "C": true
+   }
+  }
+ ]
+}

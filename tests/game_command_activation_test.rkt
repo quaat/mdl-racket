@@ -55,5 +55,13 @@
                 (parameterize ([current-security-guard guard])
                   (game-command-play
                    #:input probe-input #:output (open-output-string)
-                   #:clock (make-fixed-mdl-clock epoch) #:time-zone 'utc #:save-dir dir)))))
+                   #:clock (make-fixed-mdl-clock epoch) #:time-zone 'utc #:save-dir dir))))
+
+   (save-slot! dir game-image-slot #"damaged image")
+   (define refused (open-output-string))
+   (check-equal? (mdl-session-outcome-kind
+                  (play "restore\nscore\nquit\ny\n" refused epoch)) 'quit)
+   (check-regexp-match #rx">Restored\\.\r?\n>\r?\nYour score would be 0 \\[total of 500 points\\], in 2 moves\\."
+                       (get-output-string refused))
+   (check-equal? (load-slot dir game-image-slot) #"damaged image"))
  (lambda () (delete-directory/files dir)))

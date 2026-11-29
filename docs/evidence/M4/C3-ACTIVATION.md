@@ -64,10 +64,9 @@ See [case specification](c3-p12-cases.json) and
 
 ## Scope
 
-The activation entry point is currently exercised through the Racket test
-launcher. The public Zork launcher still needs integration with the
-game save store, and a later SAVE after a successful RESTORE needs a
-history that reconstructs the previous activation boundaries. An image
+The activation prototype was exercised through a Racket test launcher.
+The later [player persistence package](C3-PLAYER-PERSISTENCE.md) records
+the public launcher and save history after restore. An image
 recorded with the local time zone needs access to that zone when
 verifying the original clock history. An image recorded in UTC can
 replay its history and then switch to the restoring zone. These limits
