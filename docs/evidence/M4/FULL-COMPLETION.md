@@ -79,9 +79,10 @@ reachability of all 500 points.
 
 ## Fresh-process completion
 
-Process A plays through the violin deposit at LROOM and saves at 410.
-Process B boots at epoch 250779725, restores, finishes the glacier and
-volcano route, and saves in CELLA at 454. Process C boots at epoch
+Process A plays through the violin deposit at LROOM and saves at 410
+points after input 662. Process B boots at epoch 250779725, restores,
+finishes the glacier and volcano route, and saves in CELLA at 454 points
+after input 755. Process C boots at epoch
 250783450, restores the five treasure items in hand, deposits them and
 quits at 500. All three subprocesses use the public `--game-save-dir`
 launcher with player commands. The native captures exercise the matching
@@ -114,3 +115,18 @@ counts made those assertions correctly measure mutation. The reviewer
 reported no remaining blocker. The continuous run samples selected
 read boundaries. Native resume evidence retains transcripts and slot hashes.
 [Branch dispositions](COMPLETION-BRANCH-DISPOSITIONS.md)
+
+A disposable integration checkout tested the merged PR #180 infrastructure
+against the candidate runtime. The conformance harness passed all 33 tests.
+The manual corpus passed 74 examples and recorded the same 14 expected
+failures, with zero failures or unexpected passes. The scratch merge
+resolved README and STATUS overlaps and preserved the old conformance
+review commits as ancestors. Its runtime and gameplay fixture tree matches
+the candidate byte for byte. The exact commit of this integration preview
+was `0521baacdb754e445917316245aa05acfebc683f`.
+
+A fixture mutation in that disposable checkout removed the torch and
+changed the last checkpoint and both score lines to 499, with a recomputed
+stdout digest. `raco test tests/historical_full_completion_test.rkt` exited
+1 and reported both turn 766 state differences and the transcript mismatch
+at character 83935. The golden stayed intact in the reviewed branch.

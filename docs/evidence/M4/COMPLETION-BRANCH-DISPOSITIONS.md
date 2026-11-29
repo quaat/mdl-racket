@@ -22,3 +22,43 @@ More detailed branch coverage and evidence stays with the original per-prefix
 scenarios. That protocol remains part of final acceptance. The two longer
 completion routes add continuous exact transcript comparison and explicit
 state checks at the relevant transitions.
+
+## Individual dispositions from the original scenario notes
+
+| Behaviour | Disposition | Evidence |
+|---|---|---|
+| Hero recovers from unconsciousness | Deferred as non-completion-critical | The native thief-fight gates the knock-out followed by death. The complete route uses earlier retreats to survive. |
+| Valuable objects scattered by ROB-ADV | Deferred as non-completion-critical | The game finishes without invoking death. SCORE-UPD in JIGS-UP subtracts 10 on death. |
+| More possessions than RANDOM-LIST rooms | Deferred as non-completion-critical | This is an alternate death inventory branch, with no effect on the death-free route. |
+| Death in a vehicle | Deferred as non-completion-critical | The river and balloon stages survive, and the full transcript reaches DEATHS 0. |
+| Third death | Deferred as non-completion-critical | JIGS-UP terminates after the earlier deaths. The native route has zero. |
+| Cyclops kills the hero | Deferred as non-completion-critical | The player takes the ordinary spoken escape through the Strange Passage. |
+| Lamp switched off to pause the clock | Verified by the full playthrough | Checkpoints 277, 286 and 681 span lamp deactivation after torch retrieval, extended torch travel, and later reactivation. LNTIN remains at CTICK 179 through turn 341. |
+| Lamp counts down offscreen | Deferred as non-completion-critical | On this route the lamp is used or switched off. The lamp-burnout scenario gates countdown and expiry with the lamp present. |
+| Move after the light burns out in darkness | Deferred as non-completion-critical | The route manages LNTIN to avoid that condition. |
+| Several wounds heal across re-armed CURIN | Verified by the full playthrough | The native transcript and turns 53–210 show wounds and healing through ordinary retreat and WAIT. The focused cure-recovery gate covers the timer fields. |
+| Positive ASTRENGTH resets to zero | Deferred as non-completion-critical | The successful route uses ordinary healing without a positive bonus. |
+| Reservoir refills | Deferred as non-completion-critical | LOW-TIDE permits the trunk and later crossing. The route leaves the sluice open. |
+| Barrel and fatal falls | Deferred as non-completion-critical | At input 409 the hero takes the beach exit and then walks to the falls and rainbow on land. |
+| Player lights a flame inside the Gas Room | Deferred as non-completion-critical | The successful path uses the lamp. The separate gas regression gates the consequence of walking in with an active flame. |
+| Machine switch with no indirect object | Deferred as non-completion-critical | Input 532 uses the screwdriver; the omitted-argument probe from #196 is outside the required route. |
+| VAIR3, VAIR4 and upper landing | Verified by the full playthrough | The native outputs during inputs 713–717 show the ascent and landing; checkpoint 717 is on LEDG4. |
+| Volcano View | Deferred as non-completion-critical | The successful route needs the two landable ledges. |
+| Unoccupied balloon crash and VLGIN firing | Deferred as non-completion-critical | The alternate volcano-gnome probe below compares both events. The full route retains the balloon and lands safely. |
+| Balloon fuel exhausts while the balloon is in the air | Deferred as non-completion-critical | BRNIN is queued on the route and still pending when the hero lands. |
+| GNOIN firing and gnome departure | Deferred as non-completion-critical | Compared in the alternate volcano-gnome probe below. |
+| Payment to the gnome and the escape door | Deferred as non-completion-critical | The player reboards and descends after recovering the scored crown. A gnome transaction is unnecessary. |
+| SPHIN firing and death by poison | Deferred as non-completion-critical | Compared in the alternate sphere-poison probe below. The successful robot rescue has the pending clock disabled. |
+| Several treasures in the case and removing a treasure | Verified by a gated native-backed scenario | The thief-recovery check reaches several treasures and checks 116 → 109 → 116 → 116. The full route checks all 23 final case IDs. |
+
+## Alternate-clock probes
+
+The pinned native engine exited 0 for each of the following routes from
+a disposable copy. The unwrapped game output matched the diagnostic twin
+and the Racket public CLI output from the game banner onward. The initial
+clock was 250776000 UTC. Inputs below extend the named prefix directly.
+
+| Route | Added input lines after the prefix | Result and SHA-256 of the game text |
+|---|---|---|
+| Sphere poison, first 600 lines | `wait`, `wait`, `wait`, `n` | SPHIN fires, the hero refuses resurrection, quit at 358/500. 60,918 bytes, `6deced972d8a93ec6833b9d64e0702e0502f93a0a453a66c8aa1d9ce4772bbbe`. |
+| Volcano gnome, first 706 lines | `untie braided wire`, `wait`, `wait`, `wait`, `look`, `examine gnome`, `wait`, `wait`, `look`, `examine gnome`, `wait`, `wait`, `look`, `quit`, `y` | The balloon flies off and crashes, VLGIN brings the gnome, and GNOIN dismisses him. Quit at 429/500. 74,427 bytes, `1cb5346091e85afb91bf6f7f96034dc1e740e385c8a3a6e2091e631a1b6f678b`. |
