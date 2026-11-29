@@ -36,8 +36,11 @@ from the clock at epoch 250776000. There is no override or seed search.
 The 233-command [thief route](thief-recovery-route.json) compares the
 [full native game text and 15 checkpoints](thief-recovery-reference.json).
 In turn 13 the painting is in the thief's bag. After ordinary retreats,
-healing, and sword attacks he is defeated at turn 214 and releases the
-painting. The hero takes the chalice and recovers the painting. Removing
+healing, and sword attacks he is defeated at turn 214. By checkpoint 212
+the ROBBER demon had already deposited the painting in the Treasure Room,
+so his bag was empty when he died; the bag drop at death is not exercised
+(corrected 2026-11-29, independent review M6). The hero takes the chalice
+and recovers the painting. Removing
 the painting from the case and redepositing it gives scores 116, 109,
 116 and 116. The route records zero deaths.
 
