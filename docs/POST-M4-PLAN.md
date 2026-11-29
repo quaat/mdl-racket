@@ -56,8 +56,11 @@ pass by editing the M4 record.
   proposed at acceptance.
 - **Every change after acceptance** must keep the four technical terms:
   `make m4-check` exits 0 with SCENARIO_PARITY, GAMEPLAY_RELIABILITY,
-  PLAYABLE and FULL_COMPLETION PASS. The hosted reference job runs this on
-  each pull request. A change that touches the runtime, the scenario
+  PLAYABLE and FULL_COMPLETION PASS. The hosted reference job runs
+  `make m4-check` on each pull request, but it reports GAMEPLAY_RELIABILITY
+  as NOT RUN, because it runs the two launcher sub-checks in an earlier
+  step and skips them there; the full four-term result comes from a local
+  `make m4-check`. A change that touches the runtime, the scenario
   runner, the game adapter or persistence also runs the per-prefix
   protocol (`make m4-scenarios-per-prefix`) before merge.
 - **A release candidate is requalified as a whole.** On the candidate
