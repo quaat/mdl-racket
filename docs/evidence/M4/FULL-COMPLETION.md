@@ -16,7 +16,10 @@ python3 scripts/probe_thief_recovery_reference.py \
   docs/evidence/M4/thief-recovery-route.json /tmp/thief-recovery-reference.json
 python3 scripts/probe_full_completion_reference.py \
   docs/evidence/M4/full-completion-route.json /tmp/full-completion-reference.json
+python3 scripts/probe_thief_recovery_reference.py \
+  docs/evidence/M4/thief-bag-drop-route.json /tmp/thief-bag-drop-reference.json
 make test-m4-thief-recovery
+make test-m4-thief-bag-drop
 make test-m4-full-completion
 make test-m4-full-completion-resume
 ```
@@ -39,10 +42,21 @@ In turn 13 the painting is in the thief's bag. After ordinary retreats,
 healing, and sword attacks he is defeated at turn 214. By checkpoint 212
 the ROBBER demon had already deposited the painting in the Treasure Room,
 so his bag was empty when he died; the bag drop at death is not exercised
-(corrected 2026-11-29, independent review M6). The hero takes the chalice
-and recovers the painting. Removing
+on this route (corrected 2026-11-29, independent review M6). The hero
+takes the chalice and recovers the painting. Removing
 the painting from the case and redepositing it gives scores 116, 109,
 116 and 116. The route records zero deaths.
+
+The 223-command [bag-drop route](thief-bag-drop-route.json) covers the
+other half (added 2026-11-29). It repeats the first 212 inputs, then the
+hero gives the thief the garlic in the Treasure Room, attacks twice, and
+the thief dies at input 215 with the garlic in his bag: "His booty
+remains." The garlic is on the floor and is taken at 218; the hero's own
+dropped sword is taken at 219. The [native reference](thief-bag-drop-reference.json)
+holds the full game text and 13 checkpoints (bag contents `(GARLI)` at 213
+and 214, empty at 215). Same natural START seed, player commands only.
+Two orderings of the added commands were tried natively; both reached the
+bag drop and the first is used.
 
 The [full route](full-completion-route.json) uses 766 inputs, including
 QUIT confirmation. The [reference](full-completion-reference.json)

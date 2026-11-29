@@ -2680,6 +2680,26 @@ required by final acceptance. [Full completion evidence](evidence/M4/FULL-COMPLE
   authentication; an agent must not write one for a baseline the
   maintainer has not approved.
 
+### Gameplay baseline v3 (maintainer approval, 2026-11-29)
+
+The independent review (finding M6) showed that the required branch
+`thief.stolen-objects-released` did not exercise what its approved
+description said: on the thief-recovery route the thief's bag was empty
+when he died. The maintainer directed that the thief scenario be completed
+before M4 acceptance, and approved baseline version 3 when asked how the
+new check should enter the baseline. Version 3 has the same 36 branch ids
+as version 2. `thief.stolen-objects-released` now requires two checks:
+`test-m4-thief-recovery` and the new `test-m4-thief-bag-drop`, in which
+the hero gives the thief the garlic in the Treasure Room and kills him
+while it is in his bag ("His booty remains.", 77act1.mud ROBBER-FUNCTION).
+The route keeps the natural START seed and uses player commands only. Two
+orderings of the added commands were tried against pinned Confusion; both
+reached the bag drop, and the first is used. No seed was searched for.
+The `baseline_approval` record names version 3 and the new digest. Not an
+approval of exhaustive coverage.
+[Bag-drop route](evidence/M4/thief-bag-drop-route.json),
+[native reference](evidence/M4/thief-bag-drop-reference.json)
+
 ### Amendment (2026-11-29): the R5 record is bound to the reviewed revision
 
 Found by the integrating session while preparing the R5 handover. The gate
