@@ -2,9 +2,25 @@
 
 The parallel [language conformance status](conformance/STATUS.md) records L0
 and its regression evidence. Gameplay acceptance remains with epic #163.
-PR #180's infrastructure is being rebased on `98ed6c4`; its local conformance
-result is recorded separately in [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
+PR #180's infrastructure was rebased on `98ed6c4` and merged as `da781ea`
+(2026-11-29); its local conformance result is recorded separately in [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
 The historical milestone sections below retain their original audited commits.
+
+## M4 C2 branch update (2026-11-29)
+
+On branch `feat/172-host-checkpoint` (PR #211, C2 commit `9320fd2`, with
+mainline `da781ea` merged in), ADR-0061 capability 2 has a host-owned
+private save directory, confined slot names, atomic checkpoint writes, and
+launcher `--save-slot`/`--resume` at eligible RDCOM prompts. A fresh-process
+save, resume and continuation; repeated restore and a later save; corruption
+and structural clock-history rejection; and the no-duplicate-output check
+pass in `tests/persistence_cli_test.rkt`. Hosted CI on `9320fd2` passed
+(smoke runs 46262560905 and 46262601740; native reference run 46262601375).
+The authoring session's reviews found security and usability issues, which
+were fixed. The integrating session read the diff in full. This is branch
+evidence. The game's own RESTORE remains strict pending #172 C3, and the
+five M4 acceptance terms below have not changed. See
+[C2 evidence](evidence/M4/C2-HOST-CHECKPOINT.md).
 
 ## Current state (2026-11-26)
 

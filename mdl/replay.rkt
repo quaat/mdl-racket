@@ -265,6 +265,12 @@
                         (exact-integer? (cadr o)) (<= 0 (cadr o) 999999)
                         (nat? (caddr o)) (<= (caddr o) n-input))
                    "bad observation ~a" i))
+  ;; Clock reads can occur more than once within a turn, but the completed
+  ;; READSTRING count can never move backwards. Reject impossible histories
+  ;; before creating a replay session.
+  (for ([earlier (in-list obs)] [later (in-list (cdr obs))] [i (in-naturals 1)])
+    (schema-check! (<= (caddr earlier) (caddr later))
+                   "observation ~a moves backwards in input turns" i))
   (schema-check! (string? (hash-ref doc 'profile)) "bad profile")
   (define rng (hash-ref doc 'rng))
   (schema-check! (and (keys=? rng '(algorithm draws seed state version)) (nat? (hash-ref rng 'draws))
