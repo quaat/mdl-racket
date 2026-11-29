@@ -1,12 +1,128 @@
-# Status — 2026-11-27 (`main` = `98ed6c4`: M3 accepted; M4: SCENARIO_PARITY PASS (26 native-parity scenarios, scenario-scoped); GAMEPLAY_RELIABILITY NOT YET (20 of 23 approved branches; blocker INV-06); PLAYABLE NOT RUN; FULL_COMPLETION NOT RUN; M4_ACCEPTED NOT YET)
+# Status — 2026-11-29 (`main` = `86e19d3`: M3 accepted; L0 conformance infrastructure, C2 and C3 integrated; M4 Phase D in PR #213; M4_ACCEPTED NOT YET)
 
 The parallel [language conformance status](conformance/STATUS.md) records L0
 and its regression evidence. Gameplay acceptance remains with epic #163.
 PR #180's infrastructure was rebased on `98ed6c4` and merged as `da781ea`
-(2026-11-29); its local conformance result is recorded separately in [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
+(2026-11-29); its local conformance result is recorded separately in
+[L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
 The historical milestone sections below retain their original audited commits.
 
-## M4 C3 game-command persistence (2026-11-29, PR #212)
+## M4 integration state (2026-11-29)
+
+### How to read the results
+
+These words are used with one meaning each in this file and in the README.
+
+| Word | Meaning |
+|---|---|
+| Candidate result | observed on an unmerged branch or PR head. Never a mainline result. |
+| Mainline result | observed on a named `main` revision, or on the hosted merge preview of the PR that produced it. |
+| Regression success | `make m4-check` exit 0: no executed check failed. NOT RUN and NOT YET terms are allowed. Not acceptance. |
+| Milestone acceptance | `make m4-accept` exit 0 on the accepted revision: all five terms PASS, per-prefix included, with the maintainer's committed R5 record. |
+| Required gameplay coverage | the 36 branches of approved baseline v2. A minimum contract. |
+| Exhaustive gameplay coverage | not claimed. Deferred branches are listed in [COMPLETION-BRANCH-DISPOSITIONS](evidence/M4/COMPLETION-BRANCH-DISPOSITIONS.md). |
+| MDL language conformance | the separate L0–L5 track (epic #177). M4 says nothing about it beyond what the game needs. |
+
+### Integration (maintainer decision D1: merge commits, reviewed ancestry kept)
+
+| PR | Content | Merge commit | Hosted CI on the merge preview |
+|---|---|---|---|
+| #180 | L0 conformance infrastructure | `da781ea` | smoke, conformance, native reference pass on `fe11133` |
+| #211 | C2 host checkpoint slots and prompt-boundary resume | `cf62b85` | pass on `c2c5cd6` (reference run 46267128408) |
+| #212 | C3 the game's `save`/`restore` (option A) and the PLAYABLE gate | `86e19d3` | pass on `3683e4e` (reference run 46267924051) |
+| #213 | Phase D thief recovery, 500-point completion, baseline v2 approval | this PR | see the PR |
+
+After each merge the next branch received the new mainline by a merge
+commit, and the effective code diff (`mdl/`, `zork/`, `tests/`, `scripts/`,
+`Makefile`) was compared with the reviewed diff: identical for C2, C3 and
+Phase D.
+
+### The five terms
+
+| Term | `main` `86e19d3` (hosted reference run 46267924051, regression success) | Phase D candidate (this PR) |
+|---|---|---|
+| SCENARIO_PARITY | PASS, 26 scenarios, single-run | PASS, 26 scenarios, single-run |
+| GAMEPLAY_RELIABILITY | NOT YET: 23 of 23 branches of baseline v1 covered; INV-06 still listed open | PASS expected when every check runs: 36 of 36 branches of approved baseline v2; no open blocking item. Hosted result in the PR |
+| PLAYABLE | PASS (`test-m4-playable-session`, three public-launcher processes) | PASS |
+| FULL_COMPLETION | NOT RUN (no complete-game check on main yet) | PASS on the reviewed head `71502b3` (hosted run 46263458484) |
+| M4_ACCEPTED | NOT YET | NOT YET: no maintainer R5 record; the integrated `make m4-accept` (per-prefix) has not yet run on main |
+
+Not yet observed on the integrated mainline: `make m4-accept` with the
+per-prefix protocol. The authoring session started one on the candidate
+`71502b3`; it is inherited evidence for that head only.
+
+### Maintainer decisions of 2026-11-29
+
+- **D1** merge order #180, #211, #212, #213, by merge commits.
+- **D2** option A for the pinned Zork reconstruction (#172; ADR-0048 and
+  ADR-0061 amendments): state captured at the original SAVE call; a
+  successful restore replaces the restoring session and resumes the
+  top-level loop without rerunning the rest of the save turn; the restoring
+  process's RNG is kept; downtime counts; a failed restore leaves the
+  session intact. Host checkpoints keep their own prompt-boundary, RNG and
+  logical-clock semantics. Manual §11.6 SAVE/RESTORE stays open as #204.
+- **D3** gameplay baseline v2 (36 branches, the original 23 retained)
+  approved; approval is bound to the baseline version and the exact branch
+  set (ADR-0063 amendment). Not exhaustive coverage.
+- **D4** M4 needs all scenario parity checks, all required branches,
+  player-facing persistence, uninterrupted 500-point completion, 500-point
+  completion across game SAVE/RESTORE, the per-prefix protocol, no open
+  blocking inventory item, and a valid committed R5 record.
+
+### INV-06 (#172)
+
+Resolved by C3 on `86e19d3`. With `--game-save-dir`, the pinned game's
+`restore` installs the SAVE-call image and play continues, as in pinned
+Confusion. Evidence: `test-m4-game-persistence` (15 native-compared cases,
+including P11 death and resurrection and P12 timezone) and
+`test-m4-playable-session` (P13), both exit 0 on the hosted merge preview
+and in the integrating session's local run on the integrated tree. Without
+the adapter the MDL RESTORE primitive is still a strict error (ADR-0048).
+
+### Completion evidence (Phase D; describes the pinned December 1977 reconstruction only)
+
+- 766 player inputs from a fresh boot reach ASCORE 500, RAW-SCORE 318, with
+  all 23 scored objects in the trophy case and DEATHS 0. START takes its
+  seed from the clock at epoch 250776000 UTC; no seed search or override.
+- The source-derived maximum is 500 (ledger in
+  [FULL-COMPLETION](evidence/M4/FULL-COMPLETION.md)). The December game's own
+  rank at 500 is "Cheater"; the dungeon-master endgame belongs to later
+  sources and is not in this pin.
+- The resumed route uses three public-launcher processes and two game saves:
+
+| Save | Score at the SAVE point | Player-input index of the `save` | Room |
+|---|---:|---:|---|
+| first | 410 points | after input 662 | LROOM |
+| second | 454 points | after input 755 | CELLA |
+
+### Optional clock events (CEVENTs beyond the troll, cure, lamp, match, leak, candle and balloon clocks)
+
+Scheduling a clock is not the same as testing its expiry. "Gated" means a
+check that `make m4-check` runs.
+
+| Clock | Scheduled | Fired | Cancelled | Where | Gated |
+|---|---|---|---|---|---|
+| FUSIN (fuse) | yes | yes, input 726 | — | 500-point route | yes |
+| SAFIN (safe) | yes | yes, input 731 | — | 500-point route | yes |
+| LEDIN (ledge) | yes | yes, input 739 | — | 500-point route | yes |
+| BCKIN (bucket) | yes, input 578 | yes, input 627 | — | 500-point route | yes |
+| SPHIN (sphere) | yes, input 600 | no | yes, input 601 (robot) | 500-point route | yes, for arming and cancellation only |
+| SPHIN expiry (poison death) | yes | yes | — | alternate native probe, 600-line prefix | no: compared once with native, not a gated check |
+| VLGIN (volcano gnome arrives) | yes | yes | — | alternate native probe, 706-line prefix | no |
+| GNOIN (gnome leaves) | yes | yes | — | same probe | no |
+| BRNIN (balloon fuel) | yes | no: still pending at landing | — | 500-point route and balloon-ledge | scheduling only; expiry in the air deferred |
+
+Deferred, with source-justified dispositions: the gnome's payment and escape
+door, the balloon crash while occupied, BRNIN expiring in flight.
+
+## Development record: branch notes as written (newest first)
+
+The sections from here to "Current state (2026-11-26)" were written on the
+C2 and C3 branches before integration. They are kept as the record of that
+work. "Local", "unmerged" and "pending" in them describe the time of
+writing; the integration table above is the current state.
+
+### M4 C3 game-command persistence (2026-11-29, PR #212)
 
 Code commit `d5f4b795d2074ccd8a795a831232677e166efc4d` passed
 `make test`, `make test-historical`, the seven native M3 checks and
@@ -25,7 +141,7 @@ native reference run 46263453905). The sections below are the branch's
 development record in the order written. #172, #178 and epic #163 remain
 open until the integrated evidence is recorded.
 
-## M4 C3 SAVE observation branch (2026-11-28)
+### M4 C3 SAVE observation branch (2026-11-28)
 
 On the isolated local `feat/172-game-command-save` branch stacked on the
 unmerged C2 host-checkpoint branch, a host-only observer now identifies the
@@ -44,7 +160,7 @@ five M4 acceptance terms unchanged. See
 [failing-before route](evidence/M4/C3-FAIL-BEFORE.md). All five mainline M4
 terms remain as in the heading; INV-06 and #172 stay open.
 
-## M4 C3 SAVE image and reconstruction (2026-11-28)
+### M4 C3 SAVE image and reconstruction (2026-11-28)
 
 The local C3 branch writes a bounded game image at DO-SAVE and independently
 replays it to that same verified boundary. The native C1 P2 lamp checkpoint
@@ -60,7 +176,7 @@ launcher matches the pinned native game transcripts for C1 P8, P1g,
 P5a, P10a and P12. The next slice enables the public launcher and
 preserves later saves after restore. See [C3 activation evidence](evidence/M4/C3-ACTIVATION.md).
 
-## M4 C3 RESTORE decision branch (2026-11-28)
+### M4 C3 RESTORE decision branch (2026-11-28)
 
 The same local branch now also has an opted-in host RESTORE decision callback.
 Its default remains strict. A native C1 P6b-shaped missing-image route
@@ -73,7 +189,7 @@ There is still no durable game image or successful restore, so INV-06, #172
 and the five mainline M4 terms are unchanged. See
 [C3 RESTORE evidence](evidence/M4/C3-RESTORE-OBSERVER.md).
 
-## M4 C2 host checkpoint (merged 2026-11-29)
+### M4 C2 host checkpoint (merged 2026-11-29)
 
 PR #211 (C2 commit `9320fd2`) merged as `cf62b85`. ADR-0061 capability 2 has a host-owned
 private save directory, confined slot names, atomic checkpoint writes, and

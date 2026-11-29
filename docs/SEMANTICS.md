@@ -4466,12 +4466,48 @@ bounded `mdl-zork-replay/v1` envelope. This keeps a game-command image
 incompatible with the host RDCOM prompt checkpoint profile. It records the
 ordinary READSTRING input units, exact clock observations, source file
 hashes and pins, transcript prefix, selected read-only game state, MOVES and
-RANDOM snapshot at the DO-SAVE callback. It verifies that the callback is
-the pinned patched DO-SAVE closure and receives exactly
+RANDOM snapshot at the DO-SAVE callback. It verifies that the calling
+function's ATOM is DO-SAVE, that DO-SAVE's GVAL is still the value loaded
+from the hash-verified pinned source, and that the file-spec is exactly
 `"<SAVEFILE>ZORK.SAVE"`; SAVE-IT and other SAVE callers create no game
 image. The loader's optional host source verifier checks the actual bytes
 passed to the reader before any expression in that file runs. The game
 command profile supplies a fixed SHA-256 manifest from the pinned commit.
+
+Limits of the game-command adapter, stated after the independent review of
+2026-11-29 (findings M4, M5, M7, M8):
+
+- *Caller identification.* The check is by the defining ATOM and an
+  unchanged GVAL, not by closure identity. MDL code that kept the original
+  DO-SAVE value under another global and restored DO-SAVE's GVAL could call
+  it and produce an image of its own session in the fixed slot. It gains no
+  path and no write capability. No such code can run today: every FLOADed
+  byte is hash-verified and no evaluator is exposed.
+- *A failed restore.* An absent, unreadable, invalid or divergent image
+  makes RESTORE return FALSE and play continues. An absent image is silent,
+  as natively. For an image that is read and refused, or a slot file that
+  cannot be read, the launcher writes
+  `zork: the saved game was not restored: <reason>` to the host's error
+  port, because the game has already printed `Restored.`. The reason is the
+  host's own message: it may span lines and name a host path, and for a
+  zone mismatch it reads "SAVE-time verification differs from the image"
+  without naming the zone. Two refusals are still silent: a directory at
+  the slot path, and a save directory that stops being a private mode-0700
+  directory during the session. Any other failure
+  while the candidate session is built is a host or runtime defect and is
+  strict: the session ends with that error.
+- *A failed save.* A host store failure during the game's `save` (the slot
+  is a symbolic link, the directory's mode changed, an fsync or rename
+  error, an image above 4 MiB) is strict: the session ends with exit 1. It
+  is not reported to the game as a failed SAVE. Open for a maintainer
+  decision.
+- *Session bounds.* A `--game-save-dir` session ends strictly at 100,000
+  input units or a 16 MiB transcript. A save lineage holds at most 256
+  restore-then-save generations and 1,000,000 recorded RANDOM draws across
+  its joins; the save that would exceed either fails as above.
+- *Time zone.* Without `--fixed-clock` the image records the zone as
+  "local". START derives its seed from the local date, so an image saved in
+  one host zone is refused in another, with the diagnostic above.
 The image is stored in the host-owned private `zork-game` slot with
 the existing atomic writer. The file-spec is never interpreted as a host
 path. The game remains under a no-write/no-network guard; only the short

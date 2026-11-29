@@ -186,7 +186,10 @@ def coverage(docs, runtime_root, data, manual_report, native_report, native, agr
     reachable = set(sweep["builtin_used"]) | {row["name"] for row in sweep["missing"]}
     entries = []
     for name, entry in sorted(appendix_entries(docs).items()):
-        candidates = implementations.get(name, [])
+        # Racket's JSON writer emits hasheq keys in an order that differs
+        # between Racket versions (7.9 BC and 8.10 BC observed). Sort the keys
+        # so `--check` compares content, not that order.
+        candidates = [dict(sorted(site.items())) for site in implementations.get(name, [])]
         fixture_matches = [f["id"] for f in fixtures if name in f["feature"].split("/")]
         status = "NOT_TESTED"
         if name in KNOWN:

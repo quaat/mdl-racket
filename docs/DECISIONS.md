@@ -2634,6 +2634,89 @@ Status: **accepted** (the conservative readings above are decided as follows).
   synthetic endpoint, manually modified world state, skipped puzzle or
   hardcoded victory.
 
+### Gameplay baseline v2 (2026-11-29)
+
+The required list now contains 36 branches, retaining all 23 from v1.
+Thief victory, release, recovery, chalice access, and repeat case scoring
+require the separate thief-recovery check. Eight additional branches require
+the native-backed 500-point route for river, exorcism, well and robot,
+glacier and volcano, volcano clocks, BCKIN, SPHIN cancellation, and the
+score ledger. The two completion targets exercise uninterrupted play
+and two fresh-process resumes. The 26 scenario per-prefix runs remain
+required by final acceptance. [Full completion evidence](evidence/M4/FULL-COMPLETION.md)
+
+### Amendment (maintainer decision D3, 2026-11-29): baseline v2 approved; approval is version-bound
+
+- *Approval.* The maintainer approved gameplay baseline version 2: the 36
+  required branches in `docs/evidence/M4/gameplay-branches.json`, that is,
+  all 23 branches of version 1 and the 13 branches Phase D added. The
+  approval is not a claim that every game behaviour is exercised;
+  non-completion-critical branches are deferred with source-justified
+  dispositions in `evidence/M4/COMPLETION-BRANCH-DISPOSITIONS.md`.
+- *Defect corrected.* Until this amendment `scripts/m4_check.py` read only
+  the first word of `list_status`. Version 2 was committed with version 1's
+  `APPROVED` text, so the report printed "branch list APPROVED (baseline
+  v2)" before the maintainer had seen the additions. An approval must not
+  carry over to a list the maintainer has not approved.
+- *Mechanism.* The list carries a `baseline_approval` record with
+  `baseline_version`, `approved_by`, `date`, `decision`,
+  `required_branches` and `required_branches_sha256` (SHA-256 over one line
+  per required branch in id order: the id, a tab, and its covering checks
+  sorted and comma-joined; the checks were added after the independent
+  review, finding M2, so an approved branch cannot be re-pointed at a
+  weaker check). The list counts as approved
+  only when `list_status` begins APPROVED, the record names the current
+  `baseline_version`, and the count and digest equal the current required
+  set. Any later baseline, and any added, removed or renamed required
+  branch, is unapproved; GAMEPLAY_RELIABILITY is then NOT YET whatever
+  passes. Regression tests: `tests/test_m4_check.py`
+  (`test_approval_is_bound_to_the_baseline_version`,
+  `test_added_required_branch_is_unapproved_even_when_covered`,
+  `test_removed_or_renamed_required_branch_is_unapproved`,
+  `test_real_next_baseline_would_be_unapproved` and the malformed-record
+  cases).
+- *Limit.* The record is a committed statement of a maintainer decision,
+  like the rest of this file. It is integrity against drift, not
+  authentication; an agent must not write one for a baseline the
+  maintainer has not approved.
+
+### Amendment (2026-11-29): the R5 record is bound to the reviewed revision
+
+Found by the integrating session while preparing the R5 handover. The gate
+required only that the record's `Reviewed commit` be an ancestor of the
+checked commit, and that the record be a tracked file. Two false positives
+were possible: any amount of runtime or test change could sit between the
+reviewed commit and the accepted one, and an uncommitted local edit of a
+tracked record counted. Now:
+
+- between the reviewed commit and the checked commit, only the record
+  itself, `tests/scenarios/m4-manifest.json` (the line citing the record),
+  `README.md` and Markdown files under `docs/` may differ. Any other changed
+  path leaves M4_ACCEPTED at NOT YET and is named in the report;
+- the tracked working tree must be clean.
+
+Added after the independent review of 2026-11-29 (findings H1, H2, M1;
+`docs/evidence/M4/INDEPENDENT-REVIEW-2026-11-29.md`):
+
+- the record is read from `HEAD` (`git show`), so a staged or locally
+  edited file never counts;
+- `m4_check.py` itself requires exactly one `R5…` maintainer-record
+  requirement with its policy in the manifest, so R5 cannot be dropped,
+  renamed or pointed at a term;
+- every target runs without inherited make flags (`MAKEFLAGS`, `MFLAGS`,
+  `GNUMAKEFLAGS`, `MAKEOVERRIDES`, `MAKELEVEL`), which could turn a failing
+  recipe into exit 0, and an overridden `MAKE` blocks M4_ACCEPTED.
+
+After the review of these fixes (findings F1 to F4): the record must be a
+Markdown file under `docs/` and not a symbolic link; the manifest may
+differ from the reviewed commit only in R5's `maintainer_record` value;
+renames are listed as deletions (`git diff --no-renames`); files marked
+assume-unchanged or skip-worktree are refused; `MAKEFILES` is scrubbed too.
+
+The check still verifies form and anchoring, never the truth of the record.
+Tests: `test_accepted_revision_may_differ_from_reviewed_only_by_record_and_docs`,
+`test_uncommitted_changes_never_accept` in `tests/test_m4_check.py`.
+
 ## ADR: Binding primitives take ATOMs only; hosts resolve names without interning (M4 issue #199)
 
 Status: proposed (2026-11-26, branch `fix/199-binding-atom-string`).

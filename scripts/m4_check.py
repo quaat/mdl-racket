@@ -88,8 +88,8 @@ def makefile_recipe(text: str, target: str) -> str:
 
 
 def declared_targets(manifest: dict):
-    for kind, key in (("scenario", "scenarios"), ("persistence", "persistence"),
-                      ("playable", "playable_subchecks")):
+    for kind, key in (("scenario", "scenarios"), ("gameplay", "gameplay_regressions"),
+                      ("persistence", "persistence"), ("playable", "playable_subchecks")):
         for entry in manifest.get(key, []):
             yield kind, key, entry.get("target")
     for kind, key, fields in (("playable-gate", "playable_gate", ("check",)),
@@ -224,10 +224,62 @@ def list_status_word(branches: dict) -> str:
     return (status.split(" ")[0] if isinstance(status, str) else "") or "UNSPECIFIED"
 
 
+def required_branch_ids(branches: dict) -> list[str]:
+    return sorted(b["id"] for cat in branches.get("categories", [])
+                  for b in cat.get("branches", []) if b.get("required", True))
+
+
+def branch_set_digest(branches: dict) -> str:
+    """SHA-256 over the required branches, one line per branch in id order:
+    the id, a tab, and its covering checks sorted and comma-joined. Binding the
+    checks means an approved branch cannot be re-pointed at a weaker check."""
+    lines = sorted(f"{b['id']}\t{','.join(sorted(b.get('checks', [])))}"
+                   for cat in branches.get("categories", [])
+                   for b in cat.get("branches", []) if b.get("required", True))
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
+
+
+APPROVAL_TEXT_FIELDS = ("approved_by", "date", "decision")
+
+
+def approval_problems(branches: dict) -> list[str]:
+    """Why the required-branch list is not maintainer-approved (empty: approved).
+
+    The approval is bound to one baseline (ADR-0063 amendment, 2026-11-29):
+    `baseline_approval` must name the current `baseline_version` and the exact
+    set of required branch ids with their covering checks. A later baseline, or any added, removed or
+    renamed required branch, is unapproved until the maintainer's approval of
+    that baseline is recorded. A PROVISIONAL or unspecified list is unapproved."""
+    problems = []
+    if list_status_word(branches) != "APPROVED":
+        problems.append(f"list_status {list_status_word(branches)}")
+    version = branches.get("baseline_version")
+    if not isinstance(version, int) or isinstance(version, bool):
+        problems.append("no integer baseline_version")
+    approval = branches.get("baseline_approval")
+    if not isinstance(approval, dict):
+        problems.append("no baseline_approval record")
+        return problems
+    if approval.get("baseline_version") != version or isinstance(
+            approval.get("baseline_version"), bool):
+        problems.append(f"baseline_approval is for baseline v{approval.get('baseline_version')}, "
+                        f"the list is baseline v{version}")
+    ids = required_branch_ids(branches)
+    if approval.get("required_branches") != len(ids):
+        problems.append(f"baseline_approval covers {approval.get('required_branches')} "
+                        f"required branches, the list has {len(ids)}")
+    if approval.get("required_branches_sha256") != branch_set_digest(branches):
+        problems.append("the required branch ids or their covering checks differ from the "
+                        "approved set")
+    for field in APPROVAL_TEXT_FIELDS:
+        value = approval.get(field)
+        if not isinstance(value, str) or not value.strip():
+            problems.append(f"baseline_approval has no {field}")
+    return problems
+
+
 def list_approved(branches: dict) -> bool:
-    """The maintainer approved the required-branch list (ADR-0063 amendment,
-    2026-11-26). A PROVISIONAL or unspecified list can never give PASS."""
-    return list_status_word(branches) == "APPROVED"
+    return not approval_problems(branches)
 
 
 def gameplay_reliability_term(branches: dict, results: dict) -> dict:
@@ -254,10 +306,11 @@ def gameplay_reliability_term(branches: dict, results: dict) -> dict:
         reasons.append("covering check not run: " + ", ".join(not_run))
     if not per:
         reasons.append("no required branches declared")
-    approved = list_approved(branches)
+    unapproved = approval_problems(branches)
+    approved = not unapproved
     if not approved:
         reasons.append("the required-branch list is not maintainer-approved "
-                       f"(list_status {list_status_word(branches)})")
+                       f"({'; '.join(unapproved)})")
     if failed:
         status = FAIL
     elif uncovered or open_items or not per or not approved:
@@ -269,7 +322,7 @@ def gameplay_reliability_term(branches: dict, results: dict) -> dict:
     covered = len(per) - len(uncovered)
     return {"status": status,
             "scope": f"{covered} of {len(per)} required branches have a covering check; "
-                     f"branch list {list_status_word(branches)}"
+                     f"branch list {'APPROVED' if approved else 'NOT APPROVED'}"
                      + (f" (baseline v{branches['baseline_version']})"
                         if approved and branches.get("baseline_version") else ""),
             "reasons": reasons, "branches": per, "blocking_open": open_items}
@@ -340,11 +393,31 @@ def maintainer_record_problems(path: Path, lock_commits: list[str] | None = None
                                check_git: bool = True) -> list[str]:
     if "draft" in path.name.lower():
         return ["a draft can never be the maintainer record"]
+    if check_git:
+        # The record is a Markdown document under docs/, never a symlink: the
+        # revision binding exempts this path, so it must not be able to name
+        # a code, test or data file.
+        rel0 = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else None
+        if rel0 is None or not (rel0.startswith("docs/") and rel0.endswith(".md")):
+            return ["the maintainer record must be a Markdown file under docs/"]
+        if path.is_symlink():
+            return ["the maintainer record may not be a symbolic link"]
     try:
-        text = _visible_text(path.read_text(encoding="utf-8"))
+        raw = path.read_text(encoding="utf-8")
     except (OSError, UnicodeError) as e:
         return [f"unreadable ({getattr(e, 'strerror', None) or e})"]
     problems: list[str] = []
+    if check_git:
+        # The record that counts is the one committed at HEAD, not the file in
+        # the working tree or the index.
+        rel_record = path.relative_to(ROOT).as_posix() if path.is_relative_to(ROOT) else str(path)
+        committed = git_raw("show", f"HEAD:{rel_record}")
+        if committed is None:
+            return ["not committed at HEAD, or git is unavailable"]
+        if committed != raw:
+            problems.append("the working-tree file differs from the record committed at HEAD")
+        raw = committed
+    text = _visible_text(raw)
 
     def one(name: str) -> str | None:
         values = _field_values(text, name)
@@ -390,7 +463,79 @@ def maintainer_record_problems(path: Path, lock_commits: list[str] | None = None
         if sha is not None and git("merge-base", "--is-ancestor", sha, "HEAD") is None:
             problems.append(f"reviewed commit {sha[:12]} is not an ancestor of the checked "
                             "commit, or git is unavailable")
+        elif sha is not None:
+            problems += revision_binding_problems(sha, rel_path)
+        # The record that counts is the committed one: an uncommitted edit of
+        # a tracked file (PENDING changed to ACCEPTED locally) must not pass.
+        dirty = git("status", "--porcelain", "--untracked-files=no")
+        if dirty is None:
+            problems.append("git status is unavailable; a clean tracked tree cannot be shown")
+        elif dirty:
+            problems.append("the tracked working tree has uncommitted changes; acceptance "
+                            "is computed for a committed revision only")
+        # assume-unchanged ("h"/lower case) and skip-worktree ("S") entries hide
+        # edits from git status.
+        flags = git("ls-files", "-v")
+        if flags is None:
+            problems.append("git ls-files is unavailable; hidden index flags cannot be ruled out")
+        else:
+            hidden = [ln[2:] for ln in flags.splitlines() if ln[:1] == "S" or ln[:1].islower()]
+            if hidden:
+                problems.append("tracked files are marked assume-unchanged or skip-worktree: "
+                                + ", ".join(hidden[:8]))
     return problems
+
+
+# What may differ between the commit the maintainer reviewed and the commit
+# being accepted (ADR-0063 amendment, 2026-11-29): the record itself, the
+# manifest line that cites it, and documentation. Anything else (runtime,
+# game adapter, tests, fixtures, scripts, Makefile, workflows, evidence data)
+# means the accepted revision is not the reviewed one.
+def acceptance_delta_allowed(path: str, record_path: str) -> bool:
+    if path in (record_path, MANIFEST.relative_to(ROOT).as_posix(), "README.md"):
+        return True
+    return path.startswith("docs/") and path.endswith(".md")
+
+
+def _without_record_pointer(manifest: dict) -> dict:
+    """The manifest with every R5 `maintainer_record` value blanked."""
+    out = json.loads(json.dumps(manifest))
+    for req in out.get("m4_plan_requirements", []):
+        if str(req.get("id", "")).startswith("R5"):
+            req["maintainer_record"] = None
+    return out
+
+
+def manifest_delta_problems(sha: str) -> list[str]:
+    """Since the reviewed commit the manifest may change in one place only:
+    the R5 requirement's `maintainer_record` pointer."""
+    rel_manifest = MANIFEST.relative_to(ROOT).as_posix()
+    try:
+        before = json.loads(git_raw("show", f"{sha}:{rel_manifest}") or "")
+        after = json.loads(git_raw("show", f"HEAD:{rel_manifest}") or "")
+    except ValueError:
+        return ["the manifest cannot be read at the reviewed commit and at HEAD"]
+    if _without_record_pointer(before) != _without_record_pointer(after):
+        return ["the manifest changed since the reviewed commit in more than the R5 "
+                "maintainer_record pointer"]
+    return []
+
+
+def revision_binding_problems(sha: str, record_path: str) -> list[str]:
+    # --no-renames: a file moved to docs/x.md must show as a deletion of the
+    # original path, not only as the new Markdown file.
+    changed = git("diff", "--no-renames", "--name-only", sha, "HEAD")
+    if changed is None:
+        return ["cannot list the changes since the reviewed commit (git unavailable)"]
+    outside = sorted(p for p in changed.splitlines()
+                     if p and not acceptance_delta_allowed(p, record_path))
+    if outside:
+        shown = ", ".join(outside[:8]) + (" ..." if len(outside) > 8 else "")
+        return [f"files other than the record, the manifest and documentation changed "
+                f"since the reviewed commit {sha[:12]}: {shown}"]
+    if MANIFEST.relative_to(ROOT).as_posix() in changed.splitlines():
+        return manifest_delta_problems(sha)
+    return []
 
 
 def m4_accepted_term(terms: dict, manifest: dict, results: dict,
@@ -409,6 +554,14 @@ def m4_accepted_term(terms: dict, manifest: dict, results: dict,
         lock = [v["commit"] for v in load_json(ROOT / "sources.lock.json")["sources"].values()]
     except (OSError, KeyError, ValueError):
         unmet.append("sources.lock.json unreadable")
+    # R5 cannot be dropped, renamed or re-pointed at a term by editing the
+    # manifest: exactly one maintainer-record requirement must be declared.
+    r5 = [r for r in reqs if str(r.get("id", "")).startswith("R5")]
+    if len(r5) != 1 or r5[0].get("maintainer_record_policy") is None:
+        unmet.append("the manifest must declare exactly one R5 maintainer-record "
+                     f"requirement with its policy (found {len(r5)})")
+    if os.environ.get("MAKE"):
+        unmet.append("MAKE is overridden in the environment; acceptance uses the plain make")
     for req in reqs:
         term = req.get("satisfied_by_term")
         if req.get("maintainer_record_policy") is not None or str(req.get("id", "")).startswith("R5"):
@@ -485,6 +638,13 @@ def sha256_file(path: Path) -> str | None:
     return h.hexdigest()
 
 
+def git_raw(*args: str) -> str | None:
+    """git's stdout exactly as written (no stripping), or None on failure."""
+    r = subprocess.run(["git", "-c", f"safe.directory={ROOT}", *args], cwd=ROOT,
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    return r.stdout if r.returncode == 0 else None
+
+
 def git(*args: str) -> str | None:
     # safe.directory: CI containers check the repository out as another user,
     # and git then refuses to read it ("dubious ownership"), which left the
@@ -515,6 +675,16 @@ def tool_version(cmd: list[str]) -> str | None:
     return (r.stdout or r.stderr).strip() if r.returncode == 0 else None
 
 
+# Inherited make flags can turn a failing recipe into exit 0 (`-i`, `-k`, `-n`,
+# `-t`, `-q`). Every target runs without them, whatever the caller's make had.
+SCRUBBED_ENV = ("MAKEFLAGS", "MFLAGS", "GNUMAKEFLAGS", "MAKEOVERRIDES", "MAKELEVEL",
+                "MAKEFILES")
+
+
+def child_env() -> dict[str, str]:
+    return {k: v for k, v in os.environ.items() if k not in SCRUBBED_ENV}
+
+
 def run_target(name: str, command: list[str], timeout: float, logs: Path) -> dict:
     logs.mkdir(parents=True, exist_ok=True)
     log = logs / f"{name}.log"
@@ -524,7 +694,7 @@ def run_target(name: str, command: list[str], timeout: float, logs: Path) -> dic
         fh.flush()
         try:
             r = subprocess.run(command, cwd=ROOT, stdout=fh, stderr=subprocess.STDOUT,
-                               timeout=timeout)
+                               timeout=timeout, env=child_env())
             code: int | None = r.returncode
         except subprocess.TimeoutExpired:
             fh.write(f"\nTIMEOUT after {timeout} s\n")
@@ -644,6 +814,8 @@ def main(argv: list[str] | None = None) -> int:
         "git_commit_source": commit_source,
         "git_branch": git("rev-parse", "--abbrev-ref", "HEAD"),
         "git_worktree_dirty": bool(dirty) if dirty is not None else None,
+        "make_command": make,
+        "scrubbed_environment": {k: os.environ[k] for k in SCRUBBED_ENV if k in os.environ},
         "sources_lock": {k: v["commit"] for k, v in lock["sources"].items()},
         "racket_version": tool_version([os.environ.get("RACKET", "racket"), "--version"]),
         "python": sys.version.split()[0],

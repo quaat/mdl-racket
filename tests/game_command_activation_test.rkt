@@ -59,9 +59,24 @@
 
    (save-slot! dir game-image-slot #"damaged image")
    (define refused (open-output-string))
+   (define refusal-note (open-output-string))
    (check-equal? (mdl-session-outcome-kind
-                  (play "restore\nscore\nquit\ny\n" refused epoch)) 'quit)
+                  (parameterize ([current-error-port refusal-note])
+                    (play "restore\nscore\nquit\ny\n" refused epoch))) 'quit)
+   ;; The game prints "Restored." for every refused image, so the launcher
+   ;; says on the host's error port that nothing was restored (review M7).
+   (check-regexp-match #rx"^zork: the saved game was not restored: [^\n]+\n$"
+                       (get-output-string refusal-note))
    (check-regexp-match #rx">Restored\\.\r?\n>\r?\nYour score would be 0 \\[total of 500 points\\], in 2 moves\\."
                        (get-output-string refused))
-   (check-equal? (load-slot dir game-image-slot) #"damaged image"))
+   (check-equal? (load-slot dir game-image-slot) #"damaged image")
+   ;; An absent image is the game's ordinary case and stays silent.
+   (delete-file (build-path dir (string-append game-image-slot ".save")))
+   (define absent-note (open-output-string))
+   (define absent-out (open-output-string))
+   (check-equal? (mdl-session-outcome-kind
+                  (parameterize ([current-error-port absent-note])
+                    (play "restore\nscore\nquit\ny\n" absent-out epoch))) 'quit)
+   (check-equal? (get-output-string absent-note) "")
+   (check-regexp-match #rx">Restored\\.\r?\n>" (get-output-string absent-out)))
  (lambda () (delete-directory/files dir)))

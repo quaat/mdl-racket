@@ -94,7 +94,7 @@
 ;; reach it. File READSTRING (below) never calls it.
 ;; save-observer (#172 C3): an optional host-only procedure called after a
 ;; valid SAVE is recorded, before SAVE returns to its compiled caller. It
-;; receives that caller's lexical MDL ATOM and a detached file-spec STRING.
+;; receives the running compiled function's defining ATOM (not closure identity; SEMANTICS M4 C3) and a detached file-spec STRING.
 ;; A missing observer leaves ADR-0048 unchanged; MDL code cannot access it.
 ;; restore-observer (#172 C3): an optional host-only RESTORE decision callback.
 ;; It receives a compiled caller ATOM and detached file-spec STRING. It may

@@ -423,17 +423,34 @@
   (define host-parameters (current-parameterization))
   (define host-guard (current-security-guard))
   (define (persist image) (write-image! image root physical host-guard))
+  ;; A failed restore leaves the active session intact (maintainer decision
+  ;; D2, 2026-11-29): an absent, unreadable, invalid or divergent image makes
+  ;; RESTORE return FALSE and play goes on. An absent image is silent, as
+  ;; natively. For an image that exists but is refused the launcher says why
+  ;; on the host's error port: the game has already printed "Restored." and
+  ;; would otherwise give the player no sign that nothing was restored. Any
+  ;; other failure while the candidate is built is a host or runtime defect
+  ;; and stays strict (tests/game_command_activation_test.rkt).
+  (define host-error-port (current-error-port))
+  (define (refused failure)
+    (fprintf host-error-port "zork: the saved game was not restored: ~a\n" (exn-message failure))
+    (flush-output host-error-port)
+    #f)
   (define (restore source seed)
     (define candidate
       (call-with-parameterization
        host-parameters
        (lambda ()
-         (define image
+         (define slot
            (with-handlers ([exn:fail? (lambda (_store-failure) #f)])
-             (load-slot (private-game-dir physical root) game-image-slot)))
+             (slot-path (private-game-dir physical root) game-image-slot)))
+         (define image
+           (and slot (or (file-exists? slot) (link-exists? slot))
+                (with-handlers ([exn:fail? refused])
+                  (load-slot (private-game-dir physical root) game-image-slot))))
          (and image
-              (with-handlers ([exn:fail:game-image? (lambda (_failure) #f)]
-                              [exn:fail:replay-restore? (lambda (_failure) #f)])
+              (with-handlers ([exn:fail:game-image? refused]
+                              [exn:fail:replay-restore? refused])
                 (reconstruct image root #:live-input in #:live-output out #:restore restore
                              #:persist persist))))))
     (if candidate (raise (restore-transfer source seed candidate)) #f))

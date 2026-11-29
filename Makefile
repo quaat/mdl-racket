@@ -37,7 +37,8 @@ test-historical: sources
 	@raco test tests/game_command_save_image_test.rkt tests/game_command_reconstruction_test.rkt
 	@raco test tests/game_command_activation_test.rkt tests/game_command_resave_probe.rkt
 
-.PHONY: test-m4-game-persistence test-m4-playable-session
+.PHONY: test-m4-game-persistence test-m4-playable-session test-m4-thief-recovery \
+	test-m4-full-completion test-m4-full-completion-resume
 
 # Each invocation runs independently from a private empty save directory.
 test-m4-game-persistence: sources
@@ -46,6 +47,15 @@ test-m4-game-persistence: sources
 
 test-m4-playable-session: sources
 	@M4_C3_CASES=P13-save-after-restore raco test tests/game_command_fresh_process_test.rkt
+
+test-m4-thief-recovery: sources
+	@raco test tests/historical_thief_recovery_test.rkt
+
+test-m4-full-completion: sources
+	@raco test tests/historical_full_completion_test.rkt
+
+test-m4-full-completion-resume: sources
+	@raco test tests/historical_full_completion_resume_test.rkt
 
 test-m2-g3: sources
 	@racket tests/historical_g3_test.rkt
@@ -325,8 +335,8 @@ m4-scenarios-per-prefix: sources
 
 # M4 acceptance-term report (epic #163 Phase 7; scripts/m4_check.py). Runs
 # every check declared in tests/scenarios/m4-manifest.json, sequentially:
-# `make sources`, the twenty-five M4 scenario targets (SCENARIO_PARITY), the WP4
-# persistence check and the PLAYABLE evidence sub-checks, then reports the five
+# `make sources`, the M4 scenarios (SCENARIO_PARITY), gameplay regressions,
+# persistence checks, PLAYABLE evidence and both completion routes. Reports the five
 # terms SCENARIO_PARITY, GAMEPLAY_RELIABILITY (branches declared in
 # docs/evidence/M4/gameplay-branches.json), PLAYABLE, FULL_COMPLETION and
 # M4_ACCEPTED separately. Exit 0 when nothing FAILs (NOT RUN / NOT YET allowed),
