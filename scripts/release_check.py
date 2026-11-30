@@ -72,6 +72,7 @@ import os
 import platform as host_platform
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -143,6 +144,12 @@ PLATFORM_REQUIRED = {"id", "required", "os", "arch", "racket_version", "racket_v
 PLATFORM_OPTIONAL = {"note"}
 CHECK_COMMON = {"id", "category", "description", "status"}
 CHECK_ACTIVE_REQUIRED = CHECK_COMMON | {"kind", "timeout_s"}
+# m4_check stops each of its targets after --target-timeout seconds (default
+# 1800); the per-prefix protocol needs far more on CS, so an M4 check declares
+# its own per-target timeout, passed through M4_CHECK_ARGS and judged in the
+# report's mode.target_timeout_s.
+M4_TIMEOUT_KEY = "m4_target_timeout_s"
+M4_KINDS = ("m4-check", "m4-accept")
 CHECK_PENDING_REQUIRED = CHECK_COMMON | {"reason"}
 DEVIATION_KEYS = {"id", "description", "reference"}
 ACCEPTANCE_KEYS = {"record", "template", "required_fields", "required_sections", "decision",
@@ -235,6 +242,24 @@ def tree_problems(root: Path) -> list[str]:
 
 def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def _no_duplicates(pairs):
+    out = {}
+    for k, v in pairs:
+        if k in out:
+            raise ValueError(f"duplicate key {k!r}")
+        out[k] = v
+    return out
+
+
+def _no_constant(name):
+    raise ValueError(f"non-finite number {name}")
+
+
+def strict_json(text):
+    """json.loads that refuses duplicate keys and NaN/Infinity."""
+    return json.loads(text, object_pairs_hook=_no_duplicates, parse_constant=_no_constant)
 
 
 # --------------------------------------------------------------------------
@@ -336,7 +361,13 @@ def manifest_problems(man, version: str) -> list[str]:
         status = c.get("status")
         if status == "active":
             run_keys = {"make", "argv"} & c.keys()
-            _keys(c, CHECK_ACTIVE_REQUIRED, {"make", "argv"}, w, problems)
+            m4kind = c.get("kind") in M4_KINDS
+            _keys(c, CHECK_ACTIVE_REQUIRED | ({M4_TIMEOUT_KEY} if m4kind else set()),
+                  {"make", "argv"}, w, problems)
+            if m4kind and M4_TIMEOUT_KEY in c:
+                t = c[M4_TIMEOUT_KEY]
+                if not isinstance(t, (int, float)) or isinstance(t, bool) or t <= 0:
+                    problems.append(f"{w}.{M4_TIMEOUT_KEY} must be a positive number")
             if len(run_keys) != 1:
                 problems.append(f"{w}: an active check declares exactly one of 'make' or 'argv'")
             kind = c.get("kind")
@@ -393,7 +424,8 @@ def manifest_problems(man, version: str) -> list[str]:
         if p.get("runner") not in RUNNERS:
             problems.append(f"{w}.runner must be one of {', '.join(RUNNERS)}")
         pc = p.get("checks")
-        if not isinstance(pc, list) or not pc or len(set(map(str, pc))) != len(pc):
+        if not isinstance(pc, list) or not pc or not all(isinstance(c, str) for c in pc) \
+                or len(set(pc)) != len(pc):
             problems.append(f"{w}.checks must be a non-empty list of distinct check ids")
             continue
         for cid in pc:
@@ -481,7 +513,7 @@ def _json_at(root: Path, rev: str, rel: str):
     if raw is None:
         return None
     try:
-        return json.loads(raw.decode("utf-8"))
+        return strict_json(raw.decode("utf-8"))
     except (UnicodeError, ValueError):
         return None
 
@@ -581,10 +613,17 @@ def _expect(report: dict, path: tuple, value, problems: list[str]) -> None:
 
 
 def _m4_common_problems(report, head: str, target: str, per_prefix: bool,
-                        require_accepted: bool, exit_code: int) -> list[str]:
+                        require_accepted: bool, exit_code: int,
+                        target_timeout: float) -> list[str]:
     if not isinstance(report, dict):
         return ["the m4_check report is missing or not a JSON object"]
     problems: list[str] = []
+    tt = (report.get("mode") or {}).get("target_timeout_s") if isinstance(
+        report.get("mode"), dict) else None
+    if not isinstance(tt, (int, float)) or isinstance(tt, bool) or \
+            float(tt) != float(target_timeout):
+        problems.append(f"mode.target_timeout_s is {tt!r}, expected {target_timeout!r} "
+                        f"(the check's {M4_TIMEOUT_KEY})")
     _expect(report, ("schema_version",), 1, problems)
     _expect(report, ("target",), target, problems)
     for k, v in (("scenarios_only", False), ("per_prefix", per_prefix),
@@ -611,10 +650,12 @@ def _m4_common_problems(report, head: str, target: str, per_prefix: bool,
     return problems
 
 
-def m4_check_report_problems(report, head: str) -> list[str]:
+def m4_check_report_problems(report, head: str, target_timeout: float) -> list[str]:
     """`make m4-check`: exit 0, every declared check run and PASS, the four
-    technical terms PASS (M4_ACCEPTED is not judged here)."""
-    return _m4_common_problems(report, head, "make m4-check", False, False, 0)
+    technical terms PASS (M4_ACCEPTED is not judged here), under the declared
+    per-target timeout."""
+    return _m4_common_problems(report, head, "make m4-check", False, False, 0,
+                               target_timeout)
 
 
 BINDING_REASON = ("{r5}: maintainer record {record}: files other than the record, the "
@@ -631,13 +672,14 @@ def is_m4_binding_reason(reason, r5_id: str, record: str, reviewed: str) -> bool
 
 
 def m4_accept_report_problems(report, head: str, r5_id: str, record: str,
-                              reviewed: str) -> list[str]:
+                              reviewed: str, target_timeout: float) -> list[str]:
     """`make m4-accept` on a release commit (ADR-0066): exit 3, every declared
     check and the per-prefix protocol PASS, the four technical terms PASS and
     M4_ACCEPTED NOT YET for exactly one reason, the M4 revision binding. Any
     other unmet M4 requirement (a missing or malformed record, a dirty tree, a
     hidden index flag, an overridden MAKE, a changed M4 manifest, ...) fails."""
-    problems = _m4_common_problems(report, head, "make m4-accept", True, True, 3)
+    problems = _m4_common_problems(report, head, "make m4-accept", True, True, 3,
+                                   target_timeout)
     if not isinstance(report, dict):
         return problems
     names = [c.get("name") for c in report.get("checks") or [] if isinstance(c, dict)]
@@ -717,6 +759,27 @@ def toolchain_problems(plat: dict, tc) -> list[str]:
     return problems
 
 
+def ci_problems(plat: dict, tc, commit) -> list[str]:
+    """A GitHub Actions platform's report names its run, so the maintainer can
+    look it up: GITHUB_RUN_ID, GITHUB_REPOSITORY, and GITHUB_SHA equal to the
+    qualified commit."""
+    if plat.get("runner") != "github-actions":
+        return []
+    ci = tc.get("ci") if isinstance(tc, dict) else None
+    ci = ci if isinstance(ci, dict) else {}
+    problems = []
+    run = ci.get("GITHUB_RUN_ID")
+    if not isinstance(run, str) or not run.isdigit():
+        problems.append("GITHUB_RUN_ID is missing (a CI qualification names its run)")
+    repo = ci.get("GITHUB_REPOSITORY")
+    if not isinstance(repo, str) or not repo.strip():
+        problems.append("GITHUB_REPOSITORY is missing")
+    if ci.get("GITHUB_SHA") != commit:
+        problems.append(f"GITHUB_SHA is {ci.get('GITHUB_SHA')!r}, not the qualified commit "
+                        f"{commit}")
+    return problems
+
+
 # --------------------------------------------------------------------------
 # check
 
@@ -730,14 +793,18 @@ def m4_report_rel(out_rel: str, cid: str) -> str:
     return f"{out_rel}/{cid}/m4-check.json"
 
 
-def planned_command(check: dict, py: str, out_rel: str) -> list[str]:
+def planned_command(check: dict, py: str, racket: str, out_rel: str) -> list[str]:
+    """The exact argv of an active check. make reads only ./Makefile (never a
+    GNUmakefile or makefile) and gets the interpreter paths pinned."""
     if "argv" in check:
         return list(check["argv"])
-    cmd = ["make", "--no-print-directory", f"PYTHON={py}"]
-    if check["kind"] in ("m4-check", "m4-accept"):
+    cmd = ["make", "-f", "Makefile", "--no-print-directory", f"PYTHON={py}",
+           f"RACKET={racket}"]
+    if check["kind"] in M4_KINDS:
         # Overrides any M4_CHECK_ARGS from the environment (which could add
         # --skip); the m4-accept recipe's own --report is superseded by this one.
-        cmd.append(f"M4_CHECK_ARGS=--report {m4_report_rel(out_rel, check['id'])}")
+        cmd.append(f"M4_CHECK_ARGS=--report {m4_report_rel(out_rel, check['id'])} "
+                   f"--target-timeout {format(check[M4_TIMEOUT_KEY], 'g')}")
     return cmd + [check["make"]]
 
 
@@ -756,22 +823,36 @@ def run_command(root: Path, name: str, command: list[str], timeout: float,
     with log.open("w", encoding="utf-8") as fh:
         fh.write(f"$ {' '.join(command)}\n")
         fh.flush()
+        code: int | None = None
         try:
-            r = subprocess.run(command, cwd=root, stdout=fh, stderr=subprocess.STDOUT,
-                               timeout=timeout, env=m4.child_env())
-            code: int | None = r.returncode
-        except subprocess.TimeoutExpired:
-            fh.write(f"\nTIMEOUT after {timeout} s\n")
-            code = None
+            proc = subprocess.Popen(command, cwd=root, stdout=fh, stderr=subprocess.STDOUT,
+                                    env=m4.child_env(), start_new_session=True)
         except OSError as e:
             fh.write(f"\ncannot run: {e}\n")
-            code = None
+            proc = None
+        if proc is not None:
+            try:
+                code = proc.wait(timeout=timeout)
+            except subprocess.TimeoutExpired:
+                fh.write(f"\nTIMEOUT after {timeout} s\n")
+            finally:
+                # The whole group: a timed-out check leaves no grandchild
+                # running, and neither does a finished one.
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                proc.wait()
         fh.write(f"[exit {code}]\n")
     return {"exit_code": code, "duration_s": round(time.monotonic() - start, 1),
             "log": log.relative_to(root).as_posix() if log.is_relative_to(root) else str(log)}
 
 
-def judge(check: dict, code: int | None, report, head: str, ctx: dict) -> list[str]:
+MAKE_ERROR_3 = re.compile(r"\[[^\]\n]*\bm4-accept\] Error 3$", re.M)
+
+
+def judge(check: dict, code: int | None, report, head: str, ctx: dict,
+          log_text: str = "") -> list[str]:
     """Why an executed check is not PASS (empty: PASS)."""
     kind = check["kind"]
     if code is None:
@@ -780,10 +861,14 @@ def judge(check: dict, code: int | None, report, head: str, ctx: dict) -> list[s
         return [] if code == 0 else [f"exit {code}"]
     if kind == "m4-check":
         problems = [] if code == 0 else [f"make exit {code}, expected 0"]
-        return problems + m4_check_report_problems(report, head)
+        return problems + m4_check_report_problems(report, head, check[M4_TIMEOUT_KEY])
     problems = [] if code == 2 else [f"make exit {code}, expected 2 (recipe exit 3)"]
+    if not MAKE_ERROR_3.search(log_text):
+        # The report alone could have been written before a later crash.
+        problems.append("the log lacks make's `[... m4-accept] Error 3` line (GNU make, "
+                        "English messages)")
     return problems + m4_accept_report_problems(report, head, ctx["r5_id"], ctx["record"],
-                                                ctx["reviewed"])
+                                                ctx["reviewed"], check[M4_TIMEOUT_KEY])
 
 
 def overall(results: list[str]) -> str:
@@ -804,10 +889,50 @@ def _load_manifest(root: Path, version: str, rev: str | None) -> tuple[dict | No
     if raw is None:
         return None, [f"{rel} does not exist" + (f" at {rev}" if rev else "")]
     try:
-        man = json.loads(raw.decode("utf-8"))
+        man = strict_json(raw.decode("utf-8"))
     except (UnicodeError, ValueError) as e:
         return None, [f"{rel} is not valid JSON: {e}"]
     return man, manifest_problems(man, version)
+
+
+def untracked_problems(root: Path, rel_dir: str) -> list[str]:
+    """Untracked files can change what a check runs (a new test file, a
+    GNUmakefile). Refused: every untracked file git does not ignore, except
+    qualification reports of this version (outputs, never read by a check),
+    and an untracked GNUmakefile or makefile even when ignored."""
+    problems = []
+    raw = _git(root, "status", "--porcelain", "--untracked-files=all")
+    if raw is None:
+        return ["git status is unavailable; untracked files cannot be ruled out"]
+    qprefix = f"{rel_dir}/{QUAL_DIR}/"
+    untracked = [ln[3:] for ln in raw.decode("utf-8", "replace").splitlines()
+                 if ln.startswith("?? ")]
+    untracked = [u for u in untracked if not (u.startswith(qprefix) and u.endswith(".json")
+                                              and "/" not in u[len(qprefix):])]
+    if untracked:
+        problems.append("untracked files that git does not ignore: "
+                        + ", ".join(untracked[:8]) + (" ..." if len(untracked) > 8 else ""))
+    for name in ("GNUmakefile", "makefile"):
+        p = root / name
+        if not (p.exists() or p.is_symlink()):
+            continue
+        try:
+            if (root / "Makefile").exists() and os.path.samefile(p, root / "Makefile"):
+                continue   # a case-insensitive file system
+        except OSError:
+            pass
+        if git(root, "ls-files", "--error-unmatch", "--", name) is None:
+            problems.append(f"an untracked {name} exists (make would prefer it to Makefile)")
+    return problems
+
+
+def destination_is_linked(root: Path, dest: Path) -> bool:
+    cur = dest
+    while cur != root and root in cur.parents:
+        if cur.is_symlink():
+            return True
+        cur = cur.parent
+    return False
 
 
 def run_check(root: Path, version: str, pid: str, keep_going: bool = False,
@@ -838,6 +963,11 @@ def run_check(root: Path, version: str, pid: str, keep_going: bool = False,
         pre.append("the manifest is not committed at HEAD as it is in the working tree")
     if os.environ.get("MAKE"):
         pre.append("MAKE is overridden in the environment; qualification uses the plain make")
+    pre += untracked_problems(root, rel_dir)
+    dest = root / rel_dir / QUAL_DIR / f"{pid}.json"
+    if destination_is_linked(root, dest):
+        pre.append(f"the report destination {dest.relative_to(root).as_posix()} or a "
+                   "directory above it is a symbolic link")
     notes: list[str] = []
     r5_id = None
     if head:
@@ -845,6 +975,13 @@ def run_check(root: Path, version: str, pid: str, keep_going: bool = False,
         pre += rp
     tc = detect_toolchain()
     pre += toolchain_problems(plat, tc)
+    pre += ci_problems(plat, tc, head)
+    racket = tc.get("racket")
+    if not racket:
+        pre.append("racket is not on PATH")
+    elif "RACKET" in os.environ and os.environ["RACKET"] != racket:
+        pre.append(f"RACKET is set in the environment to {os.environ['RACKET']!r}, not the "
+                   f"racket on PATH ({racket}); qualification pins RACKET to the latter")
     for n in notes:
         log(f"release-check: note: {n}")
     if pre:
@@ -855,13 +992,14 @@ def run_check(root: Path, version: str, pid: str, keep_going: bool = False,
 
     checks = checks_by_id(man)
     out_rel = out_dir_rel(version, pid)
-    py = sys.executable
+    py = tc["python_executable"]
     if dry_run:
         log(f"release-check: plan for {version} on {pid} at {head[:12]} (dry run, nothing "
             "executed or written):")
         for cid in plat["checks"]:
             c = checks[cid]
-            what = (" ".join(planned_command(c, py, out_rel)) if c["status"] == "active"
+            what = (" ".join(planned_command(c, py, racket, out_rel))
+                    if c["status"] == "active"
                     else f"NOT RUN ({c['status']}: {c['reason']})")
             log(f"release-check:   {cid:20} {what}")
         return EXIT_NOT_YET
@@ -881,7 +1019,7 @@ def run_check(root: Path, version: str, pid: str, keep_going: bool = False,
         if c["status"] != "active":
             entry["reason"] = f"{c['status']}: {c['reason']}"
         else:
-            cmd = planned_command(c, py, out_rel)
+            cmd = planned_command(c, py, racket, out_rel)
             entry["command"] = cmd
             if stop:
                 entry["reason"] = stop
@@ -896,14 +1034,19 @@ def run_check(root: Path, version: str, pid: str, keep_going: bool = False,
                 report = None
                 if report_path is not None:
                     try:
-                        report = json.loads(report_path.read_text(encoding="utf-8"))
+                        report = strict_json(report_path.read_text(encoding="utf-8"))
                     except (OSError, ValueError):
                         report = None
                     entry["m4_report"] = {
                         "path": report_path.relative_to(root).as_posix(),
                         "sha256": (sha256_bytes(report_path.read_bytes())
                                    if report_path.is_file() else None)}
-                why = judge(c, ran["exit_code"], report, head, ctx)
+                try:
+                    log_text = (root / ran["log"]).read_text(encoding="utf-8",
+                                                             errors="replace")
+                except OSError:
+                    log_text = ""
+                why = judge(c, ran["exit_code"], report, head, ctx, log_text)
                 entry["result"] = FAIL if why else PASS
                 entry["reason"] = "; ".join(why) or None
                 if why and not keep_going:
@@ -947,7 +1090,10 @@ def run_check(root: Path, version: str, pid: str, keep_going: bool = False,
                                  "exit_code": None, "result": FAIL, "reason": "; ".join(post),
                                  "log": None, "duration_s": None, "m4_report": None})
     text = json.dumps(report, indent=2) + "\n"
-    dest = root / rel_dir / QUAL_DIR / f"{pid}.json"
+    if destination_is_linked(root, dest):
+        log(f"release-check: refused to write {dest.relative_to(root).as_posix()}: it or a "
+            "directory above it became a symbolic link during the run")
+        return EXIT_INVALID
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_text(text, encoding="utf-8")
     (root / out_rel).mkdir(parents=True, exist_ok=True)
@@ -990,7 +1136,14 @@ def report_problems(root: Path, report, man: dict, plat: dict) -> list[str]:
     if report.get("manifest") != {"path": mrel, "sha256": sha256_bytes(at_commit)
                                   if at_commit is not None else None} or at_commit is None:
         problems.append(f"its manifest record does not match {mrel} at {commit[:12]}")
-    problems += [f"toolchain: {p}" for p in toolchain_problems(plat, report.get("toolchain"))]
+    tc = report.get("toolchain")
+    problems += [f"toolchain: {p}" for p in toolchain_problems(plat, tc)]
+    problems += [f"toolchain: {p}" for p in ci_problems(plat, tc, commit)]
+    tc = tc if isinstance(tc, dict) else {}
+    py, racket = tc.get("python_executable"), tc.get("racket")
+    if not isinstance(py, str) or not isinstance(racket, str):
+        problems.append("toolchain: python_executable or racket path missing")
+    out_rel = out_dir_rel(man["version"], plat["id"])
     checks = report.get("checks")
     declared = checks_by_id(man)
     if not isinstance(checks, list) or [c.get("id") if isinstance(c, dict) else None
@@ -1008,11 +1161,23 @@ def report_problems(root: Path, report, man: dict, plat: dict) -> list[str]:
         if d["status"] != "active" and c.get("result") != NOT_RUN:
             problems.append(f"check {c['id']} is {d['status']} in the manifest; a report "
                             "cannot run or pass it")
+        if d["status"] == "active" and isinstance(py, str) and isinstance(racket, str):
+            if c.get("command") != planned_command(d, py, racket, out_rel):
+                problems.append(f"check {c['id']}: command is not the planned command")
+        elif d["status"] != "active" and c.get("command") is not None:
+            problems.append(f"check {c['id']}: a pending check has no command")
         if c.get("result") == PASS:
             want = 2 if d.get("kind") == "m4-accept" else 0
             if c.get("exit_code") != want:
                 problems.append(f"check {c['id']}: PASS with exit {c.get('exit_code')!r}, "
                                 f"expected {want}")
+            if d.get("kind") in M4_KINDS:
+                mr = c.get("m4_report")
+                if not isinstance(mr, dict) or mr.get("path") != m4_report_rel(
+                        out_rel, c["id"]) or not isinstance(mr.get("sha256"), str) or \
+                        not SHA256_RE.fullmatch(mr["sha256"]):
+                    problems.append(f"check {c['id']}: PASS without its m4_check report "
+                                    "path and SHA-256")
     if report.get("result") != overall([c.get("result") for c in checks]):
         problems.append(f"result {report.get('result')!r} does not follow from its checks")
     if report.get("artifacts") != {}:
@@ -1052,8 +1217,10 @@ def render_template(man: dict) -> str:
     ]
     for p in man["platforms"]:
         need = "required" if p["required"] else "reported, not required"
+        run = (", then the GitHub Actions run as `run <run id>`"
+               if p["runner"] == "github-actions" else "")
         lines.append(f"- {p['id']} ({need}): (PASS, FAIL or NOT RUN, as in "
-                     f"qualification/{p['id']}.json)")
+                     f"qualification/{p['id']}.json{run})")
     lines += ["", "## Notes", "",
               "(Conditions, accepted deviations beyond LIMITATIONS.md, or the reason for a "
               "rejection.)", ""]
@@ -1065,25 +1232,62 @@ def _placeholder_lines(template: str) -> set[str]:
             and ("(" in ln.split(":", 1)[-1])}
 
 
+def is_draft(text: str) -> bool:
+    """The draft marker, a `Status:` line saying draft, or a first H1 heading
+    containing the word draft (later headings may mention drafts)."""
+    if DRAFT_MARKER in text:
+        return True
+    if any(re.search(r"\bdraft\b", v, re.I) for v in m4._field_values(text, "Status")):
+        return True
+    h1 = next((ln for ln in text.splitlines() if re.match(r"^#[ \t]", ln)), "")
+    return bool(re.search(r"\bdraft\b", h1, re.I))
+
+
+RESULT_WORDS = re.compile(r"\b(PASS|FAIL|NOT RUN|NOT YET)\b")
+HIDDEN = ("<!--", "-->", "```", "~~~")
+
+
+def citation_ok(line: str, pid: str, result: str, run: str | None) -> bool:
+    """`- <pid> (optional note): RESULT ...`: the result word first and no
+    other result word; a CI platform's line also names `run <id>` and no
+    other run."""
+    m = re.fullmatch(rf"-[ \t]+{re.escape(pid)}(?:[ \t]+\([^()\n]*\))?:[ \t]+(?P<rest>.*)",
+                     line.rstrip())
+    if not m:
+        return False
+    rest = m.group("rest")
+    if RESULT_WORDS.findall(rest) != [result] or not rest.startswith(result):
+        return False
+    if run is not None and re.findall(r"\brun (\d+)\b", rest) != [run]:
+        return False
+    return True
+
+
 def record_problems(raw: str, man: dict, template: str, others: dict[str, str],
-                    cited: dict[str, str]) -> tuple[list[str], str | None]:
+                    cited: dict) -> tuple[list[str], str | None]:
     """Form of MAINTAINER-RECORD.md (pure). `others` maps another version to
     its record text; `cited` maps each platform with a committed report to its
-    result. Returns (problems, the record's reviewed commit or None)."""
+    result, or to (result, CI run id or None). Returns (problems, the record's
+    reviewed commit or None)."""
     version = man["version"]
+    raw = raw.replace("\r\n", "\n")
     if TEMPLATE_MARKER in raw or _normalize_record(raw, version) == \
             _normalize_record(template, version):
         return ["it is the template (MAINTAINER-RECORD-TEMPLATE.md), not a record"], None
-    text = m4._visible_text(raw)
-    if DRAFT_MARKER in raw or any(re.match(r"^#.*\bdraft\b", ln, re.I)
-                                  for ln in text.splitlines()) or \
-            any(re.search(r"\bdraft\b", v, re.I) for v in m4._field_values(text, "Status")):
+    if is_draft(raw):
         return ["it is marked as a draft; a draft is never the maintainer record"], None
     for other_version, other in others.items():
         theirs = _normalize_record(other, other_version)
         if theirs in (_normalize_record(raw, version), _normalize_record(raw, other_version)):
             return [f"it is a copy of the {other_version} record; each version needs its "
                     "own"], None
+    hidden = [h for h in HIDDEN if h in raw]
+    if hidden:
+        # Read as rendered, simply: no HTML comments and no code fences at all,
+        # so nothing can hide or fake a field.
+        return ["it contains HTML comments or code fences (" + ", ".join(hidden) + "); a "
+                "record may contain neither"], None
+    text = raw
     problems: list[str] = []
     stale = sorted(ln for ln in _placeholder_lines(template)
                    if ln in {x.strip() for x in text.splitlines()})
@@ -1124,13 +1328,14 @@ def record_problems(raw: str, man: dict, template: str, others: dict[str, str],
             problems.append(f"missing or empty section '## {sec}'")
             continue
         body = m.group("body").splitlines()
-        words = (PASS, FAIL, NOT_RUN)
-        for pid, result in sorted(cited.items()):
-            ok = [ln for ln in body if pid in ln and re.search(rf"\b{result}\b", ln)
-                  and not any(re.search(rf"\b{w}\b", ln) for w in words if w != result)]
-            if not ok:
-                problems.append(f"'## {sec}' does not cite {pid} as {result} (its "
-                                "qualification report's result)")
+        for pid, value in sorted(cited.items()):
+            result, run = value if isinstance(value, tuple) else (value, None)
+            mine = [ln for ln in body
+                    if re.match(rf"^-[ \t]+{re.escape(pid)}(?![A-Za-z0-9._-])", ln)]
+            if len(mine) != 1 or not citation_ok(mine[0], pid, result, run):
+                want = result + (f", run {run}" if run else "")
+                problems.append(f"'## {sec}' does not cite {pid} as {want} (one line "
+                                f"'- {pid} (note): {want}', from its qualification report)")
     return problems, sha
 
 
@@ -1196,7 +1401,7 @@ def run_accept(root: Path, version: str, log=print) -> int:
         elif mode == "120000":
             refused.append(f"{path} is a symbolic link")
     commits: dict[str, str] = {}
-    cited: dict[str, str] = {}
+    cited: dict[str, tuple] = {}
     for pid, plat in plats.items():
         rel = f"{qdir}/{pid}.json"
         state, text = committed_text(root, rel, refused, "report")
@@ -1206,16 +1411,18 @@ def run_accept(root: Path, version: str, log=print) -> int:
         if state != OK:
             continue
         try:
-            report = json.loads(text)
-        except ValueError:
-            refused.append(f"{rel} is not valid JSON")
+            report = strict_json(text)
+        except ValueError as e:
+            refused.append(f"{rel} is not valid JSON: {e}")
             continue
         rprob = report_problems(root, report, man, plat)
         if rprob:
             refused += [f"{rel}: {p}" for p in rprob]
             continue
         commits[pid] = report["commit"]
-        cited[pid] = report["result"]
+        cited[pid] = (report["result"],
+                      report["toolchain"]["ci"]["GITHUB_RUN_ID"]
+                      if plat["runner"] == "github-actions" else None)
         if plat["required"] and report["result"] != PASS:
             bad = [f"{c['id']} {c['result']}" for c in report["checks"] if c["result"] != PASS]
             refused.append(f"{rel}: required platform {pid} is {report['result']} ("
@@ -1280,7 +1487,14 @@ def run_accept(root: Path, version: str, log=print) -> int:
     # Required evidence, the generated template, artifacts.
     for ev in man["required_evidence"]:
         rel = f"{rel_dir}/{ev}"
-        if committed_text(root, rel, refused, "evidence")[0] == ABSENT:
+        state, text = committed_text(root, rel, refused, "evidence")
+        # Once a reviewed commit is established (a report exists), the evidence
+        # it carries must be final. Before that a draft is expected.
+        if state == OK and commits and ev.endswith(".md") and \
+                is_draft(text.replace("\r\n", "\n")):
+            refused.append(f"{rel} is marked as a draft; the reviewed commit must carry the "
+                           "final file")
+        if state == ABSENT:
             missing.append(f"required evidence {rel} is not committed")
     tpl_rel = f"{rel_dir}/{TEMPLATE_NAME}"
     _, tpl = committed_text(root, tpl_rel, refused, "template")

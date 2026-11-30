@@ -192,8 +192,9 @@
       "description": "make m4-check: exit 0 with SCENARIO_PARITY, GAMEPLAY_RELIABILITY, PLAYABLE and FULL_COMPLETION PASS.",
       "status": "active",
       "kind": "m4-check",
-      "timeout_s": 7200,
-      "make": "m4-check"
+      "timeout_s": 10800,
+      "make": "m4-check",
+      "m4_target_timeout_s": 2400
     },
     {
       "id": "m4-accept",
@@ -201,8 +202,9 @@
       "description": "make m4-accept (it includes the per-prefix protocol): exit 3 with M4_ACCEPTED NOT YET whose only reason is the M4 revision binding; any other unmet M4 requirement fails.",
       "status": "active",
       "kind": "m4-accept",
-      "timeout_s": 14400,
-      "make": "m4-accept"
+      "timeout_s": 21600,
+      "make": "m4-accept",
+      "m4_target_timeout_s": 7200
     },
     {
       "id": "installation",

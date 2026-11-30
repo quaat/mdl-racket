@@ -15,8 +15,13 @@ python scripts/release_check.py template --version v0.1.0-rc.1 [--check]
 
 `RELEASE_VERSION` (default `v0.1.0-rc.1`) names the directory
 `docs/evidence/releases/<version>/`. `release-check` runs on a clean,
-committed checkout with full history (the M4 baseline commit present), on
-the toolchain the platform declares, and takes hours: it runs every check
+committed checkout with full history (the M4 baseline commit present), no
+untracked files outside `.gitignore` (add local tool directories to
+`.git/info/exclude`; this version's `qualification/*.json` are allowed), no
+`RACKET` variable naming another racket than the one on `PATH`, on the
+toolchain the platform declares (on GitHub Actions also `GITHUB_RUN_ID`,
+`GITHUB_REPOSITORY` and `GITHUB_SHA` equal to `HEAD`), and takes hours: it
+runs every check
 of the platform, including `make m4-check` and `make m4-accept` (which
 includes the per-prefix protocol). It writes
 `qualification/<platform-id>.json` beside the manifest and logs to
@@ -55,7 +60,22 @@ m4_check-shaped reports: the revision-binding reason alone passes; any
 other reason, alone or added, fails; the reason must name the record, its
 reviewed commit and a changed path; mode, exit code, commit, dirty flag,
 terms, checks and the per-prefix entry are each required. A drift guard
-builds the reason with `m4_check.m4_accepted_term` itself. `check` (real
+builds the reason with `m4_check.m4_accepted_term` itself. After the PR #231 review, more cases: the declared M4
+per-target timeout (schema, passed as `--target-timeout`, judged against
+`mode.target_timeout_s`); `make -f Makefile` with `RACKET=` pinned and a
+foreign `RACKET` refused; records with an unclosed comment, a stray `-->`,
+` ``` ` or `~~~` fences refused; a report whose command is not the planned
+one, a PASS M4 check without its report reference, CI reports missing the
+run id, repository or matching `GITHUB_SHA`, and records not citing the CI
+run; untracked files and an ignored `GNUmakefile`/`makefile` refused,
+ignored files allowed; six false citations (`did not PASS`, a second
+result word, a longer or embedded platform id, a non-list line, a repeated
+result) refused and a parenthesised note accepted; duplicate JSON keys and
+NaN/Infinity; odd manifest types never raise; CRLF records read; draft
+headings only in the first H1; a crash after the m4-accept report (no
+`Error 3`); a timed-out check's grandchild killed with its group; a
+symbolically linked report file or directory; draft evidence refused once
+a report exists and NOT YET before. `check` (real
 `make`, a fake Makefile whose m4 targets write reports): all PASS then
 accept; a pending placeholder (exit 3, then refused by accept); stop at
 the first FAIL and `--keep-going`; four M4 rule failures; a stale M4

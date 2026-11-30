@@ -3009,6 +3009,43 @@ where this ADR left room, for review:
   working tree), and another version's record with only the version
   changed. Read from `HEAD`; a working-tree record does not count.
 
+After the independent review of PR #231 (2026-11-30):
+
+- *M4 per-target timeout.* m4_check stops each target after
+  `--target-timeout` (default 1800 s), which the per-prefix protocol
+  exceeds on CS. M4 checks declare `m4_target_timeout_s` (rc.1: m4-check
+  2400, m4-accept 7200; outer `timeout_s` 10800 and 21600), passed in
+  `M4_CHECK_ARGS` and required equal to the report's
+  `mode.target_timeout_s`.
+- *Pinned interpreters and Makefile.* Every make check runs as `make -f
+  Makefile --no-print-directory PYTHON=<python> RACKET=<racket on PATH>`.
+  `check` refuses a `RACKET` environment variable naming another racket,
+  untracked files git does not ignore (this version's
+  `qualification/*.json` excepted), and an untracked `GNUmakefile` or
+  `makefile` even when ignored. Checks run in their own process group,
+  killed as a whole on timeout and after exit. A symbolically linked report
+  destination is refused before the run and again before writing.
+- *Reports tied to runs.* `accept` recomputes each active check's command
+  from the report's recorded python and racket paths and requires it
+  verbatim; a PASS M4 check must carry its m4_check report path and SHA-256;
+  a CI platform's report must name `GITHUB_RUN_ID`, `GITHUB_REPOSITORY` and
+  a `GITHUB_SHA` equal to the qualified commit (also checked by `check`).
+  `m4-accept` PASS also needs make's `[... m4-accept] Error 3` line in the
+  log (GNU make, English messages), so a crash after the report is written
+  fails. Manifests and reports with duplicate keys or NaN/Infinity are
+  invalid JSON.
+- *Record read as rendered.* A record containing `<!--`, `-->`, a ```` ``` ````
+  fence or a `~~~` fence is refused outright. CRLF is read as LF. The
+  draft rule is the draft marker, a `Status:` line saying draft, or the
+  first H1 heading containing "draft". Each platform with a report is cited
+  on exactly one line `- <platform-id> (optional note): RESULT ...` with
+  that result first and no other result word; a CI platform's line also
+  names `run <GITHUB_RUN_ID>` (the template asks for it).
+- *Draft evidence.* Once a report exists (a reviewed commit is
+  established), a required Markdown evidence file marked as a draft is
+  refused; before that, `accept` stays NOT YET, which keeps the draft rc.1
+  `LIMITATIONS.md` acceptable on an unqualified commit.
+
 ## ADR-0067: `#lang mdl` modules do not print top-level results (#218)
 
 Status: accepted (design set by the maintainer, 2026-11-30; implemented

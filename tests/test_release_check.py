@@ -42,6 +42,8 @@ FAKE_M4 = r'''
 import json, os, subprocess, sys
 mode, args = sys.argv[1], sys.argv[2:]
 report = [args[i + 1] for i, a in enumerate(args) if a == "--report"][-1]
+tt = [float(args[i + 1]) for i, a in enumerate(args) if a == "--target-timeout"]
+target_timeout = tt[-1] if tt else 1800.0
 head = subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True,
                       text=True).stdout.strip()
 scen = os.environ.get("FAKE_M4", "good")
@@ -69,7 +71,7 @@ if scen == "no-report":
     sys.exit(code)
 rep = {"schema_version": 1, "target": "make m4-accept" if accept else "make m4-check",
        "mode": {"scenarios_only": False, "per_prefix": accept, "skip": [],
-                "require_accepted": accept, "target_timeout_s": 1800},
+                "require_accepted": accept, "target_timeout_s": target_timeout},
        "git_commit": head, "git_worktree_dirty": False,
        "manifest_completeness": {"status": "PASS", "problems": []},
        "checks": checks, "terms": terms, "exit_code": code, "regression_result": "OK",
@@ -77,6 +79,8 @@ rep = {"schema_version": 1, "target": "make m4-accept" if accept else "make m4-c
 os.makedirs(os.path.dirname(report), exist_ok=True)
 with open(report, "w") as fh:
     json.dump(rep, fh)
+if scen == "crash-after-report" and accept:
+    sys.exit(2)
 sys.exit(code)
 '''
 
@@ -104,9 +108,11 @@ def manifest(baseline: str, record_reviewed: str, **over) -> dict:
     checks = [cmd("smoke", "regression"), cmd("inst", "installation"), cmd("use", "usability"),
               cmd("pers", "persistence"), cmd("pack", "packaging"), cmd("lic", "licensing"),
               {"id": "m4c", "category": "m4", "description": "m4", "status": "active",
-               "kind": "m4-check", "timeout_s": 60, "make": "m4-check"},
+               "kind": "m4-check", "timeout_s": 60, "make": "m4-check",
+               "m4_target_timeout_s": 2400},
               {"id": "m4a", "category": "m4", "description": "m4", "status": "active",
-               "kind": "m4-accept", "timeout_s": 60, "make": "m4-accept"}]
+               "kind": "m4-accept", "timeout_s": 60, "make": "m4-accept",
+               "m4_target_timeout_s": 7200}]
     ids = [c["id"] for c in checks]
     plat = {"os": "linux", "arch": "x86_64", "racket_version": "8.10", "racket_vm": "bc",
             "runner": "local", "checks": ids}
@@ -177,8 +183,10 @@ class Repo:
         self.write(f"{VDIR}/{rc.MANIFEST_NAME}", json.dumps(man, indent=2) + "\n")
         self.write(f"{VDIR}/{rc.TEMPLATE_NAME}", rc.render_template(man))
 
-    def report(self, pid: str, commit: str | None = None, results=None, **over) -> dict:
+    def report(self, pid: str, commit: str | None = None, results=None, tc=None,
+               **over) -> dict:
         commit = commit or self.reviewed
+        tc = dict(TC) if tc is None else tc
         man = json.loads(self.g("show", f"{commit}:{VDIR}/{rc.MANIFEST_NAME}"))
         plat = rc.platform_by_id(man, pid)
         decl = rc.checks_by_id(man)
@@ -186,13 +194,20 @@ class Repo:
         for cid in plat["checks"]:
             d = decl[cid]
             res = (results or {}).get(cid, PASS if d["status"] == "active" else NOT_RUN)
+            out_rel = rc.out_dir_rel(V, pid)
+            active = d["status"] == "active"
+            m4rep = ({"path": rc.m4_report_rel(out_rel, cid), "sha256": "0" * 64}
+                     if active and d["kind"] != "command" and res == PASS else None)
             checks.append({"id": cid, "category": d["category"], "kind": d.get("kind"),
-                           "command": ["x"], "timeout_s": d.get("timeout_s"),
+                           "command": (rc.planned_command(d, tc["python_executable"],
+                                                          tc["racket"], out_rel)
+                                       if active else None),
+                           "timeout_s": d.get("timeout_s"),
                            "expected": "x",
                            "exit_code": ((2 if d.get("kind") == "m4-accept" else 0)
                                          if res == PASS else None),
                            "result": res, "reason": None, "log": None, "duration_s": 1.0,
-                           "m4_report": None})
+                           "m4_report": m4rep})
         raw = sp.run(["git", "show", f"{commit}:{VDIR}/{rc.MANIFEST_NAME}"], cwd=self.root,
                      capture_output=True, check=True).stdout
         rep = {"schema_version": 1, "kind": "release-qualification", "version": V,
@@ -201,7 +216,7 @@ class Repo:
                "tree": self.g("rev-parse", f"{commit}^{{tree}}"),
                "manifest": {"path": f"{VDIR}/{rc.MANIFEST_NAME}",
                             "sha256": hashlib.sha256(raw).hexdigest()},
-               "toolchain": dict(TC), "checks": checks, "artifacts": {},
+               "toolchain": tc, "checks": checks, "artifacts": {},
                "result": rc.overall([c["result"] for c in checks]),
                "exit_policy": "x", "claim": "x"}
         rep.update(over)
@@ -226,7 +241,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setenv("HOME", str(tmp_path))
     monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
     for k in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_CONFIG_PARAMETERS", "MAKE",
-              "M4_CHECK_ARGS", "GITHUB_ACTIONS"):
+              "M4_CHECK_ARGS", "GITHUB_ACTIONS", "RACKET"):
         monkeypatch.delenv(k, raising=False)
     monkeypatch.setattr(rc, "detect_toolchain", lambda: dict(TC))
     root = tmp_path / "repo"
@@ -590,7 +605,7 @@ def test_field_inside_a_comment_does_not_count(repo):
     text += "\n<!--\nDecision: ACCEPTED\n-->\n"
     repo.write(f"{VDIR}/{rc.RECORD_NAME}", text)
     repo.commit()
-    _refused(repo, "needs exactly one 'Decision:' line (found 0)")
+    _refused(repo, "comments or code fences")
 
 
 def test_platform_results_must_be_cited(repo):
@@ -739,7 +754,7 @@ def m4_report(accept: bool) -> dict:
 
 
 def accept_problems(rep):
-    return rc.m4_accept_report_problems(rep, HEAD, R5_ID, R5_RECORD, M4_REVIEWED)
+    return rc.m4_accept_report_problems(rep, HEAD, R5_ID, R5_RECORD, M4_REVIEWED, 1800)
 
 
 def test_m4_accept_exit_3_for_the_revision_binding_only_passes():
@@ -747,7 +762,7 @@ def test_m4_accept_exit_3_for_the_revision_binding_only_passes():
 
 
 def test_m4_check_four_terms_pass():
-    assert rc.m4_check_report_problems(m4_report(False), HEAD) == []
+    assert rc.m4_check_report_problems(m4_report(False), HEAD, 1800) == []
 
 
 OTHER_REASONS = [
@@ -828,7 +843,7 @@ def test_m4_accept_rule_refusals(mutate):
 
 def test_m4_accept_rule_refuses_a_missing_report():
     assert accept_problems(None)
-    assert rc.m4_check_report_problems(None, HEAD)
+    assert rc.m4_check_report_problems(None, HEAD, 1800)
 
 
 @pytest.mark.parametrize("mutate", [
@@ -843,7 +858,7 @@ def test_m4_accept_rule_refuses_a_missing_report():
 def test_m4_check_rule_refusals(mutate):
     rep = m4_report(False)
     mutate(rep)
-    assert rc.m4_check_report_problems(rep, HEAD)
+    assert rc.m4_check_report_problems(rep, HEAD, 1800)
 
 
 def test_binding_reason_matches_what_m4_check_writes(tmp_path, monkeypatch):
@@ -1110,3 +1125,329 @@ def test_real_template_is_generated_and_refused_as_record():
     assert text == rc.render_template(man)
     problems, _ = rc.record_problems(text, man, text, {}, {})
     assert problems == ["it is the template (MAINTAINER-RECORD-TEMPLATE.md), not a record"]
+
+
+# -- review findings of 2026-11-30 (PR #231) ----------------------------------
+
+TC_CI = dict(TC, github_actions=True,
+             ci={"GITHUB_RUN_ID": "123456", "GITHUB_REPOSITORY": "o/r", "GITHUB_SHA": None})
+
+
+def _ci_repo(repo: Repo) -> Repo:
+    """The required platform runs on GitHub Actions."""
+    man = repo.man
+    man["platforms"][0]["runner"] = "github-actions"
+    repo.set_manifest(man)
+    repo.reviewed = repo.commit("p-req on CI")
+    return repo
+
+
+def _ci_tc(commit: str, **ci) -> dict:
+    tc = deepcopy(TC_CI)
+    tc["ci"]["GITHUB_SHA"] = commit
+    tc["ci"].update(ci)
+    return tc
+
+
+# 1. the M4 per-target timeout
+
+def test_m4_checks_declare_their_per_target_timeout():
+    man = deepcopy(BASE)
+    del man["checks"][6]["m4_target_timeout_s"]
+    assert any("checks[6]: missing key 'm4_target_timeout_s'" in p
+               for p in rc.manifest_problems(man, V))
+    man = deepcopy(BASE)
+    man["checks"][0]["m4_target_timeout_s"] = 10
+    assert any("checks[0]: unknown key 'm4_target_timeout_s'" in p
+               for p in rc.manifest_problems(man, V))
+    man = deepcopy(BASE)
+    man["checks"][7]["m4_target_timeout_s"] = -1
+    assert any("m4_target_timeout_s must be a positive number" in p
+               for p in rc.manifest_problems(man, V))
+
+
+def test_check_passes_the_m4_target_timeout(repo):
+    assert repo.check()[0] == rc.EXIT_OK
+    rep = json.loads(_qual(repo).read_text())
+    cmds = {c["id"]: " ".join(c["command"]) for c in rep["checks"]}
+    assert "--target-timeout 2400" in cmds["m4c"]
+    assert "--target-timeout 7200" in cmds["m4a"]
+
+
+def test_m4_rules_require_the_declared_target_timeout():
+    rep = m4_report(False)
+    assert rc.m4_check_report_problems(rep, HEAD, 2400)
+    rep["mode"]["target_timeout_s"] = 2400.0
+    assert rc.m4_check_report_problems(rep, HEAD, 2400) == []
+    rep = m4_report(True)
+    assert rc.m4_accept_report_problems(rep, HEAD, R5_ID, R5_RECORD, M4_REVIEWED, 7200)
+
+
+# 2. RACKET pinned
+
+def test_make_commands_pin_racket_and_the_makefile(repo):
+    assert repo.check()[0] == rc.EXIT_OK
+    rep = json.loads(_qual(repo).read_text())
+    m4c = next(c for c in rep["checks"] if c["id"] == "m4c")["command"]
+    assert m4c[:3] == ["make", "-f", "Makefile"]
+    assert f"RACKET={TC['racket']}" in m4c
+
+
+def test_check_refuses_another_racket_in_the_environment(repo, monkeypatch):
+    monkeypatch.setenv("RACKET", "/opt/other/racket")
+    code, out = repo.check()
+    assert code == rc.EXIT_INVALID and "RACKET is set" in out
+    assert not _qual(repo).exists()
+    monkeypatch.setenv("RACKET", TC["racket"])
+    assert repo.check()[0] == rc.EXIT_OK
+
+
+# 3. records are read as rendered: no comments, no fences
+
+@pytest.mark.parametrize("extra", [
+    "\n<!-- unclosed comment\nDecision: REJECTED\n",
+    "\n```\nDecision: REJECTED\n```\n",
+    "\n~~~\nnote\n~~~\n",
+    "\nstray -->\n",
+    "\n````\n```\nDecision: REJECTED\n````\n",
+])
+def test_record_with_comments_or_fences_is_refused(accepted, extra):
+    accepted.write(f"{VDIR}/{rc.RECORD_NAME}", record(accepted.reviewed) + extra)
+    accepted.commit()
+    _refused(accepted, "comments or code fences")
+
+
+# 4. reports are tied to runs
+
+def test_report_command_must_be_the_planned_command(repo):
+    rep = repo.report("p-req")
+    rep["checks"][0]["command"] = ["bash", "-c", "true"]
+    repo.write(f"{VDIR}/qualification/p-req.json", json.dumps(rep))
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", record(repo.reviewed, results={"p-req": PASS}))
+    repo.commit()
+    _refused(repo, "check smoke: command is not the planned command")
+
+
+def test_passing_m4_check_needs_its_m4_report(repo):
+    rep = repo.report("p-req")
+    rep["checks"][6]["m4_report"] = None
+    repo.write(f"{VDIR}/qualification/p-req.json", json.dumps(rep))
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", record(repo.reviewed, results={"p-req": PASS}))
+    repo.commit()
+    _refused(repo, "check m4c: PASS without its m4_check report path and SHA-256")
+
+
+def _ci_record(reviewed, run="run 123456"):
+    return record(reviewed, results={"p-req": f"PASS, {run}" if run else PASS,
+                                     "p-opt": PASS})
+
+
+def test_ci_report_with_its_run_is_accepted(repo):
+    _ci_repo(repo)
+    repo.report("p-req", tc=_ci_tc(repo.reviewed))
+    repo.report("p-opt")
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", _ci_record(repo.reviewed))
+    repo.commit()
+    code, out = repo.accept()
+    assert code == rc.EXIT_OK, out
+
+
+@pytest.mark.parametrize("ci,needle", [
+    ({"GITHUB_RUN_ID": None}, "GITHUB_RUN_ID"),
+    ({"GITHUB_REPOSITORY": None}, "GITHUB_REPOSITORY"),
+    ({"GITHUB_SHA": "e" * 40}, "GITHUB_SHA"),
+])
+def test_ci_report_must_name_its_run(repo, ci, needle):
+    _ci_repo(repo)
+    tc = _ci_tc(repo.reviewed, **ci)
+    tc["ci"] = {k: v for k, v in tc["ci"].items() if v is not None}
+    repo.report("p-req", tc=tc)
+    repo.report("p-opt")
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", _ci_record(repo.reviewed))
+    repo.commit()
+    _refused(repo, needle)
+
+
+@pytest.mark.parametrize("run", [None, "run 654321"])
+def test_record_must_cite_the_ci_run(repo, run):
+    _ci_repo(repo)
+    repo.report("p-req", tc=_ci_tc(repo.reviewed))
+    repo.report("p-opt")
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", _ci_record(repo.reviewed, run))
+    repo.commit()
+    _refused(repo, "run 123456")
+
+
+def test_check_on_ci_needs_the_run_identity(repo, monkeypatch):
+    _ci_repo(repo)
+    monkeypatch.setattr(rc, "detect_toolchain", lambda: _ci_tc("e" * 40))
+    code, out = repo.check()
+    assert code == rc.EXIT_INVALID and "GITHUB_SHA" in out
+    monkeypatch.setattr(rc, "detect_toolchain", lambda: _ci_tc(repo.reviewed))
+    assert repo.check()[0] == rc.EXIT_OK
+
+
+def test_template_asks_for_the_ci_run(repo):
+    _ci_repo(repo)
+    text = rc.render_template(repo.man)
+    line = next(ln for ln in text.splitlines() if ln.startswith("- p-req"))
+    assert "run" in line and "GitHub Actions" in line
+
+
+# 5. untracked files
+
+def test_check_refuses_untracked_files(repo):
+    repo.write("tests/extra_test.rkt", "(check)\n")
+    code, out = repo.check()
+    assert code == rc.EXIT_INVALID and "untracked" in out and "tests/extra_test.rkt" in out
+    assert not _qual(repo).exists()
+
+
+@pytest.mark.parametrize("name", ["GNUmakefile", "makefile"])
+def test_check_refuses_an_ignored_alternative_makefile(repo, name):
+    repo.write(".git/info/exclude", f"{name}\n")
+    repo.write(name, "m4-check:\n\t@true\n")
+    code, out = repo.check()
+    assert code == rc.EXIT_INVALID and name in out
+
+
+def test_ignored_untracked_files_are_allowed(repo):
+    repo.write("artifacts/old.log", "x\n")
+    assert repo.check()[0] == rc.EXIT_OK
+
+
+# nits
+
+@pytest.mark.parametrize("line", [
+    "- p-req: did not PASS",
+    "- p-req: PASS was expected but it is NOT YET",
+    "- xp-reqy: PASS",
+    "- p-req-old: PASS",
+    "Results: p-req PASS",
+    "- p-req: PASS, PASS",
+])
+def test_platform_citation_must_be_a_delimited_line(repo, line):
+    repo.report("p-req")
+    text = record(repo.reviewed, results={}).replace(
+        "## Platform results\n\n", f"## Platform results\n\n{line}\n")
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", text)
+    repo.commit()
+    _refused(repo, "does not cite p-req as PASS")
+
+
+def test_platform_citation_with_note_in_parentheses(repo):
+    repo.report("p-req")
+    text = record(repo.reviewed, results={}).replace(
+        "## Platform results\n\n",
+        "## Platform results\n\n- p-req (required, local): PASS, reviewed in full\n")
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", text)
+    repo.commit()
+    assert repo.accept()[0] == rc.EXIT_OK
+
+
+def test_manifest_with_duplicate_keys_is_refused(repo):
+    raw = json.dumps(repo.man, indent=2)
+    raw = raw.replace('"note": "test"', '"note": "test", "note": "again"')
+    repo.write(f"{VDIR}/{rc.MANIFEST_NAME}", raw)
+    repo.commit()
+    _refused(repo, "duplicate key 'note'")
+
+
+@pytest.mark.parametrize("const", ["NaN", "Infinity", "-Infinity"])
+def test_report_with_non_finite_numbers_is_refused(repo, const):
+    rep = repo.report("p-req")
+    raw = json.dumps(rep).replace('"duration_s": 1.0', f'"duration_s": {const}', 1)
+    repo.write(f"{VDIR}/qualification/p-req.json", raw)
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", record(repo.reviewed, results={"p-req": PASS}))
+    repo.commit()
+    _refused(repo, "is not valid JSON")
+
+
+@pytest.mark.parametrize("mutate", [
+    lambda m: m["platforms"][0].update(checks=[["smoke"]]),
+    lambda m: m["platforms"][0].update(checks=[{"a": 1}, "smoke"]),
+    lambda m: m["checks"][0].update(id=["smoke"]),
+    lambda m: m["platforms"][0].update(id={"x": 1}),
+    lambda m: m.update(required_evidence=[["a"]]),
+    lambda m: m["sources"].update(pins=[1]),
+    lambda m: m.update(platforms=[1, None]),
+])
+def test_manifest_problems_never_raises_on_odd_types(mutate):
+    man = deepcopy(BASE)
+    mutate(man)
+    assert rc.manifest_problems(man, V)
+
+
+def test_crlf_record_is_read(accepted):
+    path = accepted.root / VDIR / rc.RECORD_NAME
+    path.write_bytes(path.read_text().replace("\n", "\r\n").encode())
+    accepted.commit()
+    code, out = accepted.accept()
+    assert code == rc.EXIT_OK, out
+
+
+def test_draft_heading_rule_is_the_first_h1_only(accepted):
+    text = record(accepted.reviewed) + "\n### Why the draft limitations were dropped\n\nx\n"
+    accepted.write(f"{VDIR}/{rc.RECORD_NAME}", text)
+    accepted.commit()
+    assert accepted.accept()[0] == rc.EXIT_OK
+    accepted.write(f"{VDIR}/{rc.RECORD_NAME}",
+                   record(accepted.reviewed).replace("# Maintainer record:",
+                                                     "# Maintainer record (draft):"))
+    accepted.commit()
+    _refused(accepted, "marked as a draft")
+
+
+def test_m4_accept_needs_makes_error_3(repo, monkeypatch):
+    monkeypatch.setenv("FAKE_M4", "crash-after-report")
+    code, out = repo.check()
+    assert code == rc.EXIT_INVALID and "Error 3" in out
+
+
+def test_timeout_kills_the_whole_process_group(repo):
+    import time
+    man = repo.man
+    child = ("import subprocess, sys, time; subprocess.Popen([sys.executable, '-c', "
+             "\"import time; time.sleep(2); open('grandchild-ran', 'w')\"]); time.sleep(30)")
+    man["checks"][0]["argv"] = [sys.executable, "-c", child]
+    man["checks"][0]["timeout_s"] = 0.5
+    repo.set_manifest(man)
+    repo.commit()
+    code, out = repo.check()
+    assert code == rc.EXIT_INVALID and "did not finish" in out
+    time.sleep(3)
+    assert not (repo.root / "grandchild-ran").exists()
+
+
+@pytest.mark.parametrize("what", ["file", "dir"])
+def test_check_refuses_a_symlinked_report_destination(repo, tmp_path, what):
+    target = tmp_path / "elsewhere"
+    target.mkdir()
+    qdir = repo.root / VDIR / "qualification"
+    if what == "dir":
+        os.symlink(target, qdir)
+    else:
+        qdir.mkdir()
+        os.symlink(target / "p-req.json", qdir / "p-req.json")
+    code, out = repo.check()
+    assert code == rc.EXIT_INVALID and "symbolic link" in out
+    assert list(target.iterdir()) == []
+
+
+def _draft_limitations(repo: Repo) -> None:
+    repo.write(f"{VDIR}/LIMITATIONS.md", "# Known limitations (DRAFT)\n")
+    repo.reviewed = repo.commit("draft limitations")
+
+
+def test_draft_evidence_is_refused_once_reports_exist(repo):
+    _draft_limitations(repo)
+    repo.report("p-req")
+    repo.write(f"{VDIR}/{rc.RECORD_NAME}", record(repo.reviewed, results={"p-req": PASS}))
+    repo.commit()
+    _refused(repo, "LIMITATIONS.md is marked as a draft")
+
+
+def test_draft_evidence_without_reports_stays_not_yet(repo):
+    _draft_limitations(repo)
+    code, out = repo.accept()
+    assert code == rc.EXIT_NOT_YET, out

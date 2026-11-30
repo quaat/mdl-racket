@@ -17,8 +17,8 @@ Limitations acknowledged: (yes, after reading LIMITATIONS.md)
 
 ## Platform results
 
-- linux-x86_64-racket-8.10-bc-ci (required): (PASS, FAIL or NOT RUN, as in qualification/linux-x86_64-racket-8.10-bc-ci.json)
-- linux-x86_64-racket-9.3-cs-ci (required): (PASS, FAIL or NOT RUN, as in qualification/linux-x86_64-racket-9.3-cs-ci.json)
+- linux-x86_64-racket-8.10-bc-ci (required): (PASS, FAIL or NOT RUN, as in qualification/linux-x86_64-racket-8.10-bc-ci.json, then the GitHub Actions run as `run <run id>`)
+- linux-x86_64-racket-9.3-cs-ci (required): (PASS, FAIL or NOT RUN, as in qualification/linux-x86_64-racket-9.3-cs-ci.json, then the GitHub Actions run as `run <run id>`)
 - linux-x86_64-racket-7.9-bc-local (reported, not required): (PASS, FAIL or NOT RUN, as in qualification/linux-x86_64-racket-7.9-bc-local.json)
 
 ## Notes
