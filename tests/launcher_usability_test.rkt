@@ -127,6 +127,42 @@
                        err)
    (check-false (regexp-match? #rx"Do you wish to leave" out))
 
+;; --- 5b. modified game files are refused before any output (both modes) ---
+   ;; A copy of the pinned game directory with one file changed: run-zork
+   ;; checks the 13 pinned SHA-256 hashes before the notice, with or without a
+   ;; save directory (the guide found that the plain launcher did not).
+   (define edited-root (build-path work "edited-game"))
+   (copy-directory/files upstream-game-dir edited-root)
+   (with-output-to-file (build-path edited-root "77np.mud") #:exists 'append
+     (lambda () (write-string ";")))
+   (for ([dir (list #f private-dir)])
+     (define out (open-output-string))
+     (check-exn (lambda (e) (and (exn:fail:zork-launcher? e)
+                                 (not (exn:fail:zork-launcher:missing-source? e))
+                                 (regexp-match? #rx"pinned game file hash mismatch: 77np.mud"
+                                                (exn-message e))
+                                 (regexp-match? #rx"racket -l zork/sources" (exn-message e))))
+                (lambda () (run-zork #:input (open-input-string "quit\ny\n") #:output out
+                                     #:source-root edited-root #:game-save-dir dir))
+                (format "save dir ~a" dir))
+     (check-equal? (get-output-string out) "" (format "save dir ~a" dir)))
+   (check-equal? (directory-list private-dir) '())
+   ;; The unchanged copy plays.
+   (define pristine-root (build-path work "pristine-game"))
+   (copy-directory/files upstream-game-dir pristine-root)
+   (check-equal? (zork-result-kind
+                  (run-zork #:input (open-input-string "quit\ny\n") #:output (open-output-string)
+                            #:source-root pristine-root #:notice? #f
+                            #:clock (make-fixed-mdl-clock 250776000) #:time-zone 'utc))
+                 'quit)
+
+   ;; --- 5c. an unknown option is reported once, as a usage error ----------------
+   (let-values ([(status out err) (run-cli "" "--bogus")])
+     (check-equal? status 2)
+     (check-equal? out "")
+     (check-regexp-match #rx"^zork: unknown switch: --bogus" err)
+     (check-false (regexp-match? #rx"zork: zork:" err) err))
+
    ;; --- 6. a valid private directory still plays (and is not refused) --------
    (define-values (ok-status ok-out ok-err)
      (run-cli "quit\ny\n" "--game-save-dir" (path->string private-dir)

@@ -213,8 +213,10 @@ MDL
 ;; (Before #196 the CHECKED call was a strict failure here.)
 (let ()
   (define out (open-output-string))
+  ;; A toy game, not the pinned one: the pinned-file check (#234) is off.
   (define result (run-zork #:input (open-input-string "go\n") #:output out
-                           #:source-root root #:notice? #f))
+                           #:source-root root #:notice? #f
+                           #:verify-pinned-files? #f))
   (check-equal? (zork-result-kind result) 'quit)
   (check-equal? (get-output-string out) "booted\ns\n7\n"))
 ;; the replay host never enables it either: the same game reaches its QUIT.
