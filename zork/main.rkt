@@ -124,6 +124,9 @@
     (missing-source-error "~a not found in ~a\n~a" entry-file root missing-sources-advice))
   ;; #214 Stage C: an unusable game save directory is refused before the
   ;; notice or the game, not after the game has started.
+  ;; A non-path value is a programming error, as before (contract).
+  (when (and game-save-dir (not (path-string? game-save-dir)))
+    (raise-argument-error 'run-zork "(or/c #f path-string?)" game-save-dir))
   (when game-save-dir
     (define problem (game-save-dir-problem game-save-dir root))
     (when problem (launcher-error "~a" problem)))

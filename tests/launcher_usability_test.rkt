@@ -31,8 +31,10 @@
   (define readers
     (list (thread (lambda () (set! out-text (port->string out))))
           (thread (lambda () (set! err-text (port->string err))))))
-  (write-string stdin-text in)
-  (close-output-port in)
+  ;; A child refused at startup may exit before reading its input.
+  (with-handlers ([exn:fail:filesystem? void])
+    (write-string stdin-text in)
+    (close-output-port in))
   (unless (sync/timeout 300 proc)
     (subprocess-kill proc #t)
     (fail (format "cli ~s: no exit within 300 s" args)))
@@ -74,6 +76,13 @@
    ;; Nothing was created in the refused directories.
    (check-false (directory-exists? missing))
    (check-equal? (directory-list open-dir) '())
+   (check-equal? (directory-list private-dir) '())          ; the `..` case
+   (check-false (file-exists? (build-path upstream-game-dir "zork-game.save")))
+   ;; An empty path is a one-line usage error too.
+   (let-values ([(status out err) (run-cli "" "--game-save-dir" "" "--fixed-clock" epoch)])
+     (check-equal? status 2 err)
+     (check-equal? out "")
+     (check-equal? err "zork: game save directory must be a non-empty path\n"))
 
    ;; --- 2. run-zork refuses the same directories before printing -------------
    (for ([dir (list missing open-dir dotdot upstream-game-dir)])
@@ -86,6 +95,10 @@
                                      #:game-save-dir dir))
                 (format "~a" dir))
      (check-equal? (get-output-string out) "" (format "~a" dir)))
+   ;; A non-path value stays a contract error of run-zork.
+   (check-exn exn:fail:contract?
+              (lambda () (run-zork #:input (open-input-string "") #:output (open-output-string)
+                                   #:game-save-dir 5)))
 
    ;; --- 3. missing sources name the player fetch command ---------------------
    (check-exn (lambda (e) (and (exn:fail:zork-launcher:missing-source? e)

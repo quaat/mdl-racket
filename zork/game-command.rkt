@@ -91,14 +91,21 @@
 
 ;; #214 Stage C: the launchers check a game save directory before they print
 ;; anything, with the checks game-command-play itself makes when it starts
-;; (and still makes). #f for a usable directory, otherwise a one-line
-;; problem that starts with "game save directory".
+;; (and still makes). #f for a usable directory, otherwise a problem that
+;; starts with "game save directory". Any failure counts as a problem.
 (define (game-save-dir-problem dir [root zork-default-source-root])
-  (with-handlers ([exn:fail?
-                   (lambda (e)
-                     (regexp-replace #rx"^game-command-record-run: " (exn-message e) ""))])
-    (private-game-dir dir root #:label "game save directory")
-    #f))
+  (cond
+    [(not (path-string? dir)) "game save directory must be a non-empty path"]
+    [else
+     (with-handlers ([exn:fail?
+                      (lambda (e)
+                        (define m (regexp-replace #rx"^game-command-record-run: "
+                                                  (exn-message e) ""))
+                        (if (regexp-match? #rx"^game save directory" m)
+                            m
+                            (string-append "game save directory: " m)))])
+       (private-game-dir dir root #:label "game save directory")
+       #f)]))
 
 (define (no-write-guard parent)
   (make-security-guard

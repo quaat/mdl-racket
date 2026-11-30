@@ -3273,7 +3273,10 @@ Status: accepted for this slice (2026-11-30, issue #214, Stage C).
      same checks `game-command-play` makes when it starts (no `..`, the
      directory exists, is outside `.cache/upstream` and the game directory,
      and is mode 0700), labelled "game save directory". It returns `#f` or
-     a one-line problem. `game-command-play` and every save still make
+     a problem that starts with "game save directory" (an empty or
+     non-path value is "must be a non-empty path"; any other failure, for
+     example an unsearchable parent, is prefixed "game save directory: ").
+     `run-zork` still raises a contract error for a non-path value. `game-command-play` and every save still make
      their own checks (ADR-0070 unchanged).
   2. `zork/cli.rkt` runs it after option parsing, before the notice and the
      game: a problem is a usage error (exit 2, `zork: game save directory
