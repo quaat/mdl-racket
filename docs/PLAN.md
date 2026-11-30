@@ -8,7 +8,8 @@ See the [language plan](conformance/PLAN.md) and [status](conformance/STATUS.md)
 ## After M4
 
 The prioritized backlog for the Zork release, extended gameplay fidelity and
-general MDL conformance is in [POST-M4-PLAN](POST-M4-PLAN.md).
+general MDL conformance is in [POST-M4-PLAN](POST-M4-PLAN.md); the release
+stages and acceptance criteria are in [RELEASE-PLAN](RELEASE-PLAN.md).
 
 ## Definition of done
 

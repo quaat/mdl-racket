@@ -20,6 +20,10 @@ and C (#177) continue separately and do not gate the release.
 
 ## A. Zork release readiness
 
+Refined on 2026-11-30, after the M4 acceptance, into stages, findings and
+acceptance criteria in [RELEASE-PLAN](RELEASE-PLAN.md); the release
+acceptance mechanism is ADR-0066. The table below is the original list.
+
 Goal: a stable release candidate of the pinned December 1977 game that a
 person can install and play from the documentation alone.
 
@@ -52,8 +56,8 @@ pass by editing the M4 record.
 
 - **The M4 record is preserved.** `docs/evidence/M4/R5-MAINTAINER-RECORD.md`
   and its reviewed commit are never edited, re-dated or re-pointed. The
-  accepted revision is identified by its commit and by the milestone tag
-  proposed at acceptance.
+  accepted revision is identified by its commit and by the annotated tag
+  `m4-accepted` (created 2026-11-30, never moved).
 - **Every change after acceptance** must keep the four technical terms:
   `make m4-check` exits 0 with SCENARIO_PARITY, GAMEPLAY_RELIABILITY,
   PLAYABLE and FULL_COMPLETION PASS. The hosted reference job runs
@@ -70,9 +74,10 @@ pass by editing the M4 record.
   on each supported Racket (BC and CS); and a new, separate maintainer
   record for the release, citing the M4 record as its baseline. How that
   release record is declared and checked (a release manifest and gate of
-  its own, so that the M4 requirement list stays as accepted) is a design
-  task under #214 and needs a maintainer decision before the first release
-  candidate.
+  its own, so that the M4 requirement list stays as accepted) was set by
+  the maintainer on 2026-11-30 and is designed in ADR-0066
+  (`make release-check`, `make release-accept`,
+  `docs/evidence/releases/<version>/`).
 - **Changes to what M4 requires** (a new gameplay baseline version, a new
   accepted deviation) remain maintainer decisions recorded in ADR-0063 and
   in a baseline approval; they do not alter the M4 record either.
