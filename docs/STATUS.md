@@ -28,6 +28,14 @@ which works and lists seven Stage A findings.
 | A8 persistence robustness (#216, release blocker) | NOT RUN |
 | A7 release candidate `v0.1.0-rc.1` | blocked on A1–A6, A8 |
 
+**#218 (ADR-0067):** a `#lang mdl` module no longer prints top-level
+results, and DrRacket's interactions window refuses input in such a module
+(with a hint on how to leave). The M4 record's row "`#lang mdl` modules in
+DrRacket: Work" ([DRRACKET-MANUAL-CHECK](evidence/M4/DRRACKET-MANUAL-CHECK.md),
+2026-11-23) describes the earlier behaviour and is superseded for later
+revisions; a manual DrRacket re-check is NOT RUN. The game path
+`(require zork) (run-zork)` does not use `#lang mdl` and is unaffected.
+
 ## M4 acceptance (2026-11-30)
 
 **M4 is accepted.** Accepted revision: `main`
