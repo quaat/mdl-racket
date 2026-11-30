@@ -4,7 +4,7 @@
 set -u
 P=$1
 case "$P" in "${TMPDIR:-/tmp}"/*) ;; *) echo "refusing: $P is not a disposable copy under \$TMPDIR" >&2; exit 2;; esac
-cd "$P"
+cd "$P" || { echo "refusing: no player copy at $P" >&2; exit 2; }
 export PLTCOLLECTS=":$P"
 CO=$P/.cache/upstream/mdlzork
 F=$CO/mdlzork_771212/patched_confusion/77defs.mud

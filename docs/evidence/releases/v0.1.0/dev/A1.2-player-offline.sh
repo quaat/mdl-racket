@@ -10,7 +10,7 @@ bad=0
 step() { want=$1; shift; echo; echo "\$ $*"; "$@"; got=$?
   echo "[exit $got, expected $want]"
   [ "$got" = "$want" ] || { echo "UNEXPECTED EXIT STATUS"; bad=1; }; }
-cd "$P"
+cd "$P" || { echo "refusing: no player copy at $P" >&2; exit 2; }
 export PLTCOLLECTS=":$P"
 echo "== offline: repeat run on the fetched copy"
 step 0 racket -l zork/sources -- fetch
