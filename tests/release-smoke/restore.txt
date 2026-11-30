@@ -1,0 +1,27 @@
+81prim.mud loaded
+77defs.mud loaded
+77makstr.mud loaded
+81tell-repl.mud loaded
+77act1.mud loaded
+77act2.mud loaded
+77act3.mud loaded
+77rooms.mud loaded
+77patch.mud loaded
+77np.mud loaded
+78melee.mud loaded
+77dung.mud loaded
+Welcome to Dungeon.
+This version created December 12.
+
+You are in an open field west of a big white house, with a boarded
+front door.
+There is a small mailbox here.
+>Restored.
+You are facing the north side of a white house.  There is no door here,
+and all the windows are barred.
+>You are carrying:
+A leaflet
+>
+Your score would be 0 [total of 500 points], in 6 moves.
+This score gives you the rank of Beginner.
+Do you wish to leave the game? (Y is affirmative): 

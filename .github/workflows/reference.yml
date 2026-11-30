@@ -204,3 +204,41 @@ jobs:
             artifacts/ci-logs/
             artifacts/m4-check/
             artifacts/scenario-divergence/
+
+  # #214 A5: the release smoke test (scripts/release_smoke.sh) on both
+  # pinned Racket images: a clone of the commit installed with `raco pkg
+  # install --link` into an empty package scope, the game fetched with
+  # `racket -l zork/sources -- fetch`, then save and restore across fresh
+  # command-line and run-zork processes, against tests/release-smoke/*.txt.
+  release-smoke:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - racket/racket:8.10-bc@sha256:8c527e0cca4650a6bdd73f3f73fe203ede6317c82f3f3f33bc861cec981e8b2d
+          - racket/racket:9.3@sha256:9e175f049faa155ca5137dcb6d56799a7511072495271c56d4778e0639e6e3af
+    container:
+      image: ${{ matrix.image }}
+    timeout-minutes: 30
+    steps:
+      - name: Install Git and make
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git make ca-certificates
+      - uses: actions/checkout@v4
+      - name: Trust the checkout (the container runs as another user)
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: Record the Racket implementation
+        run: racket -e '(printf "Racket ~a [~a]\n" (version) (system-type (quote vm)))'
+      - name: Install Racket test libraries
+        run: raco pkg install --auto --no-docs rackunit-lib
+      - name: Release smoke, installation
+        run: make release-smoke-install
+      - name: Release smoke, persistence
+        run: make release-smoke-persistence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-smoke-${{ strategy.job-index }}
+          path: artifacts/release-smoke/

@@ -198,6 +198,12 @@ external); package-contents check; install from the packaged artifact;
 release smoke test through the public install and launch paths (install,
 acquire sources, boot, short fixed route, save, restore in a fresh process,
 quit, compared with a committed transcript); release notes and changelog.
+*Status (2026-11-30):* the release smoke test exists as `make
+release-smoke-install` and `make release-smoke-persistence`
+(`scripts/release_smoke.sh`, transcripts in `tests/release-smoke/`). It
+installs a clone of the committed HEAD as the README does, a linked install
+of the clone; installing from a packaged artifact waits for the artifact
+decision (packaging check, still pending).
 
 ### README
 
@@ -227,9 +233,11 @@ Designed in ADR-0066. Summary:
   defaults to `v0.1.0-rc.1`), in `scripts/release_check.py`; how to run
   them is in [TESTING](TESTING.md#release-214-a7-release-qualification-and-acceptance-2026-11-30).
   The proposed [v0.1.0-rc.1 manifest](evidence/releases/v0.1.0-rc.1/release-manifest.json)
-  declares the platforms above and marks the installation, usability,
-  persistence, packaging and licensing checks `pending-stage-X`, so no
-  platform qualifies until those checks exist. No hosted job runs
+  declares the platforms above. Installation, usability and persistence
+  are real checks (`make release-smoke-install`, `make
+  test-release-usability`, `make release-smoke-persistence`); packaging and
+  licensing are still `pending-stage-F`, so no platform qualifies until they
+  exist. No hosted job runs
   `make m4-accept` yet: a CI qualification needs full history and tags
   and a timeout for the per-prefix protocol.
 

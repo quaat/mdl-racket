@@ -46,8 +46,11 @@ qualified commit.
 
 ## Release checks not yet real
 
-The release manifest marks the installation, usability, persistence,
-packaging and licensing checks `pending-stage-X`. Until each is a real
-check, `make release-check` reports it NOT RUN and no platform qualifies.
+The release manifest marks the packaging and licensing checks
+`pending-stage-F`. Until each is a real check, `make release-check` reports
+it NOT RUN and no platform qualifies. The installation check covers the
+README's linked install of a clone, not an install from a packaged
+artifact. The usability check is automated only: the manual DrRacket check
+is not part of it.
 No artifact, `SHA256SUMS` or `PROVENANCE.json` exists for this candidate
 yet (packaging is Stage F).

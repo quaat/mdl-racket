@@ -34,7 +34,34 @@ precondition, 2 usage, 3 NOT RUN (a pending placeholder) or dry run;
 `accept` 0 accepted, 1 refused, 2 usage, 3 not yet (a required report, the
 record or required evidence not committed). Through make a non-zero exit
 shows as `Error N` and make exits 2. With the proposed rc.1 manifest every
-platform has five pending placeholders, so `check` cannot exit 0 yet.
+platform still has two pending placeholders (packaging and licensing), so
+`check` cannot exit 0 yet.
+
+The three release checks that are real (#214):
+
+- `make test-release-usability`: `launcher_test`,
+  `launcher_usability_test`, `lang_module_printing_test`,
+  `readme_examples_test` and `persistence_cli_test` (about 4 min). The
+  manual DrRacket check stays a maintainer item.
+- `make release-smoke-install` and `make release-smoke-persistence`
+  (`scripts/release_smoke.sh`, under a minute each). Each clones the
+  committed HEAD into a new directory under `$TMPDIR` and installs it with
+  `raco pkg install --auto --link --name mdl-racket` into an empty
+  `PLTADDONDIR`, with `PLTCOLLECTS` unset. It then runs `racket -l
+  zork/sources -- fetch`, which needs network to github.com, or with
+  `RELEASE_SMOKE_SOURCES=<mdlzork checkout>` copies a checkout and only
+  verifies it (not the player path).
+  - `install` checks the verifier, `--help`, `(require zork)` and a session
+    that quits at once.
+  - `persistence` saves on the command line with `--game-save-dir` on the
+    fixed clock, then restores in a fresh command-line process and in a
+    fresh `run-zork` process.
+
+  Transcripts are compared byte for byte with `tests/release-smoke/*.txt`,
+  which are regression goldens recorded from this runtime and reviewed by
+  hand. SAVE/RESTORE parity with Confusion is the M4 C3 evidence. Logs are
+  in `artifacts/release-smoke/<mode>/`. Exit 0 PASS, 1 FAIL with the step and
+  a diff, 2 usage.
 
 Tests: `tests/test_release_check.py` in `make test-python`, offline. Each
 case builds a temporary git repository (an M4 baseline tagged
