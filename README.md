@@ -111,19 +111,15 @@ comparison against a native Confusion run of the same pinned files.
 
 ## Quick start
 
-Prerequisites for playing: **Racket BC** and `git`. Developers also need
+Prerequisites for playing: **Racket** and `git`. Developers also need
 `make` and Python 3.9 or later (see
 [development and contribution](#development-and-contribution)).
 
-> **Racket CS is not yet supported.** The default download from
-> racket-lang.org is Racket CS (9.x). The tested configurations are Racket
-> 7.9 BC (Debian 11's `racket` package) and 8.10 BC (the
-> `racket/racket:8.10-bc` container); choose the BC implementation of a
-> release from the [Racket downloads](https://download.racket-lang.org/all-versions.html).
-> The output-port difference that broke Racket CS
-> ([#181](https://github.com/quaat/mdl-racket/issues/181)) is fixed and the
-> smoke tests pass on 9.3 CS in hosted CI, but the game checks have not yet
-> been run on CS; see [supported environments](#supported-environments).
+> **Tested Racket versions:** 7.9 BC (Debian 11's `racket` package), 8.10
+> BC and 9.3 CS (the default download from racket-lang.org is CS). On 9.3
+> CS the game checks (`make m4-check`) pass in hosted CI; DrRacket and the
+> longest per-turn scenario runs have not been tried on CS yet. Other
+> versions are untested; see [supported environments](#supported-environments).
 
 ```bash
 git clone https://github.com/quaat/mdl-racket.git
@@ -469,12 +465,12 @@ Only configurations with recorded evidence are listed.
 |---|---|---|
 | Linux x86_64, Racket 7.9 BC | full local M4 acceptance gate; manual DrRacket checks | verified |
 | Linux x86_64, Racket 8.10 BC (`racket/racket:8.10-bc` container) | hosted CI: smoke tests and conformance on every push; native reference scenarios on pull requests | verified (CI) |
-| Linux x86_64, Racket 9.3 CS (`racket/racket:9.3` container, pinned by digest) | hosted CI: smoke tests on every push ([#181](https://github.com/quaat/mdl-racket/issues/181) fixed); game checks not yet run | not yet supported |
+| Linux x86_64, Racket 9.3 CS (`racket/racket:9.3` container, pinned by digest) | hosted CI: smoke tests on every push ([#181](https://github.com/quaat/mdl-racket/issues/181) fixed); pinned-source tests and `make m4-check` (all four M4 terms PASS) on pull requests ([#230](https://github.com/quaat/mdl-racket/pull/230)). Not run on CS: the per-turn scenario runs (`make m4-scenarios-per-prefix`), DrRacket, a local machine | verified (CI) |
 | Other Racket CS versions | none | not tested |
 | macOS, Windows | none | not tested |
 
-Establishing Racket CS as a supported, tested configuration is part of the
-v0.1.0 release work.
+Which configurations the v0.1.0 release requires is decided in the
+release work ([#214](https://github.com/quaat/mdl-racket/issues/214)).
 
 ## Project status and limitations
 
