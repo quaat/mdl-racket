@@ -1,0 +1,278 @@
+{
+  "schema_version": 1,
+  "version": "v0.1.0-rc.1",
+  "note": "PROPOSED by the orchestrator on 2026-11-30 (ADR-0066, #214 A7); not approved by the maintainer. Checks with status pending-stage-X are placeholders: release-check reports them NOT RUN, so no candidate can qualify until they are real checks. The maintainer approves the platform matrix and the check list by accepting a qualified commit in MAINTAINER-RECORD.md.",
+  "m4_baseline": {
+    "tag": "m4-accepted",
+    "commit": "523f2e5c610fb9eef251af7c302af41a028786ab",
+    "record": "docs/evidence/M4/R5-MAINTAINER-RECORD.md",
+    "record_reviewed_commit": "d63489884e7cb05284b5c05f3c7915b318133b8e",
+    "manifest": "tests/scenarios/m4-manifest.json"
+  },
+  "sources": {
+    "lock_file": "sources.lock.json",
+    "pins": {
+      "mit_zork": "d94501340842e006791fce0757dc0043b8ec8916",
+      "mdlzork": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3"
+    },
+    "game_files": {
+      "commit": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3",
+      "directory": "mdlzork_771212/patched_confusion",
+      "manifest_source": "zork/pinned-game-manifest.rkt",
+      "files": [
+        {
+          "name": "77loadall.mud",
+          "sha256": "389da842abe67e75523afb8e1ff1350f26375f5470b7dab167805f4a611e08aa"
+        },
+        {
+          "name": "81prim.mud",
+          "sha256": "8d0e9365109f3583a7d232a60fb893e274bb6a9e225c826178dc38e026c6c571"
+        },
+        {
+          "name": "77defs.mud",
+          "sha256": "566ebcc32be9b9226dd7cefd77a517583eebab80a03f452df39e13b85eed734e"
+        },
+        {
+          "name": "77makstr.mud",
+          "sha256": "49ef04ce6c4c22c33c8e98b4ac5803f5ea5efb09d8a42050fb735d4722c004b5"
+        },
+        {
+          "name": "81tell-repl.mud",
+          "sha256": "ea57d8d4bb468f799a4c0b7194fc45e8d59606468d61f52fbb46defc8f377e4b"
+        },
+        {
+          "name": "77act1.mud",
+          "sha256": "fd1bde71f7d356ccd28c3fd73236e1d0ec2cb6a001d4be816a3d2011aecd0ee8"
+        },
+        {
+          "name": "77act2.mud",
+          "sha256": "b1efdaa199be939d5bae046776563bb6b5ef8ca054c17f4ff0d75a74e35693bb"
+        },
+        {
+          "name": "77act3.mud",
+          "sha256": "de4f6f15163ea99157ad0027cd815385e6f17d6d516384052ebe4cc35b133164"
+        },
+        {
+          "name": "77rooms.mud",
+          "sha256": "e89337af98565292f84cfb10e9239924e99918325c9e1ac39b6bce692f5aff94"
+        },
+        {
+          "name": "77patch.mud",
+          "sha256": "c13c86c87d59f6e18adb21ced26580ea6520a3af8f7121cd2ad703fb1879a924"
+        },
+        {
+          "name": "77np.mud",
+          "sha256": "ac9ffe1b8c2418e6a1d03d64a812bfca73e856632493c6346b4ed633adcb2605"
+        },
+        {
+          "name": "78melee.mud",
+          "sha256": "6b5fe49bdaceeb1e623d229f230bbae5e6f560b8298e3837d2deff9af29fb705"
+        },
+        {
+          "name": "77dung.mud",
+          "sha256": "c103d4acfacf72deedc5f31cbd5bb165d8e5ec6536dfbf2bf6845d0933c5b01d"
+        }
+      ]
+    }
+  },
+  "platforms": [
+    {
+      "id": "linux-x86_64-racket-8.10-bc-ci",
+      "required": true,
+      "os": "linux",
+      "arch": "x86_64",
+      "racket_version": "8.10",
+      "racket_vm": "bc",
+      "runner": "github-actions",
+      "checks": [
+        "smoke",
+        "test-historical",
+        "test-python",
+        "test-manual",
+        "m4-check",
+        "m4-accept",
+        "installation",
+        "usability",
+        "persistence",
+        "packaging",
+        "licensing"
+      ],
+      "note": "The regression reference (racket/racket:8.10-bc, pinned by digest in .github/workflows). Needs a release-qualification job with full history and tags (the M4 baseline commit must be present) and a timeout that covers m4-accept's per-prefix protocol (about 100 min on CS); no hosted job runs m4-accept today."
+    },
+    {
+      "id": "linux-x86_64-racket-9.3-cs-ci",
+      "required": true,
+      "os": "linux",
+      "arch": "x86_64",
+      "racket_version": "9.3",
+      "racket_vm": "cs",
+      "runner": "github-actions",
+      "checks": [
+        "smoke",
+        "test-historical",
+        "test-python",
+        "test-manual",
+        "m4-check",
+        "m4-accept",
+        "installation",
+        "usability",
+        "persistence",
+        "packaging",
+        "licensing"
+      ],
+      "note": "racket/racket:9.3, pinned by digest (smoke-cs, game-cs). Needs a release-qualification job with full history and tags (the M4 baseline commit must be present) and a timeout that covers m4-accept's per-prefix protocol (about 100 min on CS); no hosted job runs m4-accept today."
+    },
+    {
+      "id": "linux-x86_64-racket-7.9-bc-local",
+      "required": false,
+      "os": "linux",
+      "arch": "x86_64",
+      "racket_version": "7.9",
+      "racket_vm": "bc",
+      "runner": "local",
+      "checks": [
+        "smoke",
+        "test-historical",
+        "test-python",
+        "test-manual",
+        "m4-check",
+        "m4-accept",
+        "installation",
+        "usability",
+        "persistence",
+        "packaging",
+        "licensing"
+      ],
+      "note": "The maintainer's local developer machine: reported, not required (RELEASE-PLAN Stage B)."
+    }
+  ],
+  "checks": [
+    {
+      "id": "smoke",
+      "category": "regression",
+      "description": "Racket smoke and unit suite (the hosted CI smoke job).",
+      "status": "active",
+      "kind": "command",
+      "timeout_s": 3600,
+      "argv": [
+        "bash",
+        "scripts/test_racket.sh"
+      ]
+    },
+    {
+      "id": "test-historical",
+      "category": "regression",
+      "description": "Tests that need the pinned sources, including make sources (fetch and the 15-file SHA-256 verification) and the #216 save-failure tests.",
+      "status": "active",
+      "kind": "command",
+      "timeout_s": 3600,
+      "make": "test-historical"
+    },
+    {
+      "id": "test-python",
+      "category": "regression",
+      "description": "Python unit tests (harness, m4-check and release-check logic, corpus policy).",
+      "status": "active",
+      "kind": "command",
+      "timeout_s": 1800,
+      "make": "test-python"
+    },
+    {
+      "id": "test-manual",
+      "category": "conformance",
+      "description": "MDL manual example corpus gate (known gaps are tracked, not counted as passes).",
+      "status": "active",
+      "kind": "command",
+      "timeout_s": 1800,
+      "make": "test-manual"
+    },
+    {
+      "id": "m4-check",
+      "category": "m4",
+      "description": "make m4-check: exit 0 with SCENARIO_PARITY, GAMEPLAY_RELIABILITY, PLAYABLE and FULL_COMPLETION PASS.",
+      "status": "active",
+      "kind": "m4-check",
+      "timeout_s": 7200,
+      "make": "m4-check"
+    },
+    {
+      "id": "m4-accept",
+      "category": "m4",
+      "description": "make m4-accept (it includes the per-prefix protocol): exit 3 with M4_ACCEPTED NOT YET whose only reason is the M4 revision binding; any other unmet M4 requirement fails.",
+      "status": "active",
+      "kind": "m4-accept",
+      "timeout_s": 14400,
+      "make": "m4-accept"
+    },
+    {
+      "id": "installation",
+      "category": "installation",
+      "description": "Install from the packaged artifact through the documented path only, on a clean machine, then acquire the sources.",
+      "status": "pending-stage-F",
+      "reason": "No release installation check exists yet: A1.3 (package name), A1.4 (what a player install compiles) and A1.5 (source-root search) are open, and the packaged artifact is Stage F."
+    },
+    {
+      "id": "usability",
+      "category": "usability",
+      "description": "CLI and DrRacket launch paths: startup, flushing and newlines, Ctrl-C, EOF, quit, exit codes, launcher diagnostics (#218).",
+      "status": "pending-stage-C",
+      "reason": "The Stage C regression set is not declared as a gate yet."
+    },
+    {
+      "id": "persistence",
+      "category": "persistence",
+      "description": "Release smoke through the public install and launch paths: boot, short fixed route, save, restore in a fresh process (CLI and DrRacket), quit, compared with a committed transcript.",
+      "status": "pending-stage-F",
+      "reason": "The #216 save-failure tests run in test-historical; the end-to-end release persistence smoke through the installed launch paths does not exist yet."
+    },
+    {
+      "id": "packaging",
+      "category": "packaging",
+      "description": "Reproducible package build; package-contents check (no game sources, no Confusion, A1.7); artifact checksums and provenance.",
+      "status": "pending-stage-F",
+      "reason": "Packaging is Stage F; no artifact is declared."
+    },
+    {
+      "id": "licensing",
+      "category": "licensing",
+      "description": "Licence review of everything that can enter an artifact (runtime MIT-0; Confusion GPLv3 and the game sources stay external).",
+      "status": "pending-stage-F",
+      "reason": "The licensing review is Stage F."
+    }
+  ],
+  "required_evidence": [
+    "LIMITATIONS.md",
+    "MAINTAINER-RECORD-TEMPLATE.md",
+    "TECHNICAL-REPORT.md"
+  ],
+  "permitted_deviations": [
+    {
+      "id": "m4-accepted-deviations",
+      "description": "The semantic deviations accepted in the M4 record, with the scope, evidence and consequences stated there.",
+      "reference": "docs/evidence/M4/R5-MAINTAINER-RECORD.md"
+    },
+    {
+      "id": "release-limitations",
+      "description": "The known limitations of this candidate.",
+      "reference": "docs/evidence/releases/v0.1.0-rc.1/LIMITATIONS.md"
+    }
+  ],
+  "maintainer_acceptance": {
+    "record": "MAINTAINER-RECORD.md",
+    "template": "MAINTAINER-RECORD-TEMPLATE.md",
+    "required_fields": [
+      "Version",
+      "Reviewed commit",
+      "Decision",
+      "Accepted by",
+      "Date",
+      "Limitations acknowledged"
+    ],
+    "required_sections": [
+      "Platform results"
+    ],
+    "decision": "ACCEPTED",
+    "policy": "Written and committed by the maintainer only, on a descendant of the reviewed commit whose diff is confined to qualification/, TECHNICAL-REPORT.md, SHA256SUMS, PROVENANCE.json and MAINTAINER-RECORD.md in this directory (ADR-0066). make release-accept checks its form and binding, never its truth. Not the template, not a draft, not a symbolic link, not a copy of another version's record."
+  },
+  "artifacts": []
+}

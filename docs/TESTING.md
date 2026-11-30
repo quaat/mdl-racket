@@ -1,5 +1,73 @@
 # Test strategy, reference capture, and parity contract
 
+## Release #214 A7: release qualification and acceptance (2026-11-30)
+
+ADR-0066, implemented in `scripts/release_check.py`; proposed, not yet
+accepted by the maintainer. Neither target is part of `make test`, `make
+m4-check` or CI.
+
+```bash
+make release-check PLATFORM=linux-x86_64-racket-7.9-bc-local   # one platform, this commit
+make release-check PLATFORM=<id> RELEASE_CHECK_ARGS=--dry-run  # the plan only (exit 3)
+make release-accept                                            # validate the committed evidence
+python scripts/release_check.py template --version v0.1.0-rc.1 [--check]
+```
+
+`RELEASE_VERSION` (default `v0.1.0-rc.1`) names the directory
+`docs/evidence/releases/<version>/`. `release-check` runs on a clean,
+committed checkout with full history (the M4 baseline commit present), on
+the toolchain the platform declares, and takes hours: it runs every check
+of the platform, including `make m4-check` and `make m4-accept` (which
+includes the per-prefix protocol). It writes
+`qualification/<platform-id>.json` beside the manifest and logs to
+`artifacts/release-check/<version>/<platform-id>/`. Run every platform on
+the same reviewed commit, then commit the reports (with
+`TECHNICAL-REPORT.md`) on a descendant; the maintainer commits
+`MAINTAINER-RECORD.md`, written from `MAINTAINER-RECORD-TEMPLATE.md`; then
+`make release-accept`. Script exit codes: `check` 0 PASS, 1 FAIL or refused
+precondition, 2 usage, 3 NOT RUN (a pending placeholder) or dry run;
+`accept` 0 accepted, 1 refused, 2 usage, 3 not yet (a required report, the
+record or required evidence not committed). Through make a non-zero exit
+shows as `Error N` and make exits 2. With the proposed rc.1 manifest every
+platform has five pending placeholders, so `check` cannot exit 0 yet.
+
+Tests: `tests/test_release_check.py` in `make test-python`, offline. Each
+case builds a temporary git repository (an M4 baseline tagged
+`m4-accepted`, a reviewed commit with the release directory, an acceptance
+commit) with an isolated git configuration. `accept`: the positive path;
+not yet for a missing record, an uncommitted record, a missing required
+report or evidence file; refused for reports naming different commits, a
+record naming another commit, a reviewed commit that is not an ancestor, a
+FAIL report, a report with a NOT RUN check, a result that does not follow
+from its checks, a report passing a pending check, tampered tree, version,
+toolchain, artifacts or manifest hash, an unknown file in `qualification/`,
+any changed path outside the allowlist (code, README, LIMITATIONS, other
+files in the version directory), a manifest changed after review, a dirty
+tree, skip-worktree and assume-unchanged flags, the template as record
+(with and without its marker line, partly filled), three forms of draft,
+another version's record copied, a symbolically linked record or report,
+each missing field, bad field values, duplicate fields, a field inside an
+HTML comment, uncited platform results, an unknown manifest key, a wrong
+schema version, a stale template, a non-empty `SHA256SUMS` without
+artifacts, declared artifacts, a moved `m4-accepted` tag, an edited M4
+record and drifted game-file hashes. Schema: 23 refusals. M4 rules on
+m4_check-shaped reports: the revision-binding reason alone passes; any
+other reason, alone or added, fails; the reason must name the record, its
+reviewed commit and a changed path; mode, exit code, commit, dirty flag,
+terms, checks and the per-prefix entry are each required. A drift guard
+builds the reason with `m4_check.m4_accepted_term` itself. `check` (real
+`make`, a fake Makefile whose m4 targets write reports): all PASS then
+accept; a pending placeholder (exit 3, then refused by accept); stop at
+the first FAIL and `--keep-going`; four M4 rule failures; a stale M4
+report never judged; `M4_CHECK_ARGS` from the environment ignored; refusals
+without a report for a dirty tree, a hidden index flag, five toolchain
+mismatches, an inconsistent or uncommitted manifest and an overridden
+`MAKE`; a check that edits a tracked file; a timeout; dry run; usage
+errors. The committed rc.1 files: schema, pins and the 13 hashes against
+`sources.lock.json` and `zork/pinned-game-manifest.rkt`, the M4 baseline
+fields, the pending placeholders, and the template (generated, and refused
+as a record).
+
 ## Release #214 A1.2/A1.6: player source acquisition in Racket (2026-11-30)
 
 `racket -l zork/sources -- fetch [--update]` (ADR-0069) clones only the

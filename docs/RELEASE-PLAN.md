@@ -222,6 +222,16 @@ Designed in ADR-0066. Summary:
   closed.
 - The agent prepares templates, manifests and evidence; it never writes,
   completes or signs the maintainer's acceptance.
+- Implemented (proposed, for review): `make release-check
+  PLATFORM=<platform-id>` and `make release-accept` (`RELEASE_VERSION`
+  defaults to `v0.1.0-rc.1`), in `scripts/release_check.py`; how to run
+  them is in [TESTING](TESTING.md#release-214-a7-release-qualification-and-acceptance-2026-11-30).
+  The proposed [v0.1.0-rc.1 manifest](evidence/releases/v0.1.0-rc.1/release-manifest.json)
+  declares the platforms above and marks the installation, usability,
+  persistence, packaging and licensing checks `pending-stage-X`, so no
+  platform qualifies until those checks exist. No hosted job runs
+  `make m4-accept` yet: a CI qualification needs full history and tags
+  and a timeout for the per-prefix protocol.
 
 ## Not on the release path
 
