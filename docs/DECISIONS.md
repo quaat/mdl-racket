@@ -2951,6 +2951,101 @@ fail-closed validator, and no reuse of the M4 record.
   each refusal fires (missing report, wrong commit, extra delta, template
   as record, record of another version, dirty tree).
 
+### Implementation (branch `feat/214-release-accept`, 2026-11-30)
+
+Status of this ADR unchanged (proposed; the maintainer accepts it).
+`scripts/release_check.py` (`check`, `accept`, `template`), `make
+release-check PLATFORM=<id>` and `make release-accept` (`RELEASE_VERSION ?=
+v0.1.0-rc.1`; neither is part of another gate). Tests:
+`tests/test_release_check.py` (temporary git repositories; `check` runs real
+`make` against fake M4 targets). A proposed manifest for `v0.1.0-rc.1` with
+`LIMITATIONS.md` (draft) and the generated template; no record. Readings
+where this ADR left room, for review:
+
+- *`make m4-accept`'s exit 3.* GNU make reports a failed recipe as its own
+  exit 2, so the check requires make exit 2 and m4_check's JSON report
+  `exit_code` 3. The one accepted M4_ACCEPTED reason is the R5 record's
+  revision binding naming the record's own reviewed commit
+  (`d63489884e7c`, recorded in the manifest as `record_reviewed_commit`);
+  a changed M4 manifest, a dirty tree, an overridden MAKE or any other
+  reason fails. The report must also show the full mode (per-prefix, no
+  `--skip`, not `--scenarios-only`) and every declared check PASS.
+  `M4_CHECK_ARGS` is set on the command line, so the environment cannot add
+  `--skip`, and a stale report is deleted before each run.
+- *Both M4 targets run.* `make m4-accept` already includes the per-prefix
+  protocol and every `make m4-check` check, so running both costs about
+  25 minutes more per platform; it follows this ADR literally. No separate
+  `m4-scenarios-per-prefix` check is declared.
+- *M4 baseline integrity.* The M4 manifest and record must be byte-equal
+  to the baseline commit, which must be in the local history (a shallow
+  clone cannot qualify); `accept` also requires the `m4-accepted` tag to
+  point at it.
+- *Platform identity.* `check` refuses unless Racket's version and VM, the
+  OS, the architecture and the runner (`GITHUB_ACTIONS` for a CI platform,
+  its absence for a local one) are the platform's. A report records them
+  and `accept` checks them again.
+- *Placeholders.* A check with status `pending-stage-X` is NOT RUN, never
+  executed; `check` then exits 3 and `accept` refuses the report. Every
+  required platform must declare installation, usability, persistence,
+  packaging and licensing checks, so none can be dropped silently. The
+  rc.1 manifest has all five pending, so no platform can qualify yet.
+- *Partial runs.* No subset option. A run stops at the first FAIL (rest
+  NOT RUN) unless `--keep-going`; `--dry-run` writes nothing and exits 3.
+  Failing preconditions write no report.
+- *Accept exit codes.* 3 (not yet) when a required report, the record or a
+  required evidence file is not committed; 1 for any present but invalid
+  item (a FAIL or NOT RUN report included). Reports of platforms that are
+  not required may be present with any result, bound to the same commit and
+  cited in the record with that result.
+- *Artifacts.* None are declared before Stage F; `SHA256SUMS` and
+  `PROVENANCE.json` must then be absent or empty. A manifest that declares
+  artifacts is refused until rebuild verification exists.
+- *Record.* Required lines: `Version`, `Reviewed commit`, `Decision:
+  ACCEPTED`, `Accepted by`, `Date`, `Limitations acknowledged: yes`, and a
+  `## Platform results` section citing each committed report's platform and
+  result. Refused: the template (its marker line, or the template text, or
+  any of its placeholder lines), a draft (a draft marker, a heading with
+  "draft", a `Status:` draft line), a symbolic link (in the commit or the
+  working tree), and another version's record with only the version
+  changed. Read from `HEAD`; a working-tree record does not count.
+
+After the independent review of PR #231 (2026-11-30):
+
+- *M4 per-target timeout.* m4_check stops each target after
+  `--target-timeout` (default 1800 s), which the per-prefix protocol
+  exceeds on CS. M4 checks declare `m4_target_timeout_s` (rc.1: m4-check
+  2400, m4-accept 7200; outer `timeout_s` 10800 and 21600), passed in
+  `M4_CHECK_ARGS` and required equal to the report's
+  `mode.target_timeout_s`.
+- *Pinned interpreters and Makefile.* Every make check runs as `make -f
+  Makefile --no-print-directory PYTHON=<python> RACKET=<racket on PATH>`.
+  `check` refuses a `RACKET` environment variable naming another racket,
+  untracked files git does not ignore (this version's
+  `qualification/*.json` excepted), and an untracked `GNUmakefile` or
+  `makefile` even when ignored. Checks run in their own process group,
+  killed as a whole on timeout and after exit. A symbolically linked report
+  destination is refused before the run and again before writing.
+- *Reports tied to runs.* `accept` recomputes each active check's command
+  from the report's recorded python and racket paths and requires it
+  verbatim; a PASS M4 check must carry its m4_check report path and SHA-256;
+  a CI platform's report must name `GITHUB_RUN_ID`, `GITHUB_REPOSITORY` and
+  a `GITHUB_SHA` equal to the qualified commit (also checked by `check`).
+  `m4-accept` PASS also needs make's `[... m4-accept] Error 3` line in the
+  log (GNU make, English messages), so a crash after the report is written
+  fails. Manifests and reports with duplicate keys or NaN/Infinity are
+  invalid JSON.
+- *Record read as rendered.* A record containing `<!--`, `-->`, a ```` ``` ````
+  fence or a `~~~` fence is refused outright. CRLF is read as LF. The
+  draft rule is the draft marker, a `Status:` line saying draft, or the
+  first H1 heading containing "draft". Each platform with a report is cited
+  on exactly one line `- <platform-id> (optional note): RESULT ...` with
+  that result first and no other result word; a CI platform's line also
+  names `run <GITHUB_RUN_ID>` (the template asks for it).
+- *Draft evidence.* Once a report exists (a reviewed commit is
+  established), a required Markdown evidence file marked as a draft is
+  refused; before that, `accept` stays NOT YET, which keeps the draft rc.1
+  `LIMITATIONS.md` acceptable on an unqualified commit.
+
 ## ADR-0067: `#lang mdl` modules do not print top-level results (#218)
 
 Status: accepted (design set by the maintainer, 2026-11-30; implemented
