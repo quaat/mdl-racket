@@ -4559,15 +4559,17 @@ without continuation markers uses the existing SAVE-call image format.
 
 ## `#lang mdl` module evaluation: no implicit result printing (issue #218; ADR-0067)
 
-**Manual.** The top-level loop is the only place where MDL prints the value
-of what it evaluates: chapter 2 ([§2.1](https://mdl-language.readthedocs.io/en/latest/02-read-evaluate-print/))
+**Manual.** The manual describes value printing as part of the top-level
+loop (an inference from these passages, confirmed for FLOAD by the probe
+below): chapter 2 ([§2.1](https://mdl-language.readthedocs.io/en/latest/02-read-evaluate-print/))
 describes the input passing through `READ`, then `EVAL`, then `PRINT` ("more
 like `READ`, `CRLF`, `EVAL`, `PRIN1`, `CRLF`"), and chapter 16
 ([§16.1](https://mdl-language.readthedocs.io/en/latest/16-errors-frames-etc/))
 describes `LISTEN` as "an infinite READ-EVAL-PRINT loop". `LOAD` and `FLOAD`
 (chapter 11, [§11.7.1–11.7.2](https://mdl-language.readthedocs.io/en/latest/11-input-output/))
-"`READ`s and `EVAL`s every MDL object in the file"; they print nothing of
-their own (pinned manual source `taradinoc/mdl-docs@89707367`).
+"`READ`s and `EVAL`s every MDL object in the file" and returns `"DONE"`;
+the manual describes no printing of the file's values (pinned manual source
+`taradinoc/mdl-docs@89707367`). Only FLOAD was probed natively.
 
 **Reference.** Pinned Confusion (`mdli` sha256 `6df359f6…`), probe
 `docs/evidence/releases/v0.1.0/dev/218-probe.sh`, record
@@ -4581,15 +4583,17 @@ listener, every value is printed with PRIN1 and a newline: `3`, `5`,
 **Contract (implemented).**
 
 - A `#lang mdl` module is a source file, not a listener. Instantiating it
-  (`racket file.mdl`, `raco test`, `require`, `dynamic-require`, DrRacket
-  Run) evaluates its forms in order and prints **no** top-level result, with
+  (`racket file.mdl`, `raco test`, `require`, `dynamic-require`; DrRacket
+  Run by code reading, not yet verified in the GUI) evaluates its forms in order and prints **no** top-level result, with
   neither Racket's printer nor MDL's.
 - Explicit MDL output (`PRINC`, `PRIN1`, `PRINT`, `CRLF`, `PRINTSTRING`,
   `TERPRI`, …) is unchanged in content, order and CHANNEL routing.
 - Evaluation order, side effects, globals and definitions visible after
   instantiation, and error propagation are unchanged: an MDL error in a
   top-level form propagates out of module instantiation; earlier forms have
-  run and later ones have not.
+  run and later ones have not. Deviation from historical behaviour (not
+  new): in Confusion an error during FLOAD enters a nested ERROR listener;
+  here no listener exists and the error ends the module's instantiation.
 - Historical file loading (`FLOAD`, `mdl-session-load!`) and game sessions
   do not use this path and are unchanged.
 - There is no MDL listener. An interaction in a `#lang mdl` module's

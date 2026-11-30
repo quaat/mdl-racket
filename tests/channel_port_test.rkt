@@ -66,7 +66,7 @@
   (define-values (_ output)
     (capture (lambda () (dynamic-require standalone-fixture #f))))
   (check-equal? (mdl-gval (mdl-atom "R1-PS-RESULT")) 10)
-  (check-regexp-match #rx"^standalone" output)
+  (check-equal? output "standalone")
   ;; The default context itself has the bindings, with no setup at all.
   (define-values (n direct)
     (capture (lambda () ((mdl-gval (mdl-atom "PRINTSTRING")) "dflt"))))
@@ -342,7 +342,7 @@
     (check-true (mdl-false? ((mdl-gval (mdl-atom "GASSIGNED?")) (mdl-atom "OUTCHAN"))))
     (define-values (_ output)
       (capture (lambda () (dynamic-require print-fixture #f))))
-    (check-regexp-match #rx"^from-b" output)
+    (check-equal? output "from-b")
     (check-equal? (mdl-gval (mdl-atom "R1-B-RESULT")) 6)
     (check-equal? (mdl-atom-pname (mdl-type (mdl-gval (mdl-atom "OUTCHAN")))) "CHANNEL")
     (check-eq? (mdl-lval (mdl-atom "OUTCHAN")) (mdl-gval (mdl-atom "OUTCHAN")))))

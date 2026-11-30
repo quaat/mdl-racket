@@ -151,7 +151,7 @@ channel_root_identity_test: (b) standalone #lang mdl module prints through its c
   actual: "6\n"  expected: ""
 ```
 
-The sixth new test case ("definitions and globals are visible after module
+The second test case in the file ("definitions and globals are visible after module
 instantiation") passes on `main` too: it guards behaviour that must not
 change.
 

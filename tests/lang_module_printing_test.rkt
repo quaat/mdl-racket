@@ -13,6 +13,7 @@
 (define-runtime-path printing-fixture "fixtures/lang-printing.mdl")
 (define-runtime-path error-fixture "fixtures/lang-error.mdl")
 (define-runtime-path core-module "../mdl/runtime/core.rkt")
+(define-runtime-path project-root "..")
 (define-namespace-anchor anchor)
 (define test-namespace (namespace-anchor->namespace anchor))
 
@@ -103,13 +104,21 @@
     (check-false (regexp-match? #rx"3" (get-output-string repl-out)))))
 
 ;; `racket file.mdl`: the user-visible path, in a separate process using the
-;; process-wide default context (OUTCHAN follows the host's stdout).
+;; process-wide default context (OUTCHAN follows the host's stdout). The child
+;; gets this checkout first in PLTCOLLECTS, so `#lang mdl` resolves here even
+;; if another checkout is linked as the `mdl` collection.
 (define (run-racket fixture)
   (define out (open-output-string))
   (define err (open-output-string))
   (define status
     (parameterize ([current-output-port out] [current-error-port err]
-                   [current-input-port (open-input-string "")])
+                   [current-input-port (open-input-string "")]
+                   [current-environment-variables
+                    (environment-variables-copy (current-environment-variables))])
+      (define old (getenv "PLTCOLLECTS"))
+      (putenv "PLTCOLLECTS"
+              (string-append (path->string (simplify-path project-root))
+                             (if old (string-append ":" old) ":")))
       (system*/exit-code (find-exe) (path->string fixture))))
   (values status (get-output-string out) (get-output-string err)))
 
