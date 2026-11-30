@@ -4556,3 +4556,63 @@ complete state, transcript, clock and RNG verification. The input count
 must increase at each earlier marker. Envelope size, marker count and
 total replay RNG draws are bounded before candidate creation. An image
 without continuation markers uses the existing SAVE-call image format.
+
+## `#lang mdl` module evaluation: no implicit result printing (issue #218; ADR-0067)
+
+**Manual.** The manual describes value printing as part of the top-level
+loop (an inference from these passages, confirmed for FLOAD by the probe
+below): chapter 2 ([§2.1](https://mdl-language.readthedocs.io/en/latest/02-read-evaluate-print/))
+describes the input passing through `READ`, then `EVAL`, then `PRINT` ("more
+like `READ`, `CRLF`, `EVAL`, `PRIN1`, `CRLF`"), and chapter 16
+([§16.1](https://mdl-language.readthedocs.io/en/latest/16-errors-frames-etc/))
+describes `LISTEN` as "an infinite READ-EVAL-PRINT loop". `LOAD` and `FLOAD`
+(chapter 11, [§11.7.1–11.7.2](https://mdl-language.readthedocs.io/en/latest/11-input-output/))
+"`READ`s and `EVAL`s every MDL object in the file" and returns `"DONE"`;
+the manual describes no printing of the file's values (pinned manual source
+`taradinoc/mdl-docs@89707367`). Only FLOAD was probed natively.
+
+**Reference.** Pinned Confusion (`mdli` sha256 `6df359f6…`), probe
+`docs/evidence/releases/v0.1.0/dev/218-probe.sh`, record
+`docs/evidence/releases/v0.1.0/dev/218-LANG-MDL-PRINTING.md`. The same seven
+forms (`<+ 1 2>`, `<SETG X 5>`, `"str"`, `<PRINC "hi">`, a DEFINE, a call,
+a LIST): FLOADed from a file, the output after the banner is `hi"DONE"`
+(PRINC's `hi`, then the listener's PRIN1 of FLOAD's own value); typed at the
+listener, every value is printed with PRIN1 and a newline: `3`, `5`,
+`"str"`, `hi"hi"`, `F`, `5`, `(1 2 3)`.
+
+**Contract (implemented).**
+
+- A `#lang mdl` module is a source file, not a listener. Instantiating it
+  (`racket file.mdl`, `raco test`, `require`, `dynamic-require`; DrRacket
+  Run by code reading, not yet verified in the GUI) evaluates its forms in order and prints **no** top-level result, with
+  neither Racket's printer nor MDL's.
+- Explicit MDL output (`PRINC`, `PRIN1`, `PRINT`, `CRLF`, `PRINTSTRING`,
+  `TERPRI`, …) is unchanged in content, order and CHANNEL routing.
+- Evaluation order, side effects, globals and definitions visible after
+  instantiation, and error propagation are unchanged: an MDL error in a
+  top-level form propagates out of module instantiation; earlier forms have
+  run and later ones have not. Deviation from historical behaviour (not
+  new): in Confusion an error during FLOAD enters a nested ERROR listener;
+  here no listener exists and the error ends the module's instantiation.
+- Historical file loading (`FLOAD`, `mdl-session-load!`) and game sessions
+  do not use this path and are unchanged.
+- There is no MDL listener. An interaction in a `#lang mdl` module's
+  namespace (DrRacket's interactions window, `enter!`) is a syntax error
+  ("interactive MDL evaluation is not supported"), never Racket evaluation
+  printed by Racket's printer. A future listener must read MDL syntax and
+  print with MDL's PRIN1 as LISTEN does, and needs its own specification and
+  reference tests.
+- The module declares no `configure-runtime` submodule (racket/base's only
+  sets Racket's `print-as-expression` for a Racket REPL).
+
+**Mechanism.** `mdl/lang/main.rkt` provides racket/base's non-printing
+`#%plain-module-begin` as the module language's `#%module-begin` and a
+refusing `#%top-interaction`; the reader and compiler are unchanged.
+
+**Tests.** `tests/lang_module_printing_test.rkt` (fixtures
+`tests/fixtures/lang-printing.mdl`, `lang-error.mdl`): exact explicit output
+in process and through `racket file.mdl`, empty host stdout, definitions
+after instantiation, error propagation and order, no `configure-runtime`,
+refused interaction (eval and a REPL). `tests/conformance/manual_test.rkt`
+no longer overrides `current-print` in the `lang` path, so every manual
+fixture's `lang` output is checked against explicit output only.

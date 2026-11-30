@@ -1,0 +1,8 @@
+#lang mdl
+;"Issue #218: an error in a top-level form propagates out of the module."
+;"Forms before it have run; forms after it have not."
+<SETG LE-BEFORE 1>
+<PRINC "before">
+<+ 1 "a">
+<SETG LE-AFTER 1>
+<PRINC "after">

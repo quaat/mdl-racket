@@ -66,7 +66,7 @@
   (define-values (_ output)
     (capture (lambda () (dynamic-require standalone-fixture #f))))
   (check-equal? (mdl-gval (mdl-atom "R1-PS-RESULT")) 10)
-  (check-regexp-match #rx"^standalone" output)
+  (check-equal? output "standalone")
   ;; The default context itself has the bindings, with no setup at all.
   (define-values (n direct)
     (capture (lambda () ((mdl-gval (mdl-atom "PRINTSTRING")) "dflt"))))
@@ -254,8 +254,10 @@
     (capture (lambda () (dynamic-require gdecl-fixture #f))))
   (check-equal? (mdl-atom-pname (mdl-gval (mdl-atom "R1-GD-ASSIGNED"))) "T")
   (check-equal? (mdl-gval (mdl-atom "R1-GD-RESULT")) 1)
-  ;; Module-level results are also printed; PRINTSTRING's "g" precedes 1.
-  (check-regexp-match #rx"\ng1\n$" output))
+  ;; #218 / ADR-0067: a #lang mdl module prints no top-level results, so the
+  ;; output is exactly PRINTSTRING's "g". The values that Racket's printer used
+  ;; to append (T, then 1) are asserted through the GVALs above.
+  (check-equal? output "g"))
 
 ;; 12. Review item 2: channels belong to a context. Modules run in different
 ;;     contexts get different CHANNEL objects; modules run in the SAME context
@@ -340,7 +342,7 @@
     (check-true (mdl-false? ((mdl-gval (mdl-atom "GASSIGNED?")) (mdl-atom "OUTCHAN"))))
     (define-values (_ output)
       (capture (lambda () (dynamic-require print-fixture #f))))
-    (check-regexp-match #rx"^from-b" output)
+    (check-equal? output "from-b")
     (check-equal? (mdl-gval (mdl-atom "R1-B-RESULT")) 6)
     (check-equal? (mdl-atom-pname (mdl-type (mdl-gval (mdl-atom "OUTCHAN")))) "CHANNEL")
     (check-eq? (mdl-lval (mdl-atom "OUTCHAN")) (mdl-gval (mdl-atom "OUTCHAN")))))

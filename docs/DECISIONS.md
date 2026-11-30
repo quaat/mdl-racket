@@ -2950,3 +2950,48 @@ fail-closed validator, and no reuse of the M4 record.
   and both targets are implemented in the packaging stage, with tests that
   each refusal fires (missing report, wrong commit, extra delta, template
   as record, record of another version, dirty tree).
+
+## ADR-0067: `#lang mdl` modules do not print top-level results (#218)
+
+Status: proposed (direction approved by the maintainer, 2026-11-30;
+implementation awaiting review).
+
+- *Context.* `mdl/lang/main.rkt` re-exported racket/base, so a `#lang mdl`
+  module used racket/base's printing `#%module-begin`: every top-level value
+  was printed with Racket's printer (`#<procedure>` for a DEFINE, `mcons`
+  chains for LISTs, `hi"hi"` after `<PRINC "hi">`), and racket/base's
+  `configure-runtime` submodule configured Racket's printer for a Racket
+  REPL. That matches neither historical MDL behaviour: the manual (§2.1,
+  §16.1) prints values only in the LISTEN loop, and LOAD/FLOAD (§11.7)
+  evaluate a file without printing. Pinned Confusion confirms both: FLOAD of
+  a file prints only its explicit output; the listener prints each value
+  with PRIN1 (`docs/evidence/releases/v0.1.0/dev/218-LANG-MDL-PRINTING.md`).
+  An uncommitted local edit wrapped each compiled form in `(void …)`.
+- *Decision.*
+  - A `#lang mdl` module behaves like a loaded file: no top-level result is
+    printed, by any printer. Explicit MDL output, evaluation order, side
+    effects, definitions and error propagation are unchanged. FLOAD and
+    `mdl-session-load!` are unchanged.
+  - Mechanism at the language level: `mdl/lang/main.rkt` provides
+    racket/base's non-printing `#%plain-module-begin` as `#%module-begin`.
+    Preferred over wrapping forms in `(void …)` in the reader, which would
+    change each form's shape (a definition or `begin` at module level would
+    no longer be one, and multiple values would be rejected) and would leave
+    racket/base's printing module body and `configure-runtime` in place.
+  - No `configure-runtime` submodule: the only one racket/base adds sets
+    Racket's `print-as-expression`, which configures a Racket REPL, not MDL.
+  - No MDL listener now. `#%top-interaction` of the language raises a syntax
+    error, so DrRacket's interactions window or `enter!` cannot evaluate
+    Racket in a `#lang mdl` namespace and print it with Racket's printer as if
+    it were MDL. A future listener must read MDL syntax and print with MDL's
+    PRIN1 (LISTEN semantics), with its own specification and reference tests.
+- *Consequences.* `racket file.mdl`, `raco test`, `require` and
+  `dynamic-require` write only explicit MDL output. Two existing tests that
+  asserted Racket-printed values on the host port now assert the same values
+  through the module's globals (exact output checks). The conformance
+  runner's `lang` path no longer needs `current-print` set to `void`, and now
+  checks the language behaviour itself; manifest expectations and
+  `make test-manual` counts (74 PASS / 14 XFAIL) are unchanged. Interactions
+  in DrRacket for a `#lang mdl` module are refused; the DrRacket manual check
+  (`docs/evidence/M4/DRRACKET-MANUAL-CHECK.md`) needs a re-run. Sessions and
+  the Zork game never take this path.

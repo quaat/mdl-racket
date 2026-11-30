@@ -1,0 +1,15 @@
+#lang mdl
+;"Issue #218: a #lang mdl module runs like a FLOADed file (ADR-0067)."
+;"Only the explicit output operations write; other values are not printed."
+<DEFINE LP-INC (A) <+ .A 1>>
+<SETG LP-X 5>
+(1 2 3)
+<SETG LP-LIST (4 5 6)>
+"str"
+<+ 1 2>
+<LP-INC 4>
+<PRINC "hi">
+<PRIN1 "q">
+<PRINT ,LP-X>
+<CRLF>
+<SETG LP-RESULT <LP-INC 41>>
