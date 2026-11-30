@@ -103,6 +103,14 @@ test or a recorded run.
   which is false with `--game-save-dir`; a missing or non-private
   `--game-save-dir` is reported as a strict failure (exit 1) after the game
   has booted, instead of as a usage error (exit 2) before it.
+  Found while validating the README (2026-11-30): without
+  `--game-save-dir`, `save` prints `Saving.` and writes nothing, and
+  `restore` prints `Restored.` and then ends the session with a strict
+  failure (exit 1), which a player cannot anticipate; a safe default (for
+  example a per-user game save directory, or a clear message before play)
+  is needed. At EOF the game prints `Beg pardon?` before the launcher
+  reports exit 4. Launcher options must follow `--`
+  (`racket -l zork/cli -- --help`).
 - Persistence across CLI and DrRacket sessions (save in one, restore in the
   other).
 - #218, `#lang mdl` result printing. Design to validate against the manual
