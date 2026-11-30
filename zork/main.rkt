@@ -39,6 +39,7 @@
          default-source-root
          launcher-notice
          missing-sources-advice
+         check-pinned-files-for-launch!
          exit-code-for)
 
 ;; The pinned game directory (scripts/fetch_sources.py, sources.lock.json),
@@ -106,6 +107,15 @@
              "zork launcher: refused network access during the game"
              (current-continuation-marks))))))
 
+;; #214 (#234, #235): the 13 game files against their pinned SHA-256 hashes,
+;; before a launch prints anything. Raises exn:fail:zork-launcher (not the
+;; missing-source subtype) naming the first differing file.
+(define (check-pinned-files-for-launch! [root default-source-root])
+  (define problem (pinned-game-files-problem root))
+  (when problem
+    (launcher-error "~a in ~a\nThe game files differ from the pinned sources. Run `racket -l zork/sources` to list the differences; restore the checkout with git, or remove it and run `racket -l zork/sources -- fetch` again."
+                    problem root)))
+
 (define (run-zork #:input [in (current-input-port)]
                   #:output [out (current-output-port)]
                   #:source-root [root default-source-root]
@@ -128,10 +138,7 @@
   ;; #214: game files that differ from the pinned ones are refused before
   ;; anything is printed, in every mode (a game save directory already
   ;; refused them, but only after the notice; the plain launcher played them).
-  (let ([problem (and verify-pinned-files? (pinned-game-files-problem root))])
-    (when problem
-      (launcher-error "~a in ~a\nThe game files differ from the pinned sources. Run `racket -l zork/sources` to list the differences; restore the checkout with git, or remove it and run `racket -l zork/sources -- fetch` again."
-                      problem root)))
+  (when verify-pinned-files? (check-pinned-files-for-launch! root))
   ;; #214 Stage C: an unusable game save directory is refused before the
   ;; notice or the game, not after the game has started.
   ;; A non-path value is a programming error, as before (contract).

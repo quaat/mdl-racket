@@ -397,6 +397,7 @@ release-accept:
 # persistence_cli_test runs with TMPDIR=/tmp as in test-m4-replay-persistence.
 test-release-usability: sources
 	@raco test tests/launcher_test.rkt tests/launcher_usability_test.rkt \
+		tests/launcher_integrity_cli_test.rkt \
 		tests/lang_module_printing_test.rkt tests/readme_examples_test.rkt
 	@TMPDIR=/tmp raco test tests/persistence_cli_test.rkt
 
@@ -420,6 +421,7 @@ release-smoke-persistence:
 test-m3-launcher: sources
 	@raco test tests/launcher_test.rkt
 	@raco test tests/launcher_usability_test.rkt
+	@raco test tests/launcher_integrity_cli_test.rkt
 
 # Play the unchanged 1977 Zork locally on this terminal (real clock, local
 # zone). Exit codes are documented in zork/cli.rkt and README "Playing Zork".

@@ -465,7 +465,8 @@ This is a **local, single-user** program.
   who can edit the file can also recompute the checksum. Only restore save
   files you made.
 - **The launcher checks the game files.** Before it prints anything, the
-  launcher (command line and `run-zork`, with or without a save directory)
+  launcher (command line in every mode, including host checkpoints, and
+  `run-zork`, with or without a save directory)
   compares the 13 game files with their pinned SHA-256 hashes and refuses
   to start if one differs (exit 1). `racket -l zork/sources` lists every
   difference, including the two help files.
