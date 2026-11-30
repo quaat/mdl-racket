@@ -254,8 +254,10 @@
     (capture (lambda () (dynamic-require gdecl-fixture #f))))
   (check-equal? (mdl-atom-pname (mdl-gval (mdl-atom "R1-GD-ASSIGNED"))) "T")
   (check-equal? (mdl-gval (mdl-atom "R1-GD-RESULT")) 1)
-  ;; Module-level results are also printed; PRINTSTRING's "g" precedes 1.
-  (check-regexp-match #rx"\ng1\n$" output))
+  ;; #218 / ADR-0067: a #lang mdl module prints no top-level results, so the
+  ;; output is exactly PRINTSTRING's "g". The values that Racket's printer used
+  ;; to append (T, then 1) are asserted through the GVALs above.
+  (check-equal? output "g"))
 
 ;; 12. Review item 2: channels belong to a context. Modules run in different
 ;;     contexts get different CHANNEL objects; modules run in the SAME context

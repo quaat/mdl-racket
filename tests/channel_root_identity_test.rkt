@@ -52,13 +52,19 @@
   (define stray (open-output-string))
   (define ns (make-base-namespace))
   (namespace-attach-module test-namespace core-module ns)
+  (define context (make-mdl-context #:output-port out))
   (parameterize ([current-namespace ns] [current-output-port stray])
-    (call-with-mdl-context (make-mdl-context #:output-port out)
+    (call-with-mdl-context context
       (lambda () (dynamic-require print-fixture #f))))
   (check-equal? (get-output-string out) "from-b")
-  ;; Module top-level result printing is Racket's, to current-output-port
-  ;; (pre-existing; not channel-routed).
-  (check-equal? (get-output-string stray) "6\n"))
+  ;; #218 / ADR-0067: a #lang mdl module prints no top-level results, so
+  ;; nothing at all reaches the host current-output-port. The value Racket's
+  ;; printer used to write there (6, PRINTSTRING's count) is asserted
+  ;; through the module's GVAL instead.
+  (check-equal? (get-output-string stray) "")
+  (check-equal? (call-with-mdl-context context
+                  (lambda () (mdl-gval (mdl-atom "R1-B-RESULT"))))
+                6))
 
 (define (with-source-root text proc)
   (define root (make-temporary-file "mdl-root-identity~a" 'directory))

@@ -32,9 +32,10 @@
 
 (define report
   (parameterize ([current-output-port output]
-                 [current-input-port (open-input-string "")]
-                 ;; Keep the module host printer separate from explicit MDL I/O.
-                 [current-print void])
+                 ;; No `current-print` override (#218, ADR-0067): a `#lang mdl`
+                 ;; module prints no top-level results by itself, so the
+                 ;; `lang` path's output must be exactly the explicit MDL output.
+                 [current-input-port (open-input-string "")])
     (cond
       [(equal? mode "loader")
        (define session (make-mdl-session (path-only file)
