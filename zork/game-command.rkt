@@ -10,7 +10,7 @@
 
 (provide game-command-record-run game-image-validate game-image-profile
          game-image-reconstruct game-command-play
-         game-image-slot)
+         game-image-slot game-save-dir-problem)
 
 (define game-image-slot "zork-game")
 (define game-file-spec "<SAVEFILE>ZORK.SAVE")
@@ -61,7 +61,8 @@
 
 (define (private-game-dir dir root
                           [fail* (lambda (fmt . args)
-                                   (apply error 'game-command-record-run fmt args))])
+                                   (apply error 'game-command-record-run fmt args))]
+                          #:label [label "save directory"])
   ;; FAIL* must raise; if it ever returns, the check still fails strictly.
   (define (fail . args)
     (apply fail* args)
@@ -69,9 +70,9 @@
   (unless (path-string? dir)
     (raise-argument-error 'game-command-record-run "path-string?" dir))
   (when (memq 'up (explode-path dir))
-    (error 'game-command-record-run "save directory may not contain .."))
+    (error 'game-command-record-run "~a may not contain .." label))
   (unless (directory-exists? dir)
-    (fail "save directory does not exist: ~a" dir))
+    (fail "~a does not exist: ~a" label dir))
   (define physical (normalize-path dir))
   (define (within? path parent)
     (define relative (find-relative-path (normalize-path parent) path #:more-than-root? #f))
@@ -83,10 +84,28 @@
     ;; Confinement stays strict even at save time: a directory that now
     ;; resolves into the upstream tree is tampering, not a storage failure
     ;; (#216 review).
-    (error 'game-command-record-run "save directory must be outside .cache/upstream"))
+    (error 'game-command-record-run "~a must be outside .cache/upstream" label))
   (unless (= (bitwise-and (file-or-directory-permissions physical 'bits) #o777) #o700)
-    (fail "save directory must be private (mode 0700)"))
+    (fail "~a must be private (mode 0700)" label))
   physical)
+
+;; #214 Stage C: the launchers check a game save directory before they print
+;; anything, with the checks game-command-play itself makes when it starts
+;; (and still makes). #f for a usable directory, otherwise a problem that
+;; starts with "game save directory". Any failure counts as a problem.
+(define (game-save-dir-problem dir [root zork-default-source-root])
+  (cond
+    [(not (path-string? dir)) "game save directory must be a non-empty path"]
+    [else
+     (with-handlers ([exn:fail?
+                      (lambda (e)
+                        (define m (regexp-replace #rx"^game-command-record-run: "
+                                                  (exn-message e) ""))
+                        (if (regexp-match? #rx"^game save directory" m)
+                            m
+                            (string-append "game save directory: " m)))])
+       (private-game-dir dir root #:label "game save directory")
+       #f)]))
 
 (define (no-write-guard parent)
   (make-security-guard

@@ -21,11 +21,11 @@ which works and lists seven Stage A findings.
 |---|---|
 | A1 installation and source acquisition | in progress |
 | A2 Racket versions and platforms (#181) | in progress: #181 fixed (#223); on 9.3 CS in hosted CI smoke, test-historical and m4-check (four terms PASS) pass (#230); CS per-prefix, DrRacket and local runs NOT RUN; macOS/Windows NOT RUN |
-| A3 CLI and DrRacket usability (#218) | NOT RUN |
+| A3 CLI and DrRacket usability (#218) | in progress: #218 printing done; launcher preflight, fetch hints and restore hint (ADR-0071, PR pending); DrRacket re-check and cross-launcher persistence NOT RUN |
 | A4 persistence documentation | NOT RUN |
 | A5 packaging and smoke test | NOT RUN |
 | A6 security and operational limits | NOT RUN |
-| A8 persistence robustness (#216, release blocker) | in review: native probe recorded; recoverable save failures keep the session (ADR-0070, PR pending) |
+| A8 persistence robustness (#216, release blocker) | PASS for the slice: native probe recorded; recoverable save failures keep the session (ADR-0070, #226 merged as 623391d; local smoke, test-historical, m4-check and per-prefix all exit 0) |
 | A7 release candidate `v0.1.0-rc.1` | blocked on A1–A6, A8 |
 
 **#218 (ADR-0067):** a `#lang mdl` module no longer prints top-level

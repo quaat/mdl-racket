@@ -194,7 +194,7 @@ own help files. Type `quit` and answer `y` to leave.
 |---|---|
 | 0 | the game quit normally |
 | 1 | strict failure (an unsupported construct or a host error), or a game `save` failed during the session (this takes precedence over 0, 3 and 4); message on stderr |
-| 2 | usage error, or the pinned game sources are missing |
+| 2 | usage error (including an unusable `--game-save-dir`, reported before the game starts), or the pinned game sources are missing |
 | 3 | the game quit after an MDL error |
 | 4 | input ended (EOF) before the game quit |
 | 130 | interrupted (Ctrl-C) |
@@ -260,8 +260,9 @@ A leaflet
 
 - The directory must already exist, be mode `0700`, lie outside
   `.cache/upstream/`, and be given without `..`; a directory outside the
-  clone is recommended. Today a problem with it at startup is reported only
-  after the game has started, and ends the session with exit status 1. The game has a
+  clone is recommended. A problem with it is reported before the game
+  starts (exit status 2; `run-zork` raises `exn:fail:zork-launcher`
+  before printing anything). The game has a
   single save slot, as in 1977: the file is `zork-game.save` and each `save`
   replaces it.
 - The behaviour follows pinned Confusion: the game resumes at the state of
@@ -269,8 +270,10 @@ A leaflet
   and the real time between sessions counts.
 - **Without `--game-save-dir`**, `save` prints `Saving.` but nothing is
   written, and `restore` prints `Restored.` and then ends the game with a
-  strict failure (exit status 1). Always pass
-  a save directory if you intend to save. (Improving this is release work,
+  strict failure (exit status 1); the launcher's notice says so before
+  play, and after the failure the launcher says how to enable saving.
+  Always pass a save directory if you intend to save. (Whether this mode
+  should get a safer default is open in
   [#214](https://github.com/quaat/mdl-racket/issues/214).)
 - If a `save` cannot be stored (for example the directory's mode was
   changed, or writing the file failed), the game still prints its own
