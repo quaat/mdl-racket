@@ -3413,3 +3413,24 @@ Status: accepted for this slice (2026-11-30, issue #214, Stage C).
   - the notice;
   - the restore hint, with the strict failure unchanged;
   - a valid private directory still plays.
+
+### Amendment (2026-11-30): pinned game files checked at every launch
+
+Found while writing the user guide (#233). Without a game save directory the
+launcher loaded whatever game files it found, and an edited file was played.
+With a save directory it was refused, but only after the notice.
+
+- `run-zork`, and with it the command line, now checks the 13 game files
+  against their pinned SHA-256 hashes first, after the source-directory
+  checks and before the save-directory check and the notice. It uses
+  `pinned-game-files-problem` in `zork/game-command.rkt`, the check every
+  game-save image already makes. A mismatch raises `exn:fail:zork-launcher`
+  (not the missing-source subtype): exit 1, nothing printed before it, and a
+  message naming the file and `racket -l zork/sources`. The help and info
+  files keep their own hash check when the game opens them (ADR-0055).
+- A usage error from the option parser is printed once (`zork: unknown
+  switch: --bogus`). Before this change it was `zork: zork: …`.
+- Tests: `tests/launcher_usability_test.rkt` checks an edited copy of the
+  game directory, with and without a save directory (refused, no output,
+  nothing written). It also checks that an unchanged copy plays and that
+  the unknown-switch message appears once.

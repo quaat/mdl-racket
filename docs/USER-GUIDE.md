@@ -428,10 +428,9 @@ runtime"):
   goes on. A runtime change that alters game behaviour therefore shows up
   as a refusal, never as a silently different game.
 - There is **no promise across different game sources.** If the game files
-  differ from the pinned ones, `--game-save-dir` does not even start the
-  game (`zork: strict failure: game-command-record-run: pinned game file
-  hash mismatch: 77np.mud`, exit 1, observed). A future change of the pin
-  may make older saves unusable.
+  differ from the pinned ones, the launcher does not start the game at all
+  (see [Troubleshooting](#troubleshooting)). A future change of the pin may
+  make older saves unusable.
 - **Time zone:** see above. A save made without `--fixed-clock` restores
   only under the same local time zone.
 - Not tested: moving a save between machines, between Racket BC and CS, or
@@ -464,10 +463,11 @@ This is a **local, single-user** program.
   checksum and is replay-verified, so accidental damage is refused. Anyone
   who can edit the file can also recompute the checksum. Only restore save
   files you made.
-- **The plain launcher does not check file hashes.** Run
-  `racket -l zork/sources` to verify the game files. Observed: with one game
-  file edited, `racket -l zork/cli` without `--game-save-dir` started the
-  game anyway; with `--game-save-dir` it refused (see above).
+- **The launcher checks the game files.** Before it prints anything, the
+  launcher (command line and `run-zork`, with or without a save directory)
+  compares the 13 game files with their pinned SHA-256 hashes and refuses
+  to start if one differs (exit 1). `racket -l zork/sources` lists every
+  difference, including the two help files.
 - **POSIX only.** The mode checks (0700 directory, 0600 file) assume POSIX
   permissions. Behaviour on Windows is not tested.
 
@@ -486,7 +486,7 @@ All messages below were observed for this guide, unless marked.
 | Exit 2 at start | `zork: game save directory must be outside .cache/upstream` | Directory inside the fetched sources | Use a directory outside the clone |
 | Exit 2 at start | `zork: --game-save-dir is separate from host checkpoint options` | Mixed `--game-save-dir` with `--save-dir` etc. | Use one or the other |
 | Exit 2 at start | `zork: --fixed-clock expects integer seconds, got "abc"` | Not an integer | e.g. `--fixed-clock 250776000` |
-| Exit 2 at start | `zork: zork: unknown switch: --bogus` | Unknown option | `racket -l zork/cli -- --help` |
+| Exit 2 at start | `zork: unknown switch: --bogus` | Unknown option | `racket -l zork/cli -- --help` |
 | Racket's help appears, game does not start | (Racket's `--help` text on stdout) | Options given without `--` | `racket -l zork/cli -- --help` |
 | Exit 1 at start | `racket: bad switch: --no-notice` | Same | Put options after `--` |
 | `restore` ends the game, exit 1 | `zork: strict failure: RESTORE: restoring a saved image is not supported …` then `zork: to save and restore games, start the launcher with --game-save-dir DIR …` | No save directory | Start with `--game-save-dir DIR` |
@@ -494,7 +494,7 @@ All messages below were observed for this guide, unless marked.
 | `Restored.` but nothing changed | `zork: the saved game was not restored: game-image-reconstruct: SAVE-time verification differs from the image` | Saved in another time zone without `--fixed-clock`, or a runtime that does not reproduce the game | Restore with the same `TZ` as when saved |
 | `Restored.` but nothing changed | `zork: the saved game was not restored: replay restore (checksum): checksum mismatch: the checkpoint was modified or corrupted` | File damaged or edited | Use another save; the file cannot be repaired |
 | `Saving.` but warning, exit 1 at end | `zork: the game was NOT saved: SAVE: save directory must be private (mode 0700)` … `zork: 1 game save failed during this session; …` | Directory mode changed (or removed, disk full, write error) during play | Fix it and `save` again; the earlier save is intact |
-| Exit 1 at start with a save directory | `zork: strict failure: game-command-record-run: pinned game file hash mismatch: 77np.mud` | A game file was changed | Restore the checkout with git, or delete it and `fetch` |
+| Exit 1 at start, nothing printed before it | `zork launcher: pinned game file hash mismatch: 77np.mud in …/patched_confusion`, then ``The game files differ from the pinned sources. Run `racket -l zork/sources` to list the differences; …`` | A game file was changed | Restore the checkout with git, or delete it and `racket -l zork/sources -- fetch` |
 | `fetch` refuses, exit 2 | `fetch-sources: git was not found on PATH; install git to fetch the pinned game sources` | No git | Install git |
 | `fetch` fails, exit 1 | `fetch-sources: cannot clone … (check the network connection and the URL): …` | Offline or proxy | Retry online, or copy a verified checkout |
 | `fetch` refuses, exit 1 | `fetch-sources: refusing to touch the locally modified checkout …` | Changed or extra files in the checkout | Restore with git, or remove and fetch again |

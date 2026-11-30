@@ -10,7 +10,7 @@
 
 (provide game-command-record-run game-image-validate game-image-profile
          game-image-reconstruct game-command-play
-         game-image-slot game-save-dir-problem)
+         game-image-slot game-save-dir-problem pinned-game-files-problem)
 
 (define game-image-slot "zork-game")
 (define game-file-spec "<SAVEFILE>ZORK.SAVE")
@@ -88,6 +88,16 @@
   (unless (= (bitwise-and (file-or-directory-permissions physical 'bits) #o777) #o700)
     (fail "~a must be private (mode 0700)" label))
   physical)
+
+;; #214: the launcher checks the 13 pinned game files (SHA-256, the same
+;; check every game-save image makes) before it prints anything, with or
+;; without a save directory. #f when they match, otherwise a one-line problem.
+(define (pinned-game-files-problem [root zork-default-source-root])
+  (with-handlers ([exn:fail?
+                   (lambda (e)
+                     (regexp-replace #rx"^game-command-record-run: " (exn-message e) ""))])
+    (check-pinned-game-files! root)
+    #f))
 
 ;; #214 Stage C: the launchers check a game save directory before they print
 ;; anything, with the checks game-command-play itself makes when it starts

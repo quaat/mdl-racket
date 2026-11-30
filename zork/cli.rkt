@@ -37,7 +37,9 @@
     (exit 2))
   (define missing-sources-usage
     "pinned game sources are missing; run `racket -l zork/sources -- fetch` (or `make sources`)")
-  (with-handlers ([exn:fail? (lambda (e) (usage-exit (exn-message e)))])
+  ;; command-line's own messages already start with the program name.
+  (with-handlers ([exn:fail? (lambda (e) (usage-exit (regexp-replace #rx"^zork: "
+                                                                     (exn-message e) "")))])
     (command-line
      #:program "zork"
      #:once-each
