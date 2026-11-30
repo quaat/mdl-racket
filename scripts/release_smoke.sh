@@ -8,28 +8,36 @@
 # Both modes start the same way, as a player would (README "Quick start"):
 #   - clone the committed HEAD of this repository into a new directory under
 #     $TMPDIR (nothing uncommitted can leak in);
-#   - install it with `raco pkg install --auto --link --name mdl-racket` into
-#     a fresh, empty user package scope (PLTADDONDIR), with PLTCOLLECTS unset,
-#     so the collections come only from that install;
-#   - acquire the game with `racket -l zork/sources -- fetch` (network). With
+#   - install it with `raco pkg install --auto --link --scope user --name
+#     mdl-racket` into a fresh, empty user package scope (PLTADDONDIR), with
+#     PLTCOLLECTS unset; `--auto` may fetch the declared dependencies from the
+#     Racket package catalog into that scope (network). The script then checks
+#     that the `zork` collection resolves inside the clone, so no other copy
+#     (an installation-scope collection, for example) is what gets tested;
+#   - acquire the game with `racket -l zork/sources -- fetch` (network to
+#     github.com), and check that the game was put inside the clone. With
 #     RELEASE_SMOKE_SOURCES=<an mdlzork checkout> the checkout is copied in
-#     first and `fetch` only verifies it offline; that is not the player path,
-#     and the script says so.
+#     first and `fetch` only verifies it offline; that is not the player
+#     path, so such a run ends with exit 3, never 0.
 # install:     `racket -l zork/sources` verifies; `racket -l zork/cli -- --help`
 #              exits 0; `(require zork)` loads; a session that quits at once
 #              exits 0 with the game's own text.
 # persistence: on the fixed clock (250776000, UTC), the command line saves a
 #              game into a private --game-save-dir; a fresh command-line
 #              process restores it; a fresh `racket` process restores it again
-#              through run-zork (the DrRacket library path). Each transcript is
-#              compared byte for byte with tests/release-smoke/*.txt, stderr
-#              must be empty and every exit status 0.
+#              through run-zork (the library entry point DrRacket users call).
+#              Each transcript is compared byte for byte with the committed
+#              tests/release-smoke/*.txt, stderr must be empty and every exit
+#              status 0.
 # The expected transcripts are regression goldens recorded from this runtime
 # and reviewed by hand; parity with pinned Confusion for SAVE/RESTORE is the
 # M4 C3 evidence (make m4-check), not this test.
 #
 # Exit status: 0 PASS; 1 FAIL (the failing step and a diff are printed);
-# 2 usage. Logs and transcripts: artifacts/release-smoke/<mode>/.
+# 2 usage; 3 every step passed but with RELEASE_SMOKE_SOURCES (not the player
+# path, so not a release check PASS). Only committed files are tested: with
+# uncommitted changes the script warns that it tests HEAD. Logs and
+# transcripts: artifacts/release-smoke/<mode>/.
 set -u
 mode=${1:-}
 case "$mode" in install|persistence) ;; *)
@@ -38,6 +46,14 @@ case "$mode" in install|persistence) ;; *)
 ROOT=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel 2>/dev/null) || {
   echo "release-smoke: not inside a git checkout" >&2; exit 2; }
 HEAD=$(git -C "$ROOT" rev-parse HEAD) || exit 2
+if [ -n "$(git -C "$ROOT" status --porcelain --untracked-files=no)" ]; then
+  echo "release-smoke: warning: uncommitted changes are not tested; this tests HEAD ${HEAD:0:12}" >&2
+fi
+SOURCES=
+if [ -n "${RELEASE_SMOKE_SOURCES:-}" ]; then
+  SOURCES=$(cd "$RELEASE_SMOKE_SOURCES" 2>/dev/null && pwd) || {
+    echo "release-smoke: RELEASE_SMOKE_SOURCES is not a directory" >&2; exit 2; }
+fi
 OUT=$ROOT/artifacts/release-smoke/$mode
 rm -rf "$OUT"; mkdir -p "$OUT"
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/mdl-release-smoke-XXXXXX") || exit 2
@@ -73,31 +89,54 @@ CLONE=$WORK/mdl-racket
 GOLDEN=$CLONE/tests/release-smoke
 git clone --quiet --no-local "$ROOT" "$CLONE" && git -C "$CLONE" checkout --quiet --detach "$HEAD" \
   || fail "cannot clone $ROOT at $HEAD"
+CLONE=$(cd "$CLONE" && pwd -P) || fail "no clone"   # physical path, compared below
+GOLDEN=$CLONE/tests/release-smoke
 unset PLTCOLLECTS PLTCOMPILEDROOTS
 export PLTADDONDIR=$WORK/addon
 mkdir -p "$PLTADDONDIR"
 cd "$CLONE" || fail "no clone"
 
-log "raco pkg install --auto --link --name mdl-racket (fresh PLTADDONDIR)"
-raco pkg install --auto --link --name mdl-racket > "$OUT/pkg-install.log" 2>&1 \
+log "raco pkg install --auto --link --scope user --name mdl-racket (fresh PLTADDONDIR)"
+raco pkg install --auto --link --scope user --name mdl-racket > "$OUT/pkg-install.log" 2>&1 \
   || { tail -20 "$OUT/pkg-install.log" >&2; fail "raco pkg install failed"; }
+# The code under test is the clone's, not another copy found first.
+run resolve "" racket -e '(display (collection-file-path "main.rkt" "zork"))'
+expect_status resolve 0
+case "$(cat "$OUT/resolve.out")" in
+  "$CLONE"/zork/main.rkt) ;;
+  *) fail "the zork collection resolves to $(cat "$OUT/resolve.out"), not inside the clone $CLONE";;
+esac
 
-if [ -n "${RELEASE_SMOKE_SOURCES:-}" ]; then
+if [ -n "$SOURCES" ]; then
   log "copying the mdlzork checkout from RELEASE_SMOKE_SOURCES (offline; not the player path)"
-  [ -d "$RELEASE_SMOKE_SOURCES/.git" ] || fail "RELEASE_SMOKE_SOURCES is not a git checkout"
-  mkdir -p .cache/upstream && cp -a "$RELEASE_SMOKE_SOURCES" .cache/upstream/mdlzork \
+  [ -d "$SOURCES/.git" ] || fail "RELEASE_SMOKE_SOURCES is not a git checkout"
+  mkdir -p .cache/upstream && cp -a "$SOURCES" .cache/upstream/mdlzork \
     || fail "cannot copy RELEASE_SMOKE_SOURCES"
 fi
 log "racket -l zork/sources -- fetch"
 run fetch "" racket -l zork/sources -- fetch
 expect_status fetch 0
+expect_empty_stderr fetch
+grep -qF "in $CLONE/.cache/upstream/mdlzork/" "$OUT/fetch.out" \
+  || fail "fetch did not verify the game inside the clone"
+# pass: the final verdict (exit 3 when the sources were copied, not fetched)
+pass() {
+  if [ -n "$SOURCES" ]; then
+    log "$mode at ${HEAD:0:12}: every step passed, but with RELEASE_SMOKE_SOURCES (not the player path): exit 3"
+    exit 3
+  fi
+  log "$mode at ${HEAD:0:12}: PASS"
+  exit 0
+}
 
 if [ "$mode" = install ]; then
   run verify "" racket -l zork/sources
   expect_status verify 0
+  expect_empty_stderr verify
   grep -q '^Verified 15 pinned game files' "$OUT/verify.out" || fail "verify did not report 15 files"
   run help "" racket -l zork/cli -- --help
   expect_status help 0
+  expect_empty_stderr help
   grep -q -- '--game-save-dir' "$OUT/help.out" || fail "--help does not list --game-save-dir"
   run require-zork "" racket -l racket/base -l zork -e '(void run-zork)'
   expect_status require-zork 0
@@ -108,8 +147,7 @@ y
   expect_status quit 0
   expect_empty_stderr quit
   expect_golden quit quit.txt
-  log "install at ${HEAD:0:12}: PASS"
-  exit 0
+  pass
 fi
 
 SAVES=$WORK/saves
@@ -137,13 +175,14 @@ expect_status restore-cli 0
 expect_empty_stderr restore-cli
 expect_golden restore-cli restore.txt
 
-run restore-run-zork "$RESTORE_INPUT" racket -l racket/base -l zork -l mdl/loader -e "
+run restore-run-zork "$RESTORE_INPUT" env RELEASE_SMOKE_SAVES="$SAVES" \
+  racket -l racket/base -l zork -l mdl/loader -e "
 (exit (exit-code-for
        (zork-result-kind
-        (run-zork #:game-save-dir \"$SAVES\" #:clock (make-fixed-mdl-clock $EPOCH)
+        (run-zork #:game-save-dir (getenv \"RELEASE_SMOKE_SAVES\")
+                  #:clock (make-fixed-mdl-clock $EPOCH)
                   #:time-zone 'utc #:notice? #f))))"
 expect_status restore-run-zork 0
 expect_empty_stderr restore-run-zork
 expect_golden restore-run-zork restore.txt
-log "persistence at ${HEAD:0:12}: PASS"
-exit 0
+pass

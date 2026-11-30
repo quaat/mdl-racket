@@ -48,9 +48,13 @@ The three release checks that are real (#214):
   committed HEAD into a new directory under `$TMPDIR` and installs it with
   `raco pkg install --auto --link --name mdl-racket` into an empty
   `PLTADDONDIR`, with `PLTCOLLECTS` unset. It then runs `racket -l
-  zork/sources -- fetch`, which needs network to github.com, or with
-  `RELEASE_SMOKE_SOURCES=<mdlzork checkout>` copies a checkout and only
-  verifies it (not the player path).
+  zork/sources -- fetch`. Network is needed to github.com and, where the
+  Racket installation lacks a declared dependency (`rackunit-lib` on the
+  minimal Docker images), to the Racket package catalog. The script checks
+  that the `zork` collection resolves inside the clone and that the game was
+  fetched into it. With `RELEASE_SMOKE_SOURCES=<mdlzork checkout>` it copies
+  that checkout and only verifies it; that is not the player path, so the
+  run ends with exit 3 and never counts as a release check PASS.
   - `install` checks the verifier, `--help`, `(require zork)` and a session
     that quits at once.
   - `persistence` saves on the command line with `--game-save-dir` on the

@@ -394,6 +394,7 @@ release-accept:
 # launcher preflight and hints (ADR-0071), `#lang mdl` printing (ADR-0067),
 # the README's examples, host checkpoints on the command line. The manual
 # DrRacket check stays a maintainer item (LIMITATIONS.md).
+# persistence_cli_test runs with TMPDIR=/tmp as in test-m4-replay-persistence.
 test-release-usability: sources
 	@raco test tests/launcher_test.rkt tests/launcher_usability_test.rkt \
 		tests/lang_module_printing_test.rkt tests/readme_examples_test.rkt

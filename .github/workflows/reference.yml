@@ -231,8 +231,8 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: Record the Racket implementation
         run: racket -e '(printf "Racket ~a [~a]\n" (version) (system-type (quote vm)))'
-      - name: Install Racket test libraries
-        run: raco pkg install --auto --no-docs rackunit-lib
+      # No extra packages: the smoke installs into its own empty package
+      # scope, so this also shows that info.rkt's dependencies suffice.
       - name: Release smoke, installation
         run: make release-smoke-install
       - name: Release smoke, persistence
