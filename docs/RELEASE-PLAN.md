@@ -67,7 +67,7 @@ installs, fetches, plays, saves and restores. Findings to resolve:
 
 | # | Finding | Work |
 |---|---|---|
-| A1.1 | `make sources` verifies the two commit pins but not the 13 game-file hashes; those are only checked by the game-save path (`zork/game-command.rkt`). | Verify the 13 hashes (plus the two pinned help/info files) at acquisition, from one machine-readable list that the Racket manifest is tested against. |
+| A1.1 | `make sources` verifies the two commit pins but not the 13 game-file hashes; those are only checked by the game-save path (`zork/game-command.rkt`). **Resolved by #224** (`zork/sources.rkt`). | Verify the 13 hashes (plus the two pinned help/info files) at acquisition, from one machine-readable list that the Racket manifest is tested against. |
 | A1.2 | Players need Python only to run `make sources`. | A Racket-only source command for players (mdlzork only, git-based, same immutability checks); `make sources` stays the developer path (both pins). |
 | A1.3 | The package name is taken from the clone directory (`raco pkg install --link` in `repo/` names the package `repo`). | Document `--name mdl-racket` or set it in the packaging stage. |
 | A1.4 | `collection 'multi` makes `docs`, `scripts` and `tests` top-level collections and compiles them at install. | Restrict what a player install compiles (Stage F decides the layout). |

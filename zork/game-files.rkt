@@ -11,13 +11,12 @@
 ;; pinned size and sha256 (docs/evidence/M4/HELP-INFO-REFERENCE.md); anything
 ;; else is a strict error. Hosts pass this list to make-mdl-session as
 ;; #:read-only-files (run-zork, the replay profile, the M4 scenario runner).
-(require (only-in "../mdl/runtime/core.rkt" mdl-read-only-file))
+(require (only-in "../mdl/runtime/core.rkt" mdl-read-only-file)
+         "read-only-file-specs.rkt")
 (provide zork-read-only-files zork-read-only-file-specs)
 
-;; (name1 name2 device directory sha256 size)
-(define zork-read-only-file-specs
-  '(("MADADV" "HELP" "DSK" "MDL" "00fc24d63869f94d9715ca43d53018c5019ef051d9d6074e113cc5bdafbf2ae1" 4274)
-    ("MADADV" "INFO" "DSK" "MDL" "36e6eead79f88df939fbe15ef23856f6ba7e594753b994440c38ed1fb2434aa2" 1527)))
+;; zork-read-only-file-specs: (name1 name2 device directory sha256 size), in
+;; read-only-file-specs.rkt (dependency-free, shared with zork/sources.rkt).
 
 (define zork-read-only-files
   (for/list ([spec (in-list zork-read-only-file-specs)])
