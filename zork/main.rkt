@@ -113,7 +113,10 @@
                   #:time-zone [time-zone 'local]
                   #:game-save-dir [game-save-dir #f]
                   #:on-save-failure [on-save-failure void]
-                  #:notice? [notice? #t])
+                  #:notice? [notice? #t]
+                  ;; #f only for a test fixture that is not the pinned game;
+                  ;; the command line never passes it.
+                  #:verify-pinned-files? [verify-pinned-files? #t])
   (unless (input-port? in) (raise-argument-error 'run-zork "input-port?" in))
   (unless (output-port? out) (raise-argument-error 'run-zork "output-port?" out))
   (unless (path-string? root) (raise-argument-error 'run-zork "path-string?" root))
@@ -125,7 +128,7 @@
   ;; #214: game files that differ from the pinned ones are refused before
   ;; anything is printed, in every mode (a game save directory already
   ;; refused them, but only after the notice; the plain launcher played them).
-  (let ([problem (pinned-game-files-problem root)])
+  (let ([problem (and verify-pinned-files? (pinned-game-files-problem root))])
     (when problem
       (launcher-error "~a in ~a\nThe game files differ from the pinned sources. Run `racket -l zork/sources` to list the differences; restore the checkout with git, or remove it and run `racket -l zork/sources -- fetch` again."
                       problem root)))

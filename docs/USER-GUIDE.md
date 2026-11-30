@@ -254,6 +254,7 @@ Keyword arguments of `run-zork` (from `zork/main.rkt`):
 | `#:input`, `#:output` | current ports | Ports for the game. |
 | `#:source-root` | the fetched game directory | Another copy of the pinned game directory. |
 | `#:on-save-failure` | ignore | Called with the exception when a `save` could not be stored. |
+| `#:verify-pinned-files?` | `#t` | Check the 13 game files against their pinned hashes before starting. `#f` is for test fixtures that are not the game. |
 
 **Results.** `run-zork` returns a `zork-result` structure. Observed:
 

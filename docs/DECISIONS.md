@@ -3428,6 +3428,10 @@ With a save directory it was refused, but only after the notice.
   (not the missing-source subtype): exit 1, nothing printed before it, and a
   message naming the file and `racket -l zork/sources`. The help and info
   files keep their own hash check when the game opens them (ADR-0055).
+  `#:verify-pinned-files? #f` turns the check off. It exists only for test
+  fixtures that run a toy program rather than the game
+  (`tests/decl_violation_recorder_test.rkt`); the command line never passes
+  it, and with `#:game-save-dir` the game-save host checks the files anyway.
 - A usage error from the option parser is printed once (`zork: unknown
   switch: --bogus`). Before this change it was `zork: zork: …`.
 - Tests: `tests/launcher_usability_test.rkt` checks an edited copy of the
