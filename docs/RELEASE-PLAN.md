@@ -200,7 +200,13 @@ acquire sources, boot, short fixed route, save, restore in a fresh process,
 quit, compared with a committed transcript); release notes and changelog.
 *Status (2026-11-30):* the release smoke test exists as `make
 release-smoke-install` and `make release-smoke-persistence`
-(`scripts/release_smoke.sh`, transcripts in `tests/release-smoke/`). It
+(`scripts/release_smoke.sh`, transcripts in `tests/release-smoke/`). Its
+first hosted run on the minimal `racket/racket` images found that the README
+install failed there: the runtime requires `racket/mpair`
+(`compatibility-lib`), which `info.rkt` did not declare, so `raco pkg
+install --auto` did not install it (a full Racket distribution has it, which
+hid the gap locally and in the `smoke-cs` job, which installs it by hand).
+`info.rkt` now declares it. It
 installs a clone of the committed HEAD as the README does, a linked install
 of the clone; installing from a packaged artifact waits for the artifact
 decision (packaging check, still pending).
