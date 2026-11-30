@@ -1371,13 +1371,15 @@ def run_accept(root: Path, version: str, log=print) -> int:
     rel_dir = version_dir(version)
     refused: list[str] = []
     missing: list[str] = []
+    # A version without a directory is a usage error, decided without git
+    # (the repository may not even be readable as a git checkout).
+    if not (root / rel_dir).is_dir():
+        log(f"release-accept: no release directory {rel_dir}")
+        return EXIT_USAGE
     if git(root, "rev-parse", "HEAD") is None:
         log("release-accept: refused: git cannot name HEAD")
         return EXIT_INVALID
     man, problems = _load_manifest(root, version, "HEAD")
-    if man is None and not (root / rel_dir).is_dir():
-        log(f"release-accept: no release directory {rel_dir}")
-        return EXIT_USAGE
     if man is None or problems:
         for p in problems:
             log(f"release-accept: refused: manifest: {p}")
