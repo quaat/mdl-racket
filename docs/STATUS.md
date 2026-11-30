@@ -20,7 +20,7 @@ which works and lists seven Stage A findings.
 | Item (#214) | State |
 |---|---|
 | A1 installation and source acquisition | in progress |
-| A2 Racket versions and platforms (#181) | NOT RUN |
+| A2 Racket versions and platforms (#181) | in progress: #181 fixed, smoke tests pass on 9.3 CS in CI (#223); CS game gates NOT RUN |
 | A3 CLI and DrRacket usability (#218) | NOT RUN |
 | A4 persistence documentation | NOT RUN |
 | A5 packaging and smoke test | NOT RUN |
