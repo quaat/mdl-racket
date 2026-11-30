@@ -374,7 +374,7 @@ test-m3-launcher: sources
 	@raco test tests/launcher_test.rkt
 
 # Play the unchanged 1977 Zork locally on this terminal (real clock, local
-# zone). Exit codes are documented in zork/cli.rkt and README "Play locally".
+# zone). Exit codes are documented in zork/cli.rkt and README "Playing Zork".
 play: sources
 	@$(RACKET) zork/cli.rkt
 

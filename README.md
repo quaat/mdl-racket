@@ -7,8 +7,10 @@
 
 MDL-Racket is an implementation of **MDL**, the Lisp dialect developed at MIT
 in the 1970s on the PDP-10, as a Racket language: `#lang mdl`. It reads and
-runs historical MDL source code with the semantics documented in the MDL
-manual, checked against an executable reference interpreter.
+runs historical MDL source code, implementing the part of the language that
+real historical programs need with the semantics documented in the MDL
+manual, checked against an executable reference interpreter. It is not yet
+a complete MDL (see [status](#project-status-and-limitations)).
 
 Its principal real-world test is the **December 1977 MIT Zork**: the
 original MDL source of the game (in a documented reconstruction) runs
@@ -17,8 +19,9 @@ the reference interpreter on every gated route.
 
 What this project is **not**:
 
-- not a rewrite or port of Zork: the game logic is the historical MDL code,
-  loaded file by file as on the PDP-10;
+- not a rewrite or port of Zork: the game logic is the historical MDL code
+  of the reconstruction, loaded file by file through its own `FLOAD` chain,
+  as under the reference interpreter;
 - not a Z-machine interpreter: the 1977 game predates Infocom's Z-machine;
 - not a game-specific emulator: the runtime implements MDL primitives, and
   the Zork adapter only launches the game and handles its save files.
@@ -47,12 +50,14 @@ What this project is **not**:
 
 ## Historical background
 
-**MDL** (originally "Muddle") is a Lisp descendant created at MIT in the
-early 1970s. It added a rich type system, user-defined types, uniform
-vectors, declarations, coroutines and interrupt handling to the Lisp model,
-and ran on DEC PDP-10 computers under the ITS time-sharing system. Its
-reference is *The MDL Programming Language* by S. W. Galley and Greg
-Pfister ([online edition](https://mdl-language.readthedocs.io/)).
+**MDL** (also called "Muddle"; the game calls it "MDL (alias MUDDLE)") is a
+Lisp descendant created at MIT in the 1970s. It added a rich type system,
+user-defined types, uniform vectors, declarations, coroutines and interrupt
+handling to the Lisp model, and ran on DEC PDP-10 computers, notably under
+the ITS time-sharing system (the recovered Zork files come from ITS tapes).
+Its reference is *The MDL Programming Language* by S. W. Galley and Greg
+Pfister ([online edition](https://mdl-language.readthedocs.io/), transcribed
+by Mark Trapp and Tara McGrew).
 
 **Zork** was written in MDL at MIT from 1977 by Tim Anderson, Marc Blank,
 Bruce Daniels and Dave Lebling. The game's own leaflet, as printed by this
@@ -70,7 +75,10 @@ project (GitHub user heasm66) reconstructs a playable December 12, 1977
 version: it supplies the missing combat code from the 1978 version,
 primitives from 1981, a replacement TELL written for Confusion, and a
 porting patch (`77patch.mud`) that among other things replaces the game's
-save and restore for Confusion. This
+save and restore for Confusion. The original files were also edited for
+the interpreter (syntax changes such as `OFFSET` to `NOFFSET`, changed
+start-up and input code) and in one game rule (`77np.mud`, an `OR` changed to
+`AND` that avoids an unwinnable boat case). This
 project runs **that reconstruction**, pinned to an exact commit and
 verified by SHA-256 for each of its 13 game files. It is a faithful run of
 the reconstructed sources, not of a pristine 1977 tape image; the
@@ -103,23 +111,31 @@ comparison against a native Confusion run of the same pinned files.
 
 ## Quick start
 
-Prerequisites: [Racket](https://racket-lang.org/) (see
-[supported environments](#supported-environments)), `git`, `make` and
-Python 3.9 or later (used only to fetch the historical sources).
+Prerequisites: **Racket BC**, `git`, `make` and Python 3.9 or later (used
+only to fetch the historical sources).
+
+> **Racket CS is not yet supported.** The default download from
+> racket-lang.org is Racket CS (9.x). The tested configurations are Racket
+> 7.9 BC (Debian 11's `racket` package) and 8.10 BC (the
+> `racket/racket:8.10-bc` container); choose the BC implementation of a
+> release from the [Racket downloads](https://download.racket-lang.org/all-versions.html).
+> CS support is release work ([#181](https://github.com/quaat/mdl-racket/issues/181)),
+> see [supported environments](#supported-environments).
 
 ```bash
 git clone https://github.com/quaat/mdl-racket.git
 cd mdl-racket
-raco pkg install --auto --link --name mdl-racket   # registers mdl and zork
-make sources                                       # fetches the pinned game
+raco pkg install --auto --link --name mdl-racket   # registers this clone as a package
+make sources                                       # fetches and verifies the pinned game
 racket -l zork/cli                                 # play
 ```
 
 `make sources` downloads the two pinned upstream repositories into
-`.cache/upstream/` (about 3 seconds on a fast connection) and refuses to
-overwrite a modified checkout. Nothing historical is stored in this
-repository. If the game sources are missing, the launcher says so and
-exits with status 2.
+`.cache/upstream/` (about 3 seconds on a fast connection), refuses to
+overwrite a modified checkout, and checks the 13 game files and the two
+help files against their pinned SHA-256 hashes. No historical source file is
+committed to this repository. If the game sources are missing, the launcher
+says so and exits with status 2.
 
 ## Playing Zork
 
@@ -127,6 +143,7 @@ exits with status 2.
 Options follow `--`:
 
 ```bash
+mkdir -m 700 ~/zork-saves                            # once: a private save directory
 racket -l zork/cli -- --game-save-dir ~/zork-saves   # recommended: enables save/restore
 racket -l zork/cli -- --fixed-clock 250776000        # reproducible session clock (UTC)
 racket -l zork/cli -- --no-notice                    # omit the launcher notice
@@ -183,9 +200,12 @@ own help files. Type `quit` and answer `y` to leave.
 Type commands into the input box. `run-zork` starts a fresh game on each
 call and returns a `zork-result` when the game ends; it never exits
 DrRacket. **Stop** interrupts a running game and leaves DrRacket usable.
-Other keyword options: `#:clock`, `#:time-zone`, `#:notice?`, `#:input`,
-`#:output`, `#:source-root`. DrRacket use has been verified by hand on
-Racket 7.9 BC ([record](docs/evidence/M4/DRRACKET-MANUAL-CHECK.md)).
+Other keyword options: `#:time-zone`, `#:notice?`, `#:input`, `#:output`,
+`#:source-root`, and `#:clock` (a clock from `mdl/loader`, for example
+`make-fixed-mdl-clock`). Verified by hand on Racket 7.9 BC: `(run-zork)` with
+the defaults, quitting, and Stop
+([record](docs/evidence/M4/DRRACKET-MANUAL-CHECK.md)). Saving and restoring
+from DrRacket is tested only through the same library calls, not yet by hand.
 
 ## Save and restore
 
@@ -229,14 +249,18 @@ You are carrying:
 A leaflet
 ```
 
-- The directory must exist, be mode `0700`, and lie outside the source
-  checkout. The game has a single save slot, as in 1977: the file is
-  `zork-game.save` and each `save` replaces it.
+- The directory must already exist, be mode `0700`, lie outside
+  `.cache/upstream/`, and be given without `..`; a directory outside the
+  clone is recommended. Today a problem with it is reported only after the
+  game has started, and ends the session with exit status 1. The game has a
+  single save slot, as in 1977: the file is `zork-game.save` and each `save`
+  replaces it.
 - The behaviour follows pinned Confusion: the game resumes at the state of
   the `save` command, the restoring process supplies the random numbers,
   and the real time between sessions counts.
 - **Without `--game-save-dir`**, `save` prints `Saving.` but nothing is
-  written, and `restore` ends the game with a strict failure. Always pass
+  written, and `restore` prints `Restored.` and then ends the game with a
+  strict failure (exit status 1). Always pass
   a save directory if you intend to save. (Improving this is release work,
   [#214](https://github.com/quaat/mdl-racket/issues/214).)
 - A storage failure during `save` (for example a directory made
@@ -245,6 +269,9 @@ A leaflet
   [#216](https://github.com/quaat/mdl-racket/issues/216).
 - An image saved without `--fixed-clock` in one time zone is refused in
   another, with a diagnostic.
+- A session also ends with exit status 1 at its built-in limits: 100,000
+  inputs, a 16 MiB transcript, or 256 restore-then-save generations
+  ([#216](https://github.com/quaat/mdl-racket/issues/216)).
 
 ### Host checkpoints (for reproducible sessions)
 
@@ -259,9 +286,10 @@ racket -l zork/cli -- --save-dir checkpoints --save-slot house --save-after 3
 racket -l zork/cli -- --save-dir checkpoints --resume house
 ```
 
-`--save-after N` writes slot `house` at the N-th command prompt (here,
-after three commands); `--resume` continues from it in a new process. A
-slot name is 1–64 letters, digits, `_` or `-`.
+`--save-after N` writes slot `house` at command prompt number N, counting
+from 0, that is after N commands (here, three); `--resume` continues from it
+in a new process. A slot name is 1–64 letters, digits, `_` or `-`, starting
+with a letter or digit.
 
 Neither feature is historical MDL `SAVE`/`RESTORE` (a whole-interpreter
 image that resumes inside the suspended `SAVE` call, manual §11.6). That is
@@ -385,8 +413,7 @@ flowchart LR
   gates -. compares .-> cli
 ```
 
-- **`mdl/`** is the language. It knows nothing about Zork: no game names,
-  no game-specific behaviour in primitives.
+- **`mdl/`** is the language: no game-specific behaviour in its primitives.
 - **`zork/`** is a thin adapter: it starts a session, runs the game's own
   load chain, and owns save files. It never changes game logic, and MDL
   code never receives a host path or write access.
@@ -455,8 +482,8 @@ Known limitations, in brief:
   `PRIN1` is not yet supported.
 - Interrupts, coroutines, locatives, explicit `EVAL` environments and some
   property and association semantics are incomplete (#177).
-- Gameplay outside the 36 gated branches is expected to match but is not
-  gated (#215).
+- The 36 gated gameplay branches are a minimum contract, not exhaustive
+  coverage; other paths through the game are not gated (#215).
 - **Security model: local, single-user use only.** Never expose the runtime
   as a shared or networked MDL execution service: a hostile program can
   exhaust host memory ([#120](https://github.com/quaat/mdl-racket/issues/120)).
@@ -480,8 +507,10 @@ make reference-build    # build pinned Confusion
 make m4-check           # gameplay gate: scenario parity, reliability, playable, completion
 ```
 
-`make m4-check` runs every gameplay scenario (about 11 minutes);
-`make m4-scenarios-per-prefix` (about 100 minutes) is required for changes
+`make m4-check` runs every gameplay scenario (about 19 minutes in recent
+local runs); `make m4-scenarios-per-prefix` re-runs each scenario from every
+input prefix and takes far longer (the formal M4 acceptance run, both
+together, took 2 h 9 min). The per-prefix protocol is required for changes
 to the runtime, scenario execution, persistence or the game adapter. See
 [TESTING](docs/TESTING.md).
 
@@ -518,16 +547,23 @@ guide in [CODEX_START](docs/CODEX_START.md).
   Distinctive Collections ([MITDDC/zork](https://github.com/MITDDC/zork)),
   released under MIT-0 *to the extent MIT holds rights*.
 - **Reconstruction**: [heasm66/mdlzork](https://github.com/heasm66/mdlzork).
+  The reconstruction repository declares no licence of its own, and it
+  contains material from 1978 and 1981 and from Confusion's author, so
+  MIT's MIT-0 grant for the 1977 tape files does not by itself cover the
+  files you play.
 - **Confusion**: Matthew Russotto; the patched build in mdlzork. GPLv3.
 - **MDL**: *The MDL Programming Language*, S. W. Galley and Greg Pfister,
-  MIT Laboratory for Computer Science.
+  MIT Laboratory for Computer Science; online transcription by Mark Trapp
+  and Tara McGrew.
 
 **What this repository distributes:** the MDL-Racket runtime, the Zork
 launcher and adapter, tests, tools and documentation, under
 [MIT-0](LICENSE). It does **not** contain or distribute the historical game
 sources or Confusion: `make sources` fetches them from their own
 repositories, under their own terms, and the native reference is built
-locally from the fetched source. The game's text is shown in this README
-only as output of this runtime. The MIT-0 licence of this repository does
-not extend to the fetched material; see [PROVENANCE](docs/PROVENANCE.md)
+locally from the fetched source. Tests and evidence do contain recorded game
+output (from this runtime and from Confusion) and short source excerpts,
+kept for verification; like the game text quoted in this README, they are
+not relicensed under MIT-0, nor are the names "Zork" and "Dungeon". The
+MIT-0 licence of this repository does not extend to the fetched material; see [PROVENANCE](docs/PROVENANCE.md)
 before redistributing anything that includes it.

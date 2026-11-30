@@ -2,10 +2,11 @@
 
 This file preserves the engineering README as it stood on `main` `b9655bf`
 (2026-11-30, after the M4 acceptance), before the README was restructured
-for the v0.1.0 release (#214). It is kept unchanged apart from relative
-links, which were rewritten for this location. Several statements below were
-true only at the time they were written (for example "RESTORE is
-unsupported", which predates the game's own save and restore); the current
+for the v0.1.0 release (#214). It is kept unchanged apart from its title
+line, replaced by the heading below, and relative links, which were
+rewritten for this location. Several statements below were true only at the
+time they were written (for example that the game's RESTORE stays
+unsupported, which predates the game's own save and restore); the current
 state is in [STATUS](STATUS.md) and the [README](../README.md).
 
 Milestone evidence lives under [evidence/](evidence/); decisions in
