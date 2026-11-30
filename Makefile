@@ -8,8 +8,11 @@ export TMPDIR ?= /tmp
 doctor:
 	@$(PYTHON) scripts/doctor.py
 
+# Fetch both pinned upstream commits, then verify the 13 game files and the
+# two HELP/INFO files of the pinned game directory by SHA-256 (#214 A1.1).
 sources:
 	@$(PYTHON) scripts/fetch_sources.py
+	@$(RACKET) zork/sources.rkt
 
 install:
 	@$(PYTHON) -m pip install -r requirements.txt
@@ -32,6 +35,7 @@ test-historical: sources
 	@racket tests/historical_oblist_placement_test.rkt
 	@racket tests/historical_channel_start_test.rkt
 	@MDL_PINNED_SOURCES=1 raco test tests/file_read_test.rkt
+	@MDL_PINNED_SOURCES=1 raco test tests/game_sources_verify_test.rkt
 	@raco test tests/historical_handle_test.rkt
 	@raco test tests/save_call_observer_test.rkt tests/restore_call_observer_test.rkt
 	@raco test tests/game_command_save_image_test.rkt tests/game_command_reconstruction_test.rkt

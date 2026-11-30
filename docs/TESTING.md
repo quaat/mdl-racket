@@ -1,5 +1,20 @@
 # Test strategy, reference capture, and parity contract
 
+## Release #214 A1.1: `make sources` verifies the pinned game files (2026-11-30)
+
+After `scripts/fetch_sources.py` checks out both pinned commits, `make
+sources` runs `racket zork/sources.rkt`, which checks the 13 FLOAD-chain
+files (`zork/pinned-game-manifest.rkt`) and `MDL/MADADV.HELP` and
+`MDL/MADADV.INFO` (`zork/read-only-file-specs.rkt`) by SHA-256, refuses a
+symbolically linked game directory, `MDL` directory or pinned file, and checks
+that the manifest's commit is the mdlzork pin in `sources.lock.json`. It is
+read-only, depends on `racket/base` and `json` only (it runs before CI
+installs any test library), and exits 0, 1 (problems on stderr) or 2 (usage).
+`make sources` therefore needs Racket as well as Python and git. Tests:
+`tests/game_sources_verify_test.rkt` (synthetic directories and the CLI in
+the smoke suite; the fetched directory under `MDL_PINNED_SOURCES=1` in
+`make test-historical`).
+
 ## M4 #199: binding primitives reject non-ATOM names (2026-11-26)
 
 `tests/binding_atom_string_test.rkt` (in `make test`) covers SETG, GVAL,
