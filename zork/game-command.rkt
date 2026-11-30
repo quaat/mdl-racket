@@ -59,13 +59,19 @@
   (unless (and expected (equal? (cadr expected) (sha256-hex bs)))
     (error 'game-command-record-run "pinned game file hash mismatch: ~a" name)))
 
-(define (private-game-dir dir root)
+(define (private-game-dir dir root
+                          [fail* (lambda (fmt . args)
+                                   (apply error 'game-command-record-run fmt args))])
+  ;; FAIL* must raise; if it ever returns, the check still fails strictly.
+  (define (fail . args)
+    (apply fail* args)
+    (error 'private-game-dir "failure procedure returned"))
   (unless (path-string? dir)
     (raise-argument-error 'game-command-record-run "path-string?" dir))
   (when (memq 'up (explode-path dir))
     (error 'game-command-record-run "save directory may not contain .."))
   (unless (directory-exists? dir)
-    (error 'game-command-record-run "save directory does not exist: ~a" dir))
+    (fail "save directory does not exist: ~a" dir))
   (define physical (normalize-path dir))
   (define (within? path parent)
     (define relative (find-relative-path (normalize-path parent) path #:more-than-root? #f))
@@ -74,9 +80,12 @@
   (when (or (and (directory-exists? repository-upstream)
                  (within? physical repository-upstream))
             (within? physical root))
+    ;; Confinement stays strict even at save time: a directory that now
+    ;; resolves into the upstream tree is tampering, not a storage failure
+    ;; (#216 review).
     (error 'game-command-record-run "save directory must be outside .cache/upstream"))
   (unless (= (bitwise-and (file-or-directory-permissions physical 'bits) #o777) #o700)
-    (error 'game-command-record-run "save directory must be private (mode 0700)"))
+    (fail "save directory must be private (mode 0700)"))
   physical)
 
 (define (no-write-guard parent)
@@ -167,7 +176,40 @@
   (when (> (bytes-length image) (limit 'bytes))
     (error 'SAVE "game image exceeds ~a bytes" (limit 'bytes)))
   (game-image-validate image #:source-root root)
-  (save-slot! (private-game-dir dir root) game-image-slot image #:host-guard guard))
+  ;; The save directory is checked again at every save: if it has gone, or
+  ;; is no longer private or confined, that is a storage failure and nothing
+  ;; is written (#216, ADR-0070). The size limit and the image check above
+  ;; stay strict.
+  (define (storage-failure fmt . args)
+    (raise (exn:fail:save-store (apply format (string-append "SAVE: " fmt) args)
+                                (current-continuation-marks) 'before-replace)))
+  (define physical
+    (with-handlers ([exn:fail:filesystem?
+                     (lambda (e) (storage-failure "~a" (exn-message e)))])
+      (private-game-dir dir root storage-failure)))
+  (save-slot! physical game-image-slot image #:host-guard guard))
+
+;; #216 / ADR-0070: the persist procedure of an interactive game. A
+;; recoverable storage failure is reported on ERROR-PORT, passed to
+;; ON-FAILURE, and returned to SAVE as mdl-save-not-written; the session
+;; goes on. Every other failure propagates (strict).
+(define (make-reporting-persist root dir guard error-port on-failure)
+  (lambda (image)
+    (with-handlers ([exn:fail:save-store?
+                     (lambda (e)
+                       (fprintf error-port
+                                (if (eq? (exn:fail:save-store-phase e) 'after-replace)
+                                    (string-append
+                                     "zork: your game was saved, but the save could not be confirmed on disk: ~a\n"
+                                     "zork: after a system crash, `restore` may bring back your previous save; try `save` again.\n")
+                                    (string-append
+                                     "zork: the game was NOT saved: ~a\n"
+                                     "zork: ignore the game's \"Saving.\" message; your earlier save, if any, was not replaced. You can keep playing and try `save` again.\n"))
+                                (exn-message e))
+                       (flush-output error-port)
+                       (on-failure e)
+                       mdl-save-not-written)])
+      (write-image! image root dir guard))))
 
 (define (bounded-clock source [initial-count 0])
   (define reads initial-count)
@@ -210,7 +252,8 @@
                                  #:time-zone [time-zone 'local]
                                  #:save-dir dir
                                  #:runtime-commit [runtime-commit "unknown"]
-                                 #:restore [restore #f])
+                                 #:restore [restore #f]
+                                 #:persist [persist #f])
   (unless (input-port? in) (raise-argument-error 'game-command-record-run "input-port?" in))
   (unless (output-port? out) (raise-argument-error 'game-command-record-run "output-port?" out))
   (unless (mdl-clock? source) (raise-argument-error 'game-command-record-run "mdl-clock?" source))
@@ -236,7 +279,9 @@
     (when (patched-call? session "DO-SAVE" patched-save caller file-spec)
       (define image (serialize-image session capture (inputs) (mdl-clock-observations clock)
                                      time-zone clock-provenance runtime-commit '()))
-      (write-image! image root physical-dir host-guard)))
+      (if persist
+          (persist image)
+          (write-image! image root physical-dir host-guard))))
 
   (parameterize ([current-security-guard (no-write-guard host-guard)])
     (set! session
@@ -416,13 +461,15 @@
                           #:output [out (current-output-port)]
                           #:clock [wall real-mdl-clock]
                           #:time-zone [time-zone 'local]
-                          #:save-dir dir)
+                          #:save-dir dir
+                          #:on-save-failure [on-save-failure void])
   (define physical (private-game-dir dir root))
   ;; Reconstruction starts with host parameters rather than inheriting the
   ;; suspended session's dynamic activations and host error handlers.
   (define host-parameters (current-parameterization))
   (define host-guard (current-security-guard))
-  (define (persist image) (write-image! image root physical host-guard))
+  (define persist
+    (make-reporting-persist root physical host-guard (current-error-port) on-save-failure))
   ;; A failed restore leaves the active session intact (maintainer decision
   ;; D2, 2026-11-29): an absent, unreadable, invalid or divergent image makes
   ;; RESTORE return FALSE and play goes on. An absent image is silent, as
@@ -456,7 +503,8 @@
     (if candidate (raise (restore-transfer source seed candidate)) #f))
   (let loop ([run (lambda ()
                    (record-run #:source-root root #:input in #:output out #:clock wall
-                               #:time-zone time-zone #:save-dir physical #:restore restore))])
+                               #:time-zone time-zone #:save-dir physical #:restore restore
+                               #:persist persist))])
     (define result (with-handlers ([restore-transfer? values]) (run)))
     (if (restore-transfer? result)
         (loop (lambda ()

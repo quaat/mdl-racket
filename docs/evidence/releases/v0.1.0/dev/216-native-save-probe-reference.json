@@ -1,0 +1,1391 @@
+{
+  "schema_version": 1,
+  "name": "216-native-save-probe",
+  "recorded_at": "2026-11-30T10:40:08.999782+00:00",
+  "interpreter": {
+    "path": ".cache/build/confusion_patched/mdli",
+    "sha256": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789"
+  },
+  "clock_shim": {
+    "path": "scripts/reference/fixed_time.c",
+    "sha256": "d1fa86520eab80891c95c9cbec8a35401fd1fe55c1d6fa6b18165a30736ab925"
+  },
+  "fixed_epoch": 250776000,
+  "child_env": {
+    "PATH": "/usr/bin:/bin",
+    "LANG": "C",
+    "TZ": "UTC",
+    "MDL_FIXED_EPOCH": "250776000"
+  },
+  "upstream_lock": {
+    "mit_zork": "d94501340842e006791fce0757dc0043b8ec8916",
+    "mdlzork": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3"
+  },
+  "mdlzork_checked_out": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3",
+  "upstream_game_dir": ".cache/upstream/mdlzork/mdlzork_771212/patched_confusion",
+  "upstream_game_unchanged": true,
+  "protocol": "one mdli process per case; cwd = fresh copy of the upstream game dir (or an empty dir) under $TMPDIR; stdin = entry forms + commands, then EOF; stdout/stderr captured separately",
+  "cases": [
+    {
+      "id": "1",
+      "name": "baseline",
+      "description": "SAVEFILE/ writable (0755), no ZORK.SAVE",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\nsave\ntake leaflet\ninventory\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Saving.\n>Taken.\n>You are carrying:\nA leaflet\n>Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n>You are empty handed.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n>Beg pardon?\n>",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 .."
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o644",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-rw-r--r-- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "1efa71d1ce1bb9bae8fce4da06f6deec76f3cb7b94beabb97746a3e3f9a2c540"
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "before": null,
+          "after": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 10,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are empty handed.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "name": "missing-dir",
+      "description": "SAVEFILE/ directory removed",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nsave\nlook\ninventory\ndrop leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Saving.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>Dropped.\n>Restored.\n>You are empty handed.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n>Beg pardon?\n>",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": false
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "ls: cannot access 'SAVEFILE': No such file or directory"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": false
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "ls: cannot access 'SAVEFILE': No such file or directory"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "1a92e5652724f6cbc7ab284ce45f42f309f8bb8233be565c4e2d284a0cbee591"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 12,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "drop leaflet",
+            "output": "Dropped.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are empty handed.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "name": "dir-0555-empty",
+      "description": "SAVEFILE/ mode 0555, no ZORK.SAVE",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nsave\nlook\ninventory\ndrop leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Saving.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>Dropped.\n>Restored.\n>You are empty handed.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n>Beg pardon?\n>",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 .."
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 .."
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "4fe87e47ccd2223192be028c6d1a7fa77dae52f6aeee577b3c2e87f9068fe8e6"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 12,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "drop leaflet",
+            "output": "Dropped.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are empty handed.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "4",
+      "name": "dir-0555-prior",
+      "description": "SAVEFILE/ mode 0555, prior ZORK.SAVE from case 1 (file mode 0644)",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nsave\nlook\ninventory\ndrop leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Saving.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>Dropped.\n>Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Beg pardon?\n>",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o644",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-rw-r--r-- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o644",
+          "kind": "file",
+          "size": 874922,
+          "sha256": "81cbcf6b246fc63e18c007e20d29b982e62f30ca5ca45db0768fed175f01b86f"
+        },
+        "ls_la": [
+          "total 864",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-rw-r--r-- 1 thomas thomas 874922 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "9ff981c0216d6812a977c236cd463f895c93a7c1134ea4319c67ebf075145b29"
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "before": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a",
+          "after": "81cbcf6b246fc63e18c007e20d29b982e62f30ca5ca45db0768fed175f01b86f"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 12,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "drop leaflet",
+            "output": "Dropped.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "4b",
+      "name": "dir-0555-prior-ro",
+      "description": "SAVEFILE/ mode 0555, prior ZORK.SAVE from case 1 with file mode 0444",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nsave\nlook\ninventory\ndrop leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Saving.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>Dropped.\n>Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n>You are empty handed.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n>Beg pardon?\n>",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o444",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-r--r--r-- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o444",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-r--r--r-- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "c9f2d238b2d8b8abe0c44155cabfc68f5319149e513296b16ae63da75456c03d"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 12,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "drop leaflet",
+            "output": "Dropped.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are empty handed.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "5",
+      "name": "file-0444",
+      "description": "SAVEFILE/ writable, prior ZORK.SAVE from case 1 with file mode 0444",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nsave\nlook\ninventory\ndrop leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Saving.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>Dropped.\n>Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n>You are empty handed.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n>Beg pardon?\n>",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o444",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-r--r--r-- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o444",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-r--r--r-- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "c22772188c6323146b8a5d4fcd4f41b4956e2ac29a3c142e27aa47e596d39fd0"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 12,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "drop leaflet",
+            "output": "Dropped.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are empty handed.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\nThe mailbox contains:\n A leaflet\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "6",
+      "name": "save-is-dir",
+      "description": "SAVEFILE/ZORK.SAVE is an (empty) directory",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nsave\nlook\ninventory\ndrop leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Saving.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>Dropped.\n>Restored.\n>You are empty handed.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n>Beg pardon?\n>",
+      "stderr": "Unable to read built_in table -1\nError: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": []
+        },
+        "ls_la": [
+          "total 12",
+          "drwxr-xr-x 3 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "drwxr-xr-x 2 thomas thomas 4096 ZORK.SAVE"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": []
+        },
+        "ls_la": [
+          "total 12",
+          "drwxr-xr-x 3 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "drwxr-xr-x 2 thomas thomas 4096 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "049e37b4c49254334b62e1f31d6f0f24a866bedd43a8fd5820b4cc760e651608"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 12,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "drop leaflet",
+            "output": "Dropped.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are empty handed.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "7",
+      "name": "dev-full",
+      "description": "SAVEFILE/ZORK.SAVE is a symlink to /dev/full (open succeeds, writes fail ENOSPC)",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nsave\nlook\ninventory\ndrop leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Saving.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are carrying:\nA leaflet\n>Dropped.\n>Restored.\n>You are empty handed.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n>Beg pardon?\n>",
+      "stderr": "Didn't find built-in table\nUnable to read built_in table -1\nError: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o777",
+          "kind": "symlink",
+          "target": "/dev/full"
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "lrwxrwxrwx 1 thomas thomas 9 ZORK.SAVE -> /dev/full"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o777",
+          "kind": "symlink",
+          "target": "/dev/full"
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "lrwxrwxrwx 1 thomas thomas 9 ZORK.SAVE -> /dev/full"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "5a2fd621e6d74313e8936cbbbf9d2931a22bc3bb372d203dda75b92bd018897b"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 12,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "save",
+            "output": "Saving.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "drop leaflet",
+            "output": "Dropped.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are empty handed.\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small leaflet here.\nThere is a small mailbox here.\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "R1",
+      "name": "restore-truncated",
+      "description": "supplementary: ZORK.SAVE = first half of the case-1 image; restore only",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Restored.\n>You are carrying:\nA leaflet\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Beg pardon?\n>",
+      "stderr": "Failed to fixup object 32706 (type 0)\nError: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o644",
+          "kind": "file",
+          "size": 437469,
+          "sha256": "eda095d6ad5023b13e3f003c28e3af527a56f2e6ee596ec8de3acc1780c098c1"
+        },
+        "ls_la": [
+          "total 436",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-rw-r--r-- 1 thomas thomas 437469 ZORK.SAVE"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o644",
+          "kind": "file",
+          "size": 437469,
+          "sha256": "eda095d6ad5023b13e3f003c28e3af527a56f2e6ee596ec8de3acc1780c098c1"
+        },
+        "ls_la": [
+          "total 436",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-rw-r--r-- 1 thomas thomas 437469 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "80bf8206b8d2f08378076f9ba7c0d82eaf752d9ffd0b8c69e4e493ad969bd649"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 8,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "R2",
+      "name": "restore-unreadable",
+      "description": "supplementary: ZORK.SAVE = case-1 image with mode 0000; restore only",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<SAVE-IT>\nlook\nopen mailbox\ntake leaflet\nrestore\ninventory\nlook\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Opening the mailbox reveals a leaflet.\n>Taken.\n>Restored.\n>You are carrying:\nA leaflet\n>You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n>Beg pardon?\n>",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o0",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "---------- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o0",
+          "kind": "file",
+          "size": 874938,
+          "sha256": "87187c70ef11548324d08d06a8a8e25d5a02a92043b3f75cc7135b520b30f73a"
+        },
+        "ls_la": [
+          "total 864",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "---------- 1 thomas thomas 874938 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "MDL/MADADV.SAVE": {
+          "before": "6293a39ff55452b1c1ca9b512272f7f0616070184bb1724bc9fb849c2622f0c4",
+          "after": "1d72f4437108b03a951db650b4470eb5f1008c2390ed3492393559eeb5e9ff8a"
+        }
+      },
+      "segmented": {
+        "before_first_prompt_tail": "S 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\nWelcome to Dungeon.\nThis version created December 12.\n\nYou are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n",
+        "prompts_seen": 8,
+        "turns": [
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          },
+          {
+            "input": "open mailbox",
+            "output": "Opening the mailbox reveals a leaflet.\n"
+          },
+          {
+            "input": "take leaflet",
+            "output": "Taken.\n"
+          },
+          {
+            "input": "restore",
+            "output": "Restored.\n"
+          },
+          {
+            "input": "inventory",
+            "output": "You are carrying:\nA leaflet\n"
+          },
+          {
+            "input": "look",
+            "output": "You are in an open field west of a big white house, with a boarded\nfront door.\nThere is a small mailbox here.\n"
+          }
+        ],
+        "after_last_input": [
+          "Beg pardon?\n",
+          ""
+        ]
+      }
+    },
+    {
+      "id": "8.1g",
+      "name": "prim-loaded-writable",
+      "description": "primitive SAVE/RESTORE at LISTEN after FLOAD of the game (no SAVE-IT); condition 1",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<PRIN1 <SAVE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 <TYPE <SAVE \"<SAVEFILE>ZORK.SAVE\">>>\n<PRIN1 \"before-restore\">\n<PRIN1 <RESTORE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 \"after-restore\">\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\n\"SAVED\"\"SAVED\"\nSTRINGSTRING\n\"before-restore\"\"before-restore\"\n\"after-restore\"\"after-restore\"\n",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 .."
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o644",
+          "kind": "file",
+          "size": 874457,
+          "sha256": "8bf2d1083902662d9b1f893de654fbf3d626b30e2bb2bf1a4c891859b03a6366"
+        },
+        "ls_la": [
+          "total 864",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "-rw-r--r-- 1 thomas thomas 874457 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "SAVEFILE/ZORK.SAVE": {
+          "before": null,
+          "after": "8bf2d1083902662d9b1f893de654fbf3d626b30e2bb2bf1a4c891859b03a6366"
+        }
+      }
+    },
+    {
+      "id": "8.3g",
+      "name": "prim-loaded-0555",
+      "description": "as 8.1g; condition 3 (SAVEFILE/ 0555, no ZORK.SAVE)",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<PRIN1 <SAVE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 <TYPE <SAVE \"<SAVEFILE>ZORK.SAVE\">>>\n<PRIN1 \"before-restore\">\n<PRIN1 <RESTORE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 \"after-restore\">\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\n#FALSE ()#FALSE ()\nFALSEFALSE\n\"before-restore\"\"before-restore\"\n#FALSE ()#FALSE ()\n\"after-restore\"\"after-restore\"\n",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 .."
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 .."
+        ]
+      },
+      "files_changed": {}
+    },
+    {
+      "id": "8.7g",
+      "name": "prim-loaded-dev-full",
+      "description": "as 8.1g; condition 7 (ZORK.SAVE -> /dev/full)",
+      "cwd_kind": "game",
+      "stdin": "<FLOAD \"77loadall.mud\">\n<PRIN1 <SAVE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 <TYPE <SAVE \"<SAVEFILE>ZORK.SAVE\">>>\n<PRIN1 \"before-restore\">\n<PRIN1 <RESTORE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 \"after-restore\">\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n81prim.mud loaded\n77defs.mud loaded\n77makstr.mud loaded\n81tell-repl.mud loaded\n77act1.mud loaded\n77act2.mud loaded\n77act3.mud loaded\n77rooms.mud loaded\n77patch.mud loaded\n77np.mud loaded\n78melee.mud loaded\n77dung.mud loaded\n\"DONE\"\n\"SAVED\"\"SAVED\"\nSTRINGSTRING\n\"before-restore\"\"before-restore\"\n#FALSE ()#FALSE ()\n\"after-restore\"\"after-restore\"\n",
+      "stderr": "Didn't find built-in table\nUnable to read built_in table -1\nError: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o777",
+          "kind": "symlink",
+          "target": "/dev/full"
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "lrwxrwxrwx 1 thomas thomas 9 ZORK.SAVE -> /dev/full"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o777",
+          "kind": "symlink",
+          "target": "/dev/full"
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 4 thomas thomas 4096 ..",
+          "lrwxrwxrwx 1 thomas thomas 9 ZORK.SAVE -> /dev/full"
+        ]
+      },
+      "files_changed": {}
+    },
+    {
+      "id": "8.1b",
+      "name": "prim-bare-writable",
+      "description": "bare mdli REPL in an empty dir with SAVEFILE/; condition 1",
+      "cwd_kind": "empty",
+      "stdin": "<PRIN1 <SAVE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 <TYPE <SAVE \"<SAVEFILE>ZORK.SAVE\">>>\n<PRIN1 \"before-restore\">\n<PRIN1 <RESTORE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 \"after-restore\">\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n\"SAVED\"\"SAVED\"\nSTRINGSTRING\n\"before-restore\"\"before-restore\"\n\"after-restore\"\"after-restore\"\n",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 3 thomas thomas 4096 .."
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o644",
+          "kind": "file",
+          "size": 12854,
+          "sha256": "5f40b287c417f6e82ebcbab119481cd9bd153400f3c7c88212b5be5135782688"
+        },
+        "ls_la": [
+          "total 24",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 3 thomas thomas 4096 ..",
+          "-rw-r--r-- 1 thomas thomas 12854 ZORK.SAVE"
+        ]
+      },
+      "files_changed": {
+        "SAVEFILE/ZORK.SAVE": {
+          "before": null,
+          "after": "5f40b287c417f6e82ebcbab119481cd9bd153400f3c7c88212b5be5135782688"
+        }
+      }
+    },
+    {
+      "id": "8.3b",
+      "name": "prim-bare-0555",
+      "description": "bare mdli REPL; condition 3",
+      "cwd_kind": "empty",
+      "stdin": "<PRIN1 <SAVE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 <TYPE <SAVE \"<SAVEFILE>ZORK.SAVE\">>>\n<PRIN1 \"before-restore\">\n<PRIN1 <RESTORE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 \"after-restore\">\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n#FALSE ()#FALSE ()\nFALSEFALSE\n\"before-restore\"\"before-restore\"\n#FALSE ()#FALSE ()\n\"after-restore\"\"after-restore\"\n",
+      "stderr": "Error: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 3 thomas thomas 4096 .."
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o555",
+          "kind": "directory",
+          "entries": []
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": false
+        },
+        "ls_la": [
+          "total 8",
+          "dr-xr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 3 thomas thomas 4096 .."
+        ]
+      },
+      "files_changed": {}
+    },
+    {
+      "id": "8.7b",
+      "name": "prim-bare-dev-full",
+      "description": "bare mdli REPL; condition 7",
+      "cwd_kind": "empty",
+      "stdin": "<PRIN1 <SAVE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 <TYPE <SAVE \"<SAVEFILE>ZORK.SAVE\">>>\n<PRIN1 \"before-restore\">\n<PRIN1 <RESTORE \"<SAVEFILE>ZORK.SAVE\">>\n<PRIN1 \"after-restore\">\n",
+      "exit_status": 0,
+      "timed_out": false,
+      "stdout": "Welcome to 'Confusion', a MDL interpreter.\nCopyright 2009 Matthew T. Russotto\nThis Confusion created Nov 22 2026 @ 20:58:42\nThis program comes with ABSOLUTELY NO WARRANTY; for details type <WARRANTY>.\nThis is free software, and you are welcome to distribute under certain conditions; type <COPYING> for details\n\n\nLISTENING-AT-LEVEL 1 PROCESS 1\n\"SAVED\"\"SAVED\"\nSTRINGSTRING\n\"before-restore\"\"before-restore\"\n#FALSE ()#FALSE ()\n\"after-restore\"\"after-restore\"\n",
+      "stderr": "Didn't find built-in table\nUnable to read built_in table -1\nError: Unexpected EOF\n",
+      "savefile_before": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o777",
+          "kind": "symlink",
+          "target": "/dev/full"
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 3 thomas thomas 4096 ..",
+          "lrwxrwxrwx 1 thomas thomas 9 ZORK.SAVE -> /dev/full"
+        ]
+      },
+      "savefile_after": {
+        "SAVEFILE": {
+          "exists": true,
+          "mode": "0o755",
+          "kind": "directory",
+          "entries": [
+            "ZORK.SAVE"
+          ]
+        },
+        "SAVEFILE/ZORK.SAVE": {
+          "exists": true,
+          "mode": "0o777",
+          "kind": "symlink",
+          "target": "/dev/full"
+        },
+        "ls_la": [
+          "total 8",
+          "drwxr-xr-x 2 thomas thomas 4096 .",
+          "drwxr-xr-x 3 thomas thomas 4096 ..",
+          "lrwxrwxrwx 1 thomas thomas 9 ZORK.SAVE -> /dev/full"
+        ]
+      },
+      "files_changed": {}
+    }
+  ]
+}

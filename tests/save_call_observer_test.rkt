@@ -92,6 +92,25 @@
    (check-exn #rx"save-host: sentinel"
               (lambda () (mdl-apply (mdl-root-atom "SAVE") "C.SAVE")))))
 
+;; #216 / ADR-0070: a host that could not write the image says so by
+;; returning mdl-save-not-written. SAVE then returns #FALSE (), the value
+;; pinned Confusion's SAVE returns when it cannot open its file
+;; (SEMANTICS, SAVE). The call is still recorded. Any other observer value
+;; leaves the ADR-0048 result "SAVED".
+(define not-written
+  (make-mdl-context #:save-observer
+                    (lambda (_caller file-spec)
+                      (if (equal? file-spec "FAIL.SAVE") mdl-save-not-written 'ignored))))
+(call-with-mdl-context
+ not-written
+ (lambda ()
+   (define failed (mdl-apply (mdl-root-atom "SAVE") "FAIL.SAVE"))
+   (check-true (mdl-false? failed))
+   (check-equal? (mdl-false-payload failed) '())
+   (check-equal? (mdl-save-record-file-spec (car (mdl-save-records))) "FAIL.SAVE")
+   (check-equal? (mdl-apply (mdl-root-atom "SAVE") "OK.SAVE") "SAVED")
+   (check-equal? (length (mdl-save-records)) 2)))
+
 ;; Interpreted FUNCTIONs have no retained definition ATOM. Their bodies
 ;; cannot inherit the enclosing compiled FUNCTION's SAVE caller identity;
 ;; raw argument evaluation still belongs to the enclosing caller.

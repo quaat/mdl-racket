@@ -5,7 +5,7 @@
          (only-in "runtime/random36.rkt" random36-state-words random36-state-draws))
 (provide make-mdl-session mdl-session? mdl-session-load!
          mdl-session-atom mdl-session-find-atom mdl-session-global mdl-session-call
-         mdl-session-save-records exn:fail:mdl-load?
+         mdl-session-save-records mdl-save-not-written exn:fail:mdl-load?
          exn:fail:mdl-load-diagnostic
          mdl-session-run-interactive mdl-session-transfer-random! mdl-session-set-time-zone!
          mdl-session-install-random-snapshot!
@@ -96,6 +96,8 @@
 ;; valid SAVE is recorded, before SAVE returns to its compiled caller. It
 ;; receives the running compiled function's defining ATOM (not closure identity; SEMANTICS M4 C3) and a detached file-spec STRING.
 ;; A missing observer leaves ADR-0048 unchanged; MDL code cannot access it.
+;; An observer that could not store the image returns mdl-save-not-written,
+;; and SAVE then returns #FALSE () (#216, ADR-0070).
 ;; restore-observer (#172 C3): an optional host-only RESTORE decision callback.
 ;; It receives a compiled caller ATOM and detached file-spec STRING. It may
 ;; return #f for a failed image or transfer control out of the old session.

@@ -186,7 +186,7 @@ own help files. Type `quit` and answer `y` to leave.
 | Exit status | Meaning |
 |---|---|
 | 0 | the game quit normally |
-| 1 | strict failure: an unsupported construct or a host error; message on stderr |
+| 1 | strict failure (an unsupported construct or a host error), or a game `save` failed during the session (this takes precedence over 0, 3 and 4); message on stderr |
 | 2 | usage error, or the pinned game sources are missing |
 | 3 | the game quit after an MDL error |
 | 4 | input ended (EOF) before the game quit |
@@ -253,8 +253,8 @@ A leaflet
 
 - The directory must already exist, be mode `0700`, lie outside
   `.cache/upstream/`, and be given without `..`; a directory outside the
-  clone is recommended. Today a problem with it is reported only after the
-  game has started, and ends the session with exit status 1. The game has a
+  clone is recommended. Today a problem with it at startup is reported only
+  after the game has started, and ends the session with exit status 1. The game has a
   single save slot, as in 1977: the file is `zork-game.save` and each `save`
   replaces it.
 - The behaviour follows pinned Confusion: the game resumes at the state of
@@ -265,15 +265,22 @@ A leaflet
   strict failure (exit status 1). Always pass
   a save directory if you intend to save. (Improving this is release work,
   [#214](https://github.com/quaat/mdl-racket/issues/214).)
-- A storage failure during `save` (for example a directory made
-  unwritable) currently ends the session with exit status 1. Making this
-  recoverable, keeping the previous save intact, is a release blocker,
-  [#216](https://github.com/quaat/mdl-racket/issues/216).
+- If a `save` cannot be stored (for example the directory's mode was
+  changed, or writing the file failed), the game still prints its own
+  `Saving.`, but the launcher says on stderr that the game was **not**
+  saved. Play goes on, and the launcher has not replaced your earlier save.
+  Try `save` again once the problem is fixed. In the rare case that the
+  file was replaced but could not be confirmed on disk, the launcher says
+  so: after a system crash, `restore` might bring back the earlier save.
+  The command line then exits with status 1 and repeats how many saves
+  failed ([#216](https://github.com/quaat/mdl-racket/issues/216)). A save
+  directory that now resolves into `.cache/upstream` still ends the session.
 - An image saved without `--fixed-clock` in one time zone is refused in
   another, with a diagnostic.
-- A session also ends with exit status 1 at its built-in limits: 100,000
-  inputs, a 16 MiB transcript, or 256 restore-then-save generations
-  ([#216](https://github.com/quaat/mdl-racket/issues/216)).
+- A session still ends with exit status 1 at its built-in limits: 100,000
+  inputs, a 16 MiB transcript, a 4 MiB save image, 256
+  restore-then-save generations, or 1,000,000 random-number draws in a
+  save's history.
 
 ### Host checkpoints (for reproducible sessions)
 

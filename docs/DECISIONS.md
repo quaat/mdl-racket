@@ -3049,3 +3049,104 @@ Status: proposed (2026-11-30, issue #181).
   KEEPREP case asserts the inert-REP primary with the port's value as its
   secondary). Not verified here: Racket CS locally (hosted CI covers it) and
   DrRacket's own output port.
+
+## ADR-0070: A game save that cannot be stored keeps the session (#216)
+
+Status: proposed (2026-11-30, issue #216). The direction is the
+maintainer's decision of 2026-11-29 on #216: keep the session after a
+recoverable host storage failure, give an unambiguous diagnostic, preserve
+the previous valid save, and keep internal invariant violations, unsafe
+states and resource limits strict. Confinement and MDL error semantics are
+not weakened.
+
+- *Native reference.* The probe
+  `docs/evidence/releases/v0.1.0/dev/216-NATIVE-SAVE-PROBE.md` (pinned
+  Confusion, 16 cases) found no failed-save path worth matching:
+  - the patched DO-SAVE (`77patch.mud:9-11`, loaded after `77rooms.mud`)
+    ignores SAVE's value and always prints `Saving.`, and the session
+    continues;
+  - SAVE returns `#FALSE ()` only when its file cannot be opened, and
+    `"SAVED"` even when the writes fail (`/dev/full`);
+  - SAVE opens the existing file with mode `"wb"`, so a writable prior
+    save is destroyed even when the new one is not written.
+  The manual (§11.6) gives no failure value for SAVE.
+- *Decision.*
+  1. `zork/save-store.rkt` classifies a recoverable storage failure as
+     `exn:fail:save-store` with a phase:
+     - `before-replace`: the directory is missing or not mode 0700, the
+       slot is a symbolic link, or creating, writing, syncing or renaming
+       the temporary file fails. The previous slot content is untouched
+       (temporary file plus rename), and the temporary file is removed on
+       a best-effort basis.
+     - `after-replace`: the directory fsync after the rename fails. The new
+       image is in place but not confirmed durable.
+     Argument errors, the 4 MiB image limit and security-guard refusals
+     keep their own exceptions and stay strict.
+  2. `write-image!` re-checks the save directory at every save. A missing
+     directory or a mode other than 0700 is a `before-replace` storage
+     failure, and nothing is written. A directory that now resolves into
+     `.cache/upstream` or the game directory is tampering, not a storage
+     failure, and stays strict (independent review).
+  3. The interactive game host (`game-command-play`, and so `run-zork
+     #:game-save-dir` and `racket -l zork/cli -- --game-save-dir`) catches
+     only `exn:fail:save-store`:
+     - it writes a two-line diagnostic to the error port: `zork: the game
+       was NOT saved: <reason>` and that the game's `Saving.` is to be
+       ignored, the earlier save (if any) was not replaced and play can go
+       on. After the rename the text is "your game was saved, but the save
+       could not be confirmed on disk" and that after a crash `restore`
+       may bring back the previous save;
+     - it calls `#:on-save-failure` with the exception;
+     - it returns `mdl-save-not-written` to SAVE.
+  4. SAVE returns `#FALSE ()` when its host observer returns
+     `mdl-save-not-written`, the value pinned Confusion returns when it
+     cannot open its file. The call is still recorded. An exception from
+     an observer still propagates unchanged and is never turned into a
+     result. The game ignores the value, so its text is unchanged.
+  5. The command line counts failures. After the session it prints `zork:
+     N game save(s) failed during this session; see the messages above.`
+     and exits 1, whatever the game's own outcome (an interrupt is still
+     130). `run-zork` never exits; DrRacket users see the diagnostic and
+     may pass `#:on-save-failure`.
+- *Deliberate deviations from Confusion.*
+  - A failed save is reported rather than silent.
+  - The previous save survives every `before-replace` failure.
+  - SAVE returns `#FALSE ()` for every recoverable storage failure,
+    including write and sync failures, for which Confusion returns
+    `"SAVED"`. Nothing in the game observes the difference: DO-SAVE
+    discards the value. A later image whose history contains failed SAVE
+    calls replays them with `"SAVED"` (the replay host does not store), and
+    restores cleanly for the same reason; a test pins this.
+- *Still strict.*
+  - The image size limit; the session limits (100,000 input units, 16 MiB
+    transcript, clock history, 256 restore-then-save generations,
+    1,000,000 RANDOM draws).
+  - Failures while serializing or validating the image, security-guard
+    refusals, and any other host or runtime error.
+  - Internal failures while a restore candidate is built
+    (`tests/game_command_activation_test.rkt`, unchanged).
+  - Host checkpoints (`--save-slot`, C2) keep their behaviour: report on
+    stderr, continue, exit 1.
+- *Known limits.* The exit status 1 after a failed save takes precedence
+  over 0, 3 and 4, even if a later save succeeded. `run-zork` reports
+  failures only on the error port and through `#:on-save-failure`, not in
+  its result. A temporary file whose cleanup fails is left as
+  `.mdl-zork-save-*.tmp`. The directory re-check and the write are not
+  atomic: an ancestor directory swapped for a symbolic link between them
+  could redirect the write (pre-existing, tracked separately).
+  `exn:fail:filesystem` for a failed port write is checked on both VMs by
+  `tests/save_store_test.rkt` (`/dev/full`).
+- *Separation.* Game saves (`zork-game.save` under `--game-save-dir`), host
+  checkpoints (`--save-dir`/`--save-slot`) and general MDL SAVE/RESTORE
+  (#204) stay distinct. Only the game-save host recovers this way; the
+  store's classification is shared.
+- *Tests.*
+  - `tests/save_store_test.rkt`: each injected phase via the test-only
+    parameter `current-save-store-fault`; a mode change; a symbolic-link
+    slot; the cases that are not storage failures.
+  - `tests/save_call_observer_test.rkt`: SAVE's `#FALSE ()`.
+  - `tests/game_save_failure_test.rkt`: in process, every phase, after a
+    RESTORE, repeated failures then success, a guard refusal staying strict,
+    and the `run-zork` path. In fresh processes on both launch paths, the
+    command line and `run-zork`: a good save, the directory's mode changed
+    while the game runs, then a fresh-process restore of the earlier save.

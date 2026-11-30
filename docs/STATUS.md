@@ -25,7 +25,7 @@ which works and lists seven Stage A findings.
 | A4 persistence documentation | NOT RUN |
 | A5 packaging and smoke test | NOT RUN |
 | A6 security and operational limits | NOT RUN |
-| A8 persistence robustness (#216, release blocker) | NOT RUN |
+| A8 persistence robustness (#216, release blocker) | in review: native probe recorded; recoverable save failures keep the session (ADR-0070, PR pending) |
 | A7 release candidate `v0.1.0-rc.1` | blocked on A1–A6, A8 |
 
 **#218 (ADR-0067):** a `#lang mdl` module no longer prints top-level
