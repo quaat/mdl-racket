@@ -1,0 +1,758 @@
+{
+  "schema_version": 1,
+  "target": "make m4-accept",
+  "generated_at": "2026-11-30T00:24:15.755097+00:00",
+  "mode": {
+    "scenarios_only": false,
+    "per_prefix": true,
+    "skip": [],
+    "require_accepted": true,
+    "target_timeout_s": 14400.0
+  },
+  "git_commit": "523f2e5c610fb9eef251af7c302af41a028786ab",
+  "git_commit_source": "git rev-parse HEAD",
+  "git_branch": "HEAD",
+  "git_worktree_dirty": false,
+  "make_command": [
+    "make",
+    "--no-print-directory",
+    "PYTHON=/usr/local/bin/python3.12"
+  ],
+  "scrubbed_environment": {
+    "MAKEFLAGS": " -- PYTHON=/usr/local/bin/python3.12",
+    "MFLAGS": "",
+    "MAKEOVERRIDES": "${-*-command-variables-*-}",
+    "MAKELEVEL": "1"
+  },
+  "sources_lock": {
+    "mit_zork": "d94501340842e006791fce0757dc0043b8ec8916",
+    "mdlzork": "bdcd4a671b4707f7acad5a2e3aa3cc9f51bf19b3"
+  },
+  "racket_version": "Welcome to Racket v7.9 [bc].",
+  "python": "3.12.2",
+  "mdli_sha256": "6df359f676862b3468790fcd91448ccd66aa4e124bf9301bf221dd216a28b789",
+  "mdli_note": "the scenario targets compare with committed native captures and do not run mdli; recorded for provenance only",
+  "manifests": {
+    "tests/scenarios/m4-manifest.json": "05ee762916d03c23257a78a69a563fc5782630ef27765e67036065dd94d07ed2",
+    "docs/evidence/M4/gameplay-branches.json": "325db0aa0b123a765263125be990f372f2fdc7aae7983c7ae1f39ef1f528b749"
+  },
+  "clock": {
+    "fixed_epoch": 250776000,
+    "tz": "UTC",
+    "rng_seed": 10438660480,
+    "note": "Every scenario boots by <FLOAD \"77loadall.mud\"> and <SAVE-IT> on this one fixed session clock (ADR-0052); START seeds RANDOM from DSKDATE with this seed. A scenario PASS is scoped to this clock and seed."
+  },
+  "scenario_command_counts": {
+    "house-cellar": 11,
+    "mailbox-drop": 8,
+    "orphan-prompt": 9,
+    "top-parser": 10,
+    "sword-glow": 13,
+    "troll-combat": 22,
+    "parser-ambiguity": 34,
+    "cyclops-room": 40,
+    "mirror-bat": 37,
+    "strange-passage": 31,
+    "help-info": 8,
+    "grue-resurrection": 20,
+    "grue-refusal": 8,
+    "troll-death": 24,
+    "treasure-deposit": 21,
+    "thief-robbery": 21,
+    "cure-recovery": 35,
+    "lamp-burnout": 131,
+    "match-clock": 34,
+    "boat-river": 58,
+    "dam-sluice": 41,
+    "maint-leak": 35,
+    "coal-machine": 94,
+    "gas-room": 62,
+    "balloon-ledge": 81,
+    "thief-fight": 33
+  },
+  "manifest_completeness": {
+    "status": "PASS",
+    "problems": []
+  },
+  "checks": [
+    {
+      "name": "sources",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 sources",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 0.1,
+      "log": "artifacts/m4-accept/logs/sources.log",
+      "kind": "prerequisite"
+    },
+    {
+      "name": "test-m4-house-cellar",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-house-cellar",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 52.5,
+      "log": "artifacts/m4-accept/logs/test-m4-house-cellar.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-mailbox-drop",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-mailbox-drop",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 15.0,
+      "log": "artifacts/m4-accept/logs/test-m4-mailbox-drop.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-orphan-prompt",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-orphan-prompt",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 14.6,
+      "log": "artifacts/m4-accept/logs/test-m4-orphan-prompt.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-top-parser",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-top-parser",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 14.6,
+      "log": "artifacts/m4-accept/logs/test-m4-top-parser.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-sword-glow",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-sword-glow",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 20.4,
+      "log": "artifacts/m4-accept/logs/test-m4-sword-glow.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-troll-combat",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-troll-combat",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 14.6,
+      "log": "artifacts/m4-accept/logs/test-m4-troll-combat.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-parser-ambiguity",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-parser-ambiguity",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 8.9,
+      "log": "artifacts/m4-accept/logs/test-m4-parser-ambiguity.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-cyclops-room",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-cyclops-room",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 9.2,
+      "log": "artifacts/m4-accept/logs/test-m4-cyclops-room.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-mirror-bat",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-mirror-bat",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 15.0,
+      "log": "artifacts/m4-accept/logs/test-m4-mirror-bat.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-strange-passage",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-strange-passage",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 8.1,
+      "log": "artifacts/m4-accept/logs/test-m4-strange-passage.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-help-info",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-help-info",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 8.4,
+      "log": "artifacts/m4-accept/logs/test-m4-help-info.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-grue-resurrection",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-grue-resurrection",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 13.3,
+      "log": "artifacts/m4-accept/logs/test-m4-grue-resurrection.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-grue-refusal",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-grue-refusal",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 17.6,
+      "log": "artifacts/m4-accept/logs/test-m4-grue-refusal.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-troll-death",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-troll-death",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 12.6,
+      "log": "artifacts/m4-accept/logs/test-m4-troll-death.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-treasure-deposit",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-treasure-deposit",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 12.7,
+      "log": "artifacts/m4-accept/logs/test-m4-treasure-deposit.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-thief-robbery",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-thief-robbery",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 116.9,
+      "log": "artifacts/m4-accept/logs/test-m4-thief-robbery.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-cure-recovery",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-cure-recovery",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 7.6,
+      "log": "artifacts/m4-accept/logs/test-m4-cure-recovery.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-lamp-burnout",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-lamp-burnout",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 8.6,
+      "log": "artifacts/m4-accept/logs/test-m4-lamp-burnout.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-match-clock",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-match-clock",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 7.9,
+      "log": "artifacts/m4-accept/logs/test-m4-match-clock.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-boat-river",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-boat-river",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 24.3,
+      "log": "artifacts/m4-accept/logs/test-m4-boat-river.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-dam-sluice",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-dam-sluice",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 7.9,
+      "log": "artifacts/m4-accept/logs/test-m4-dam-sluice.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-maint-leak",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-maint-leak",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 8.1,
+      "log": "artifacts/m4-accept/logs/test-m4-maint-leak.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-coal-machine",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-coal-machine",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 30.8,
+      "log": "artifacts/m4-accept/logs/test-m4-coal-machine.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-gas-room",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-gas-room",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 30.5,
+      "log": "artifacts/m4-accept/logs/test-m4-gas-room.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-balloon-ledge",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-balloon-ledge",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 30.7,
+      "log": "artifacts/m4-accept/logs/test-m4-balloon-ledge.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "test-m4-thief-fight",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-thief-fight",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 18.4,
+      "log": "artifacts/m4-accept/logs/test-m4-thief-fight.log",
+      "kind": "scenario"
+    },
+    {
+      "name": "m4-scenarios-per-prefix",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 m4-scenarios-per-prefix",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 6406.5,
+      "log": "artifacts/m4-accept/logs/m4-scenarios-per-prefix.log",
+      "kind": "per-prefix"
+    },
+    {
+      "name": "test-m4-thief-recovery",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-thief-recovery",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 10.0,
+      "log": "artifacts/m4-accept/logs/test-m4-thief-recovery.log",
+      "kind": "gameplay"
+    },
+    {
+      "name": "test-m4-thief-bag-drop",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-thief-bag-drop",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 10.0,
+      "log": "artifacts/m4-accept/logs/test-m4-thief-bag-drop.log",
+      "kind": "gameplay"
+    },
+    {
+      "name": "test-m4-game-persistence",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-game-persistence",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 346.1,
+      "log": "artifacts/m4-accept/logs/test-m4-game-persistence.log",
+      "kind": "persistence"
+    },
+    {
+      "name": "test-m4-replay-persistence",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-replay-persistence",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 252.0,
+      "log": "artifacts/m4-accept/logs/test-m4-replay-persistence.log",
+      "kind": "persistence"
+    },
+    {
+      "name": "test-m3-session",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m3-session",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 22.4,
+      "log": "artifacts/m4-accept/logs/test-m3-session.log",
+      "kind": "playable"
+    },
+    {
+      "name": "test-m3-launcher",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m3-launcher",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 50.1,
+      "log": "artifacts/m4-accept/logs/test-m3-launcher.log",
+      "kind": "playable"
+    },
+    {
+      "name": "test-m4-playable-session",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-playable-session",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 41.2,
+      "log": "artifacts/m4-accept/logs/test-m4-playable-session.log",
+      "kind": "playable-gate"
+    },
+    {
+      "name": "test-m4-full-completion",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-full-completion",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 16.2,
+      "log": "artifacts/m4-accept/logs/test-m4-full-completion.log",
+      "kind": "completion"
+    },
+    {
+      "name": "test-m4-full-completion-resume",
+      "command": "make --no-print-directory PYTHON=/usr/local/bin/python3.12 test-m4-full-completion-resume",
+      "exit_code": 0,
+      "status": "PASS",
+      "duration_s": 57.1,
+      "log": "artifacts/m4-accept/logs/test-m4-full-completion-resume.log",
+      "kind": "completion"
+    }
+  ],
+  "terms": {
+    "SCENARIO_PARITY": {
+      "status": "PASS",
+      "scope": "26 scenarios, each under one fixed clock and seed (fixed_epoch 250776000, UTC); per scenario, not gameplay coverage; per-prefix protocol: PASS",
+      "reasons": [],
+      "scenarios": {
+        "house-cellar": "PASS",
+        "mailbox-drop": "PASS",
+        "orphan-prompt": "PASS",
+        "top-parser": "PASS",
+        "sword-glow": "PASS",
+        "troll-combat": "PASS",
+        "parser-ambiguity": "PASS",
+        "cyclops-room": "PASS",
+        "mirror-bat": "PASS",
+        "strange-passage": "PASS",
+        "help-info": "PASS",
+        "grue-resurrection": "PASS",
+        "grue-refusal": "PASS",
+        "troll-death": "PASS",
+        "treasure-deposit": "PASS",
+        "thief-robbery": "PASS",
+        "cure-recovery": "PASS",
+        "lamp-burnout": "PASS",
+        "match-clock": "PASS",
+        "boat-river": "PASS",
+        "dam-sluice": "PASS",
+        "maint-leak": "PASS",
+        "coal-machine": "PASS",
+        "gas-room": "PASS",
+        "balloon-ledge": "PASS",
+        "thief-fight": "PASS"
+      },
+      "per_prefix": "PASS"
+    },
+    "GAMEPLAY_RELIABILITY": {
+      "status": "PASS",
+      "scope": "36 of 36 required branches have a covering check; branch list APPROVED (baseline v3)",
+      "reasons": [],
+      "branches": {
+        "combat.troll-killed-hero-unhurt": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-troll-combat"
+          ]
+        },
+        "combat.cyclops-wake-attack": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-cyclops-room"
+          ]
+        },
+        "combat.hero-wounded": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-troll-death",
+            "test-m4-thief-fight"
+          ]
+        },
+        "combat.hero-staggered-or-unconscious": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-troll-death",
+            "test-m4-thief-fight"
+          ]
+        },
+        "combat.thief": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-thief-robbery",
+            "test-m4-thief-fight"
+          ]
+        },
+        "thief.hero-defeats-thief": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-thief-recovery"
+          ]
+        },
+        "thief.stolen-objects-released": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-thief-recovery",
+            "test-m4-thief-bag-drop"
+          ]
+        },
+        "thief.treasure-recovery": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-thief-recovery"
+          ]
+        },
+        "thief.chalice-taken": {
+          "category": "combat",
+          "status": "PASS",
+          "checks": [
+            "test-m4-thief-recovery"
+          ]
+        },
+        "death.resurrection-accepted": {
+          "category": "death-and-recovery",
+          "status": "PASS",
+          "checks": [
+            "test-m4-grue-resurrection",
+            "test-m4-troll-death"
+          ]
+        },
+        "death.resurrection-refused-quit": {
+          "category": "death-and-recovery",
+          "status": "PASS",
+          "checks": [
+            "test-m4-grue-refusal",
+            "test-m4-grue-resurrection"
+          ]
+        },
+        "death.killed-in-combat": {
+          "category": "death-and-recovery",
+          "status": "PASS",
+          "checks": [
+            "test-m4-troll-death",
+            "test-m4-thief-fight"
+          ]
+        },
+        "timers.sword-glow-demon": {
+          "category": "timers",
+          "status": "PASS",
+          "checks": [
+            "test-m4-sword-glow",
+            "test-m4-troll-combat",
+            "test-m4-mirror-bat"
+          ]
+        },
+        "timers.lamp-burnout": {
+          "category": "timers",
+          "status": "PASS",
+          "checks": [
+            "test-m4-lamp-burnout"
+          ]
+        },
+        "timers.cure-clock-recovery": {
+          "category": "timers",
+          "status": "PASS",
+          "checks": [
+            "test-m4-cure-recovery"
+          ]
+        },
+        "timers.other-clock-events": {
+          "category": "timers",
+          "status": "PASS",
+          "checks": [
+            "test-m4-match-clock",
+            "test-m4-maint-leak"
+          ]
+        },
+        "timers.volcano-fuse-safe-ledge": {
+          "category": "timers",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "timers.bucket-water-timeout": {
+          "category": "timers",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "timers.sphere-cage-rescue": {
+          "category": "timers",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "objects.take-drop-containers": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-house-cellar",
+            "test-m4-mailbox-drop",
+            "test-m4-top-parser"
+          ]
+        },
+        "objects.all-everything": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-top-parser",
+            "test-m4-parser-ambiguity"
+          ]
+        },
+        "objects.light-sources": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-house-cellar",
+            "test-m4-parser-ambiguity"
+          ]
+        },
+        "objects.puzzles-beyond-the-house": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-dam-sluice",
+            "test-m4-boat-river",
+            "test-m4-balloon-ledge",
+            "test-m4-coal-machine",
+            "test-m4-gas-room"
+          ]
+        },
+        "objects.lower-river-and-rainbow": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "objects.exorcism-and-living-dead": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "objects.well-tea-and-robot": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "objects.glacier-and-volcano-treasures": {
+          "category": "objects",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "scoring.room-and-score-command": {
+          "category": "scoring",
+          "status": "PASS",
+          "checks": [
+            "test-m4-house-cellar",
+            "test-m4-troll-combat",
+            "test-m4-cyclops-room"
+          ]
+        },
+        "scoring.final-score-on-quit": {
+          "category": "scoring",
+          "status": "PASS",
+          "checks": [
+            "test-m3-session",
+            "test-m4-grue-refusal"
+          ]
+        },
+        "scoring.treasure-deposit": {
+          "category": "scoring",
+          "status": "PASS",
+          "checks": [
+            "test-m4-treasure-deposit"
+          ]
+        },
+        "scoring.case-removal-and-redeposit": {
+          "category": "scoring",
+          "status": "PASS",
+          "checks": [
+            "test-m4-thief-recovery"
+          ]
+        },
+        "scoring.original-500-point-ledger": {
+          "category": "scoring",
+          "status": "PASS",
+          "checks": [
+            "test-m4-full-completion"
+          ]
+        },
+        "save.host-replay-persistence": {
+          "category": "save-load",
+          "status": "PASS",
+          "checks": [
+            "test-m4-replay-persistence"
+          ]
+        },
+        "save.game-save-command": {
+          "category": "save-load",
+          "status": "PASS",
+          "checks": [
+            "test-m4-game-persistence"
+          ]
+        },
+        "save.game-restore-command": {
+          "category": "save-load",
+          "status": "PASS",
+          "checks": [
+            "test-m4-game-persistence"
+          ]
+        },
+        "save.player-facing-resume": {
+          "category": "save-load",
+          "status": "PASS",
+          "checks": [
+            "test-m4-playable-session"
+          ]
+        }
+      },
+      "blocking_open": []
+    },
+    "PLAYABLE": {
+      "status": "PASS",
+      "scope": "player session check test-m4-playable-session",
+      "reasons": [],
+      "subchecks": {
+        "local-session-quit": "PASS",
+        "local-launcher": "PASS"
+      }
+    },
+    "FULL_COMPLETION": {
+      "status": "PASS",
+      "scope": "complete-game checks with fresh-process resume",
+      "reasons": [],
+      "checks": {
+        "test-m4-full-completion": "PASS",
+        "test-m4-full-completion-resume": "PASS"
+      }
+    },
+    "M4_ACCEPTED": {
+      "status": "PASS",
+      "scope": "technical result of this run; mainline acceptance is recorded by the maintainer in docs/STATUS.md",
+      "reasons": []
+    }
+  },
+  "exit_policy": "0: no FAIL (NOT RUN / NOT YET allowed); 1: any FAIL; 3: --require-accepted and M4_ACCEPTED not PASS",
+  "exit_code": 0,
+  "regression_result": "OK",
+  "milestone_acceptance": "PASS",
+  "result_meaning": "regression_result OK means every executed check passed (the ordinary PR gate); it is not milestone acceptance. Milestone acceptance is M4_ACCEPTED PASS under `make m4-accept` (--require-accepted), plus the maintainer's committed record.",
+  "claim": "technical result of this commit only; a local branch result is not mainline acceptance, and no term is decided here beyond what ran"
+}
