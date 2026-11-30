@@ -3004,7 +3004,9 @@ Status: proposed (2026-11-30, issue #181).
   with `start = end` as a flush request. Racket BC delivers an empty
   `write-string` to a custom port as exactly that call (observed on 7.9 BC:
   `(write-string "" p)` calls write-out with `0 0 #f #t`, the same arguments
-  as `(flush-output p)`); Racket CS delivers nothing. `channel-output!`
+  as `(flush-output p)`, and an empty write also flushes a block-buffered
+  file-stream port and raises on a closed port); Racket CS delivers
+  nothing (its string-output path returns before any port check). `channel-output!`
   wrote every laid-out text unconditionally, so an empty write (the host
   loop's D1 PRIN1 of `,NULL`, or an empty PRINC/PRINTSTRING) was an
   accidental flush request on BC only. On Racket 9.3 CS six assertions of
@@ -3025,14 +3027,21 @@ Status: proposed (2026-11-30, issue #181).
   failure.
 - *Why not the alternative.* Issuing an explicit flush wherever BC used to
   see an empty write would make every empty write a flush on both VMs,
-  which neither the manual (an empty STRING outputs nothing) nor Confusion
-  (output is buffered and flushed before a read) requires, and would tie
+  which the manual does not require (an empty STRING outputs nothing), and
+  would tie
   flush timing to incidental empty writes in the game source.
 - *Consequences.* MDL-visible output bytes are unchanged, so transcripts
   and goldens that compare bytes are unaffected. A host tee port that
   forwards flush requests (`mdl/replay.rkt`, `zork/game-command.rkt`) no
-  longer sees an extra flush on BC after an empty write; on CS nothing
-  changes. Output timing on a live terminal is governed by the explicit
+  longer sees an extra flush on BC after an empty write, nor does the
+  process's stdout in plain `run-zork` (`zork/main.rkt` passes it straight
+  in as the session port), so on BC the game loses incidental stdout
+  flushes; bytes are unchanged, and READSTRING, SLEEP and the host loop's
+  exit still flush before any read or launcher message. On BC an empty
+  write to a closed host port no longer raises "output port is closed" (it
+  returns normally, as on CS); a closed port is still detected by the next
+  non-empty write or explicit flush, and no test or contract depended on
+  the empty case. On CS nothing changes. Output timing on a live terminal is governed by the explicit
   flushes, which already precede every blocking read. Tests:
   `tests/session_output_port_test.rkt`, `tests/host_loop_test.rkt` (counts
   rewritten to the explicit flush points; the raising-flush fixture now

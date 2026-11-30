@@ -2391,7 +2391,8 @@ existing value and its SETG refuses to change an assigned MANIFEST
 (Confusion does neither; this MANIFEST also rejects non-ATOM arguments,
 "M4 #199" below). Binding OUTCHAN for the duration of output
 (§11.2.7 "PRINT binds OUTCHAN") is not modelled. Output is flushed only
-before each READSTRING and when the host loop exits, not after every SUBR.
+before each READSTRING, during SLEEP and when the host loop exits, not after
+every SUBR.
 Line-width and other slots (e.g. `<PUT ,OUTCHAN 13 80>`) are stored but not
 interpreted (no PRINC/PRIN1 line breaking, ADR-0050). *(Superseded for
 elements 13 and 14 by "M4 #173" below: output SUBRs now track the column
@@ -2675,8 +2676,11 @@ operation whose text is empty (PRINC of `""` or of an empty REST view, PRIN1
 of the game's `,NULL`, PRINTSTRING of `""` or with count 0) makes no call
 to the host port: the runtime never issues a zero-byte data write. Racket's
 custom-port protocol makes a zero-length write a flush request; Racket BC
-delivered an empty `write-string` as one and Racket CS delivers nothing, so
-this rule keeps a port's view identical on both VMs. The only flush
+delivered an empty `write-string` as one (and also flushed a block-buffered
+file-stream port, such as the launcher's stdout, and raised on a closed
+port), while Racket CS does nothing, so this rule keeps a port's view
+identical on both VMs. On BC an empty write to a closed port therefore no
+longer raises; the next non-empty write or explicit flush still does. The only flush
 requests a host port sees are the runtime's explicit flushes: READSTRING's
 pre-read flush, SLEEP with a positive time, and the host loop's final flush.
 An empty write is still a CHANNEL operation: its arguments and CHANNEL are
