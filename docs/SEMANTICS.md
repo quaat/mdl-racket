@@ -2548,6 +2548,20 @@ raised before anything is recorded. A valid call:
   with `mdl-save-records` (core) or `mdl-session-save-records` (loader);
   no MDL primitive exposes them.
 
+**Host observer and a save that was not stored (#216, ADR-0070).** A host
+may pass a save observer (loader `#:save-observer`). It is called after
+the record is appended. If it returns the host-only token
+`mdl-save-not-written`, SAVE returns `#FALSE ()` instead of `"SAVED"`.
+That is the value pinned Confusion's SAVE returns when it cannot open its
+file (probe `evidence/releases/v0.1.0/dev/216-NATIVE-SAVE-PROBE.md`; the
+manual gives no failure value). Any other observer value leaves
+`"SAVED"`. An exception from the observer propagates unchanged; it is
+never turned into a result. Only the interactive game host returns the
+token, for a recoverable storage failure. Confusion returns `"SAVED"` when
+the open succeeds but the writes fail; this runtime returns `#FALSE ()`
+for every storage failure it detects, a difference the game cannot
+observe (DO-SAVE ignores the value).
+
 `RESTORE` stays a strict, intentional unsupported SUBR: after evaluating its
 arguments it raises `RESTORE: restoring a saved image is not supported
 (maintainer decision 2026-11-23; ADR-0048)` and never touches files.

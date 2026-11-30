@@ -15,7 +15,7 @@
          mdl-expand mdl-defmac! mdl-define-interpreted!
          mdl-apply mdl-list mdl-list->list
          mdl-emit-event!
-         mdl-save-records mdl-save-record? mdl-save-record-sequence
+         mdl-save-records mdl-save-record? mdl-save-record-sequence mdl-save-not-written
          mdl-save-record-file-spec mdl-save-record-int-level
          mdl-logical-storage-stats mdl-set-logical-storage-capacity!
          mdl-recompute-entry-words current-mdl-gc-min mdl-set-used-for-test!
@@ -2464,9 +2464,18 @@
                           (mdl-interrupt-state-level (current-interrupt-state)))
          records))
   (define observer (atom-space-save-observer space))
-  (when observer
-    (observer (current-mdl-function-name) (string-copy file-spec)))
-  (string-copy "SAVED"))
+  (define verdict
+    (and observer (observer (current-mdl-function-name) (string-copy file-spec))))
+  ;; #216 / ADR-0070: a host observer that could not store the image returns
+  ;; mdl-save-not-written, and SAVE returns #FALSE (), the value pinned
+  ;; Confusion's SAVE returns when it cannot open its file. An exception
+  ;; from the observer is never turned into a result: it propagates.
+  (if (eq? verdict mdl-save-not-written)
+      (mdl-false '())
+      (string-copy "SAVED")))
+;; The unique host-only token a save observer returns when nothing was
+;; stored. MDL code cannot obtain it.
+(define mdl-save-not-written (string->uninterned-symbol "mdl-save-not-written"))
 
 ;; ---------------------------------------------------------------------------
 ;; S11 / ADR-0054: QUIT ends the MDL session (manual 23.3). It never calls

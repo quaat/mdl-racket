@@ -146,6 +146,14 @@ test or a recorded run.
 - Game saves, host checkpoints and historical MDL SAVE/RESTORE stay
   separate; no general MDL continuation semantics through the Zork
   adapter (#204 is the conformance item).
+- *Status (2026-11-30).* Native probe recorded
+  ([216-NATIVE-SAVE-PROBE](evidence/releases/v0.1.0/dev/216-NATIVE-SAVE-PROBE.md)):
+  Confusion always prints `Saving.`, returns `#FALSE ()` only when it cannot
+  open the file, and overwrites a writable prior save in place. The
+  behaviour above is implemented as ADR-0070 (`exn:fail:save-store`, SAVE
+  returns `#FALSE ()`, launcher diagnostic, exit 1 at the end of a command
+  line session), with injection and fresh-process tests in
+  `tests/game_save_failure_test.rkt`.
 
 ### Stage E — User documentation and limits (A4, A6)
 

@@ -21,6 +21,10 @@
 ;;   (zork-result 'quit '() #f)                    the game's own QUIT (ADR-0054)
 ;;   (zork-result 'quit-after-mdl-error msgs #f)   QUIT after an MDL ERROR
 ;;   (zork-result 'input-exhausted '() message)    input ended (D3, ADR-0050)
+;; With #:game-save-dir, a game `save` that the host cannot store keeps the
+;; session: the launcher says on (current-error-port) that the game was NOT
+;; saved, the previous save stays, and #:on-save-failure (default: ignore)
+;; receives the exn:fail:save-store (#216, ADR-0070).
 ;; Everything else propagates unchanged: strict runtime failures (exn:fail,
 ;; e.g. an unsupported construct), exn:fail:zork-launcher for setup problems
 ;; (pinned source missing, load not PASS), and exn:break (DrRacket's Stop or
@@ -100,6 +104,7 @@
                   #:clock [clock real-mdl-clock]
                   #:time-zone [time-zone 'local]
                   #:game-save-dir [game-save-dir #f]
+                  #:on-save-failure [on-save-failure void]
                   #:notice? [notice? #t])
   (unless (input-port? in) (raise-argument-error 'run-zork "input-port?" in))
   (unless (output-port? out) (raise-argument-error 'run-zork "output-port?" out))
@@ -140,7 +145,8 @@
     (define outcome
       (if game-save-dir
           (game-command-play #:source-root root #:input in #:output out #:clock clock
-                             #:time-zone time-zone #:save-dir game-save-dir)
+                             #:time-zone time-zone #:save-dir game-save-dir
+                             #:on-save-failure on-save-failure)
           (run-plain)))
     (zork-result (mdl-session-outcome-kind outcome) (mdl-session-outcome-mdl-errors outcome) #f)))
 

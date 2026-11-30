@@ -9,7 +9,9 @@
 ;;   0    the game QUIT normally ('quit)
 ;;   3    the game QUIT after an MDL ERROR ('quit-after-mdl-error)
 ;;   4    input ended before the game quit (EOF; 'input-exhausted)
-;;   1    strict failure (unsupported construct, load not PASS, ...) - message on stderr
+;;   1    strict failure (unsupported construct, load not PASS, ...) - message on stderr;
+;;        also after a session in which a game `save` could not be stored
+;;        (#216, ADR-0070; each failure is reported when it happens)
 ;;   2    usage error, or the pinned game sources are missing (run `make sources`)
 ;;   130  interrupted (break / Ctrl-C)
 ;; --fixed-clock EPOCH runs on a fixed session clock at EPOCH seconds with zone
@@ -104,6 +106,7 @@
            bs)))
   (define host-guard (current-security-guard))
   (define saved? #f)
+  (define game-save-failures 0)
   (define eligible-prompts 0)
   (define (save-at-prompt p)
     (unless (replay-prompt-refusal p)
@@ -150,6 +153,8 @@
                      #:clock (if fixed-epoch (make-fixed-mdl-clock fixed-epoch) real-mdl-clock)
                      #:time-zone (if fixed-epoch 'utc 'local)
                      #:game-save-dir game-save-dir
+                     #:on-save-failure
+                     (lambda (_e) (set! game-save-failures (add1 game-save-failures)))
                      #:notice? notice?)]))
       (flush-output (current-output-port))
       (when (replay-result? result)
@@ -167,6 +172,11 @@
                                "; "))]
         [(input-exhausted)
          (eprintf "\nzork: input ended (EOF) before the game quit\n")])
-      (exit-code-for kind)))
+      (cond
+        [(positive? game-save-failures)
+         (eprintf "zork: ~a game save~a failed during this session; see the messages above.\n"
+                  game-save-failures (if (= game-save-failures 1) "" "s"))
+         1]
+        [else (exit-code-for kind)])))
   (flush-output (current-output-port))
   (exit code))
