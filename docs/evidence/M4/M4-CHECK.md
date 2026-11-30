@@ -376,3 +376,53 @@ its unmet items were INV-06 (then listed open) and R5. On `main` `47d4c0e`
 the integrating session ran every command above except `make m4-accept`,
 all exit 0, with the four terms PASS under baseline v2; the acceptance run
 there was stopped on purpose when the thief bag-drop work superseded it.
+
+## Formal acceptance (2026-11-30)
+
+| | Commit | Tree |
+|---|---|---|
+| Reviewed by the maintainer | `d63489884e7cb05284b5c05f3c7915b318133b8e` | `2b5cd84254486576d5a5b3967538ec643e04cfc0` |
+| Accepted (record committed) | `523f2e5c610fb9eef251af7c302af41a028786ab` | `6feae54ba56831cbaf00e185b83f865f2cf2b511` |
+
+Between the two: `docs/evidence/M4/R5-MAINTAINER-RECORD.md` added and the
+R5 `maintainer_record` value set in `tests/scenarios/m4-manifest.json`
+(commits `027f031` and `523f2e5`, both by the maintainer). Nothing else.
+The first of those commits held only the record's header fields; the gate's
+validator refused it before any run, and the maintainer completed the record
+in the second.
+
+**Command.** `M4_TARGET_TIMEOUT=14400 make m4-accept`, in a clean, isolated
+worktree at `523f2e5` with the pinned sources; Racket 7.9 BC, Python 3.12.2,
+GNU Make 4.3; tracked tree clean before and after; 7,741 seconds.
+
+**Result: exit 0.**
+
+| Term | Status | Reasons |
+|---|---|---|
+| SCENARIO_PARITY | PASS | none |
+| GAMEPLAY_RELIABILITY | PASS | none; 36 of 36 branches, baseline v3, no blocking item open |
+| PLAYABLE | PASS | none |
+| FULL_COMPLETION | PASS | none; both completion checks PASS |
+| M4_ACCEPTED | PASS | none |
+
+37 of 37 declared checks have status PASS and exit 0; none is NOT RUN:
+26 scenarios, the per-prefix protocol (26 scenarios, 947 boots, no
+divergence), 2 gameplay regressions (thief recovery, thief bag drop),
+2 persistence checks, 2 launcher sub-checks, the playable session gate,
+2 completion checks, and the sources prerequisite. The R5 record passed
+every form and anchoring check: committed at `HEAD`, reviewed commit an
+ancestor, only the record and the manifest pointer changed since it.
+
+**Evidence.** Report SHA-256
+`54617453c31d7ad757a9204986cb0e8ee383da4633d1444c1c85bb07341f152c`.
+Report, logs and configuration: branch `evidence/m4-acceptance`, commit
+`09ea3e0816b263a7545161c565eb9d281d1e9291`, archive
+`m4-formal-acceptance-523f2e5.tar.gz`, SHA-256
+`937932128881df71306e9b9bbcc1b1eb3f730528b299d4edf9bf028dab08a8be`
+(`SHA256SUMS` on the branch covers it and each file inside).
+
+**Scope.** As stated in the R5 record: the pinned December 1977
+reconstruction, local single-user play, with the accepted limitations. The
+acceptance is bound to `523f2e5`; later documentation-only revisions still
+pass `make m4-accept`, later code revisions report M4_ACCEPTED NOT YET by
+design ([POST-M4-PLAN](../../POST-M4-PLAN.md)).

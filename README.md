@@ -1,6 +1,6 @@
 # MDL on Racket — original Zork preservation harness
 
-> **Status (2026-11-29): `main` (`e09c519`) — M0–M3 accepted; M4 technically verified, not yet accepted.** The pinned December 1977 game plays to its own 500-point maximum, with its own `save` and `restore`, matching pinned Confusion on every gated route. The one remaining acceptance requirement is the maintainer's R5 record. This repository is a starting
+> **Status (2026-11-30): M0–M4 accepted.** M4 was accepted at `main` `523f2e5`: `make m4-accept` exited 0 with all five terms PASS and the maintainer's R5 record. The pinned December 1977 game plays to its own 500-point maximum, with its own `save` and `restore`, matching pinned Confusion on every gated route. This covers local single-user play of that game; it is not full MDL language conformance. Next: release readiness (#214). This repository is a starting
 > point for developing an MDL-compatible `#lang mdl` in Racket and validating it
 > against the reconstructed December 1977 Zork running in Confusion.
 >
@@ -85,6 +85,13 @@ them separately ([TESTING](docs/TESTING.md),
 [record](docs/evidence/M4/M4-CHECK.md)). Exit 0 from `make m4-check` is a
 regression result. Milestone acceptance is `make m4-accept` exit 0 with the
 maintainer's committed R5 record, and nothing else.
+
+M4 is accepted (2026-11-30). The formal gate on `523f2e5` exited 0 with
+SCENARIO_PARITY, GAMEPLAY_RELIABILITY (36 of 36, baseline v3), PLAYABLE,
+FULL_COMPLETION and M4_ACCEPTED all PASS
+([record](docs/evidence/M4/R5-MAINTAINER-RECORD.md),
+[verification](docs/evidence/M4/M4-CHECK.md)). The table below is the
+pre-acceptance technical verification of the same code, kept for the record.
 
 | Term | `make m4-accept` on tree `ff716cf0` (tested commit `e29675f`, merged as `main` `e09c519`) |
 |---|---|
