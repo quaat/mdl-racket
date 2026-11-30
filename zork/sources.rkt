@@ -22,15 +22,19 @@
 ;; refuse a directory that is not a git repository, a remote other than the
 ;; lock's, a missing pinned commit (fetched only with --update) and a locally
 ;; modified checkout; check the pin out detached and confirm HEAD. A checkout
-;; already clean at the pin is left as it is, without contacting the remote.
-;; git runs as a subprocess with explicit arguments, never through a shell.
+;; already clean and detached at the pin is left as it is, without contacting
+;; the remote. Beyond the Python path (ADR-0069): one physical destination
+;; path; git must find exactly that checkout, never an enclosing repository;
+;; no line-ending conversion; the checkout must be clean before --update
+;; fetches into it. git runs as a subprocess with explicit arguments, never
+;; through a shell.
 ;;
 ;; `make sources` runs the verifier right after fetching, before any test
 ;; library is installed, so this module depends on base-collection libraries
-;; only (not on racket/file, racket/mpair or the MDL runtime). Exit 0 when everything
+;; only (not on racket/mpair or the MDL runtime). Exit 0 when everything
 ;; verifies, 1 for a verification or acquisition problem (each on stderr), 2
 ;; for a usage error or a missing prerequisite (git).
-(require racket/cmdline racket/list racket/runtime-path racket/string racket/system json
+(require racket/cmdline racket/list racket/path racket/runtime-path racket/string racket/system json
          (only-in file/sha1 bytes->hex-string)
          (only-in "pinned-game-manifest.rkt" pinned-game-files pinned-game-commit)
          (only-in "read-only-file-specs.rkt" zork-read-only-file-specs))
@@ -144,7 +148,7 @@
 ;; ------------------------------------------------------------ acquisition
 
 ;; KIND names the failure (no-git, clone, not-repo, remote, fetch,
-;; missing-commit, modified, git, checkout, bad-commit); STATUS is the exit code the
+;; missing-commit, modified, interrupted, git, checkout, bad-commit); STATUS is the exit code the
 ;; command uses for it (2 for a missing prerequisite, 1 otherwise).
 (struct exn:fail:game-sources exn:fail (kind status))
 
@@ -158,8 +162,7 @@
 
 (define (short-commit c) (if (> (string-length c) 12) (substring c 0 12) c))
 
-;; Creates DIR and its missing parents (racket/file's make-directory*,
-;; without loading racket/file).
+;; Creates DIR and its missing parents (as racket/file's make-directory*).
 (define (make-parents! dir)
   (unless (directory-exists? dir)
     (define-values (parent _name _dir?) (split-path dir))
@@ -176,28 +179,44 @@
   p)
 
 ;; git's environment: never prompt for credentials (a wrong URL fails
-;; instead of waiting), never fetch missing objects lazily, and ignore the
-;; caller's repository variables so that `-C DIR` alone selects the checkout.
-(define (git-environment)
+;; instead of waiting), never fetch missing objects lazily, allow only the
+;; https and local (file) transports, and ignore the caller's repository
+;; variables, so that `-C DIR` alone selects the checkout. CEILING (the
+;; checkout's parent) stops repository discovery from climbing out of the
+;; checkout into an enclosing repository. Configuration passed through the
+;; environment (GIT_CONFIG_PARAMETERS, GIT_CONFIG_COUNT/KEY/VALUE) is kept:
+;; proxies hand git their authentication that way (ADR-0069), and the
+;; command-line `-c` settings below take precedence over it.
+(define (git-environment ceiling)
   (define env (environment-variables-copy (current-environment-variables)))
   (for ([name (in-list '(#"GIT_DIR" #"GIT_WORK_TREE" #"GIT_INDEX_FILE" #"GIT_OBJECT_DIRECTORY"
                          #"GIT_ALTERNATE_OBJECT_DIRECTORIES" #"GIT_COMMON_DIR"
-                         #"GIT_NAMESPACE"))])
+                         #"GIT_NAMESPACE" #"GIT_ASKPASS" #"SSH_ASKPASS"))])
     (environment-variables-set! env name #f))
   (environment-variables-set! env #"GIT_TERMINAL_PROMPT" #"0")
+  (environment-variables-set! env #"GCM_INTERACTIVE" #"never")
   (environment-variables-set! env #"GIT_NO_LAZY_FETCH" #"1")
+  (environment-variables-set! env #"GIT_ALLOW_PROTOCOL" #"https:file")
+  (when ceiling
+    (environment-variables-set! env #"GIT_CEILING_DIRECTORIES" (path->bytes ceiling)))
   env)
+
+;; Configuration given on every git command line: the pinned files are
+;; verified byte for byte, so no line-ending conversion from the user's
+;; configuration (core.autocrlf, core.eol) may apply; no credential prompts.
+(define git-overrides
+  '("-c" "core.autocrlf=false" "-c" "core.eol=lf" "-c" "credential.interactive=never"))
 
 ;; Runs git with explicit arguments (no shell). Returns the exit status, the
 ;; trimmed standard output and the standard error.
-(define (run-git git . args)
+(define (run-git git ceiling . args)
   (define out (open-output-bytes))
   (define err (open-output-bytes))
   (define status
     (parameterize ([current-output-port out] [current-error-port err]
                    [current-input-port (open-input-bytes #"")]
-                   [current-environment-variables (git-environment)])
-      (apply system*/exit-code git args)))
+                   [current-environment-variables (git-environment ceiling)])
+      (apply system*/exit-code git (append git-overrides args))))
   (values status
           (string-trim (bytes->string/utf-8 (get-output-bytes out) #\?))
           (bytes->string/utf-8 (get-output-bytes err) #\?)))
@@ -232,32 +251,72 @@
     (acquisition-failure 'bad-commit 1 "the pinned commit must be 40 lowercase hexadecimal digits: ~s"
                          commit))
   (define git (locate-git git-exe))
-  (define dir (path->string (simplify-path (path->complete-path dest) #f)))
-  (define (git-in . args) (apply run-git git "-C" dir args))
+  ;; One physical path for every check, every git command and the verifier:
+  ;; the parent with all symbolic links resolved (created if missing), plus
+  ;; the checkout's own name, which must not itself be a link.
+  (define-values (lexical-parent name _dir?) (split-path (path->complete-path dest)))
+  (unless (and (path? lexical-parent) (path? name))
+    (acquisition-failure 'not-repo 1 "~a does not name a checkout directory" dest))
+  (make-parents! lexical-parent)
+  (define parent (normalize-path lexical-parent))
+  (define checkout (build-path parent name))
+  (define dir (path->string checkout))
+  (define (git-in . args) (apply run-git git parent "-C" dir args))
   (define cloned?
     (cond
-      [(or (directory-exists? dest) (file-exists? dest) (link-exists? dest)) #f]
+      [(link-exists? checkout)
+       (acquisition-failure
+        'not-repo 1 "~a is a symbolic link, not a checkout directory; replace it with the checkout" dir)]
+      [(or (directory-exists? checkout) (file-exists? checkout)) #f]
       [else
-       (define-values (parent _name _dir?) (split-path (path->complete-path dest)))
-       (make-parents! parent)
        (fprintf log "Cloning mdlzork from ~a into ~a ...\n" url dir)
        (flush-output log)
-       (define-values (status _out err) (run-git git "clone" "--quiet" "--no-checkout" "--" url dir))
+       (define-values (status _out err)
+         (run-git git parent "clone" "--quiet" "--no-checkout"
+                  "--config" "core.autocrlf=false" "--config" "core.eol=lf"
+                  "--" url dir))
        (unless (zero? status)
          (acquisition-failure
           'clone 1 "cannot clone ~a into ~a (check the network connection and the URL): ~a"
           url dir (stderr-tail err)))
        #t]))
-  (unless (directory-exists? (build-path dest ".git"))
+  (define (not-a-repository)
     (acquisition-failure
      'not-repo 1 "~a exists but is not a git repository; move it aside and fetch again" dir))
-  (define-values (url-status actual-url url-err) (git-in "remote" "get-url" "origin"))
+  (unless (directory-exists? (build-path checkout ".git")) (not-a-repository))
+  ;; git must find exactly this checkout, never an enclosing repository.
+  (let-values ([(status out _err) (git-in "rev-parse" "--show-toplevel" "--absolute-git-dir")])
+    (unless (and (zero? status)
+                 (equal? (string-split out "\n")
+                         (list dir (path->string (build-path checkout ".git")))))
+      (not-a-repository)))
+  ;; The configured URL, not one rewritten by the user's url.*.insteadOf.
+  (define-values (url-status actual-url _url-err) (git-in "config" "--get" "remote.origin.url"))
   (unless (zero? url-status)
-    (acquisition-failure 'remote 1 "cannot read the origin remote of ~a: ~a" dir (stderr-tail url-err)))
+    (acquisition-failure 'remote 1 "~a has no origin remote; move it aside and fetch again" dir))
   (unless (equal? actual-url url)
     (acquisition-failure
      'remote 1 "remote URL mismatch in ~a: origin is ~a, sources.lock.json pins ~a; refusing to use it"
      dir actual-url url))
+  ;; A freshly cloned --no-checkout tree appears dirty (tracked files absent)
+  ;; until checkout; that is not a user modification. Any other checkout must
+  ;; be clean before anything is fetched into it.
+  (unless cloned?
+    (unless (file-exists? (build-path checkout ".git" "index"))
+      (acquisition-failure
+       'interrupted 1
+       "~a has no checked-out files: an earlier fetch was interrupted; remove ~a and fetch again"
+       dir dir))
+    (let-values ([(status changes err) (git-in "--no-optional-locks" "status" "--porcelain")])
+      (unless (zero? status)
+        (acquisition-failure 'git 1 "cannot read the status of ~a: ~a" dir (stderr-tail err)))
+      (unless (string=? changes "")
+        (define n (length (string-split changes "\n")))
+        (acquisition-failure
+         'modified 1
+         (string-append "refusing to touch the locally modified checkout ~a (~a changed path~a); "
+                        "restore it with git, or remove it and fetch again")
+         dir n (if (= n 1) "" "s")))))
   (when update?
     (fprintf log "Fetching ~a from ~a ...\n" (short-commit commit) url)
     (flush-output log)
@@ -274,23 +333,13 @@
         (acquisition-failure 'missing-commit 1
                              "missing pinned commit ~a in ~a; run again with --update to fetch it"
                              commit dir)))
-  ;; A freshly cloned --no-checkout tree appears dirty (tracked files absent)
-  ;; until checkout; that is not a user modification. An existing checkout
-  ;; that is clean and already at the pin is left untouched.
+  ;; A clean checkout with HEAD detached at the pin is left untouched.
   (define unchanged?
     (and (not cloned?)
-         (let-values ([(status changes err) (git-in "--no-optional-locks" "status" "--porcelain")])
-           (unless (zero? status)
-             (acquisition-failure 'git 1 "cannot read the status of ~a: ~a" dir (stderr-tail err)))
-           (unless (string=? changes "")
-             (define n (length (string-split changes "\n")))
-             (acquisition-failure
-              'modified 1
-              (string-append "refusing to touch the locally modified checkout ~a (~a changed path~a); "
-                             "restore it with git, or remove it and fetch again")
-              dir n (if (= n 1) "" "s")))
-           (let-values ([(status head _err) (git-in "rev-parse" "--verify" "--quiet" "HEAD")])
-             (and (zero? status) (equal? head commit))))))
+         (let-values ([(status head _err) (git-in "rev-parse" "--verify" "--quiet" "HEAD")])
+           (and (zero? status) (equal? head commit)))
+         (let-values ([(status _ref _err) (git-in "symbolic-ref" "--quiet" "HEAD")])
+           (not (zero? status)))))
   (unless unchanged?
     (define-values (status _out err)
       (git-in "-c" "advice.detachedHead=false" "checkout" "--quiet" "--detach" commit))
@@ -303,7 +352,7 @@
   (when unchanged?
     (fprintf log "mdlzork checkout already at the pinned commit ~a; nothing fetched\n"
              (short-commit commit)))
-  (define root (build-path dest subdir))
+  (define root (build-path checkout subdir))
   (game-sources-fetch (cond [cloned? 'cloned] [unchanged? 'unchanged] [else 'checked-out])
                       root
                       (game-sources-problems root #:files files #:extra-files extra)))

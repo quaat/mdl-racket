@@ -11,7 +11,10 @@ rm -rf "$P/zork/compiled"
 cd "$P"
 echo "\$ racket -l zork/sources -- fetch      # fresh player copy, no .cache"
 start=$(date +%s.%N)
-PLTCOLLECTS=":$P" racket -l zork/sources -- fetch; echo "[exit $?]"
+PLTCOLLECTS=":$P" racket -l zork/sources -- fetch; got=$?
 end=$(date +%s.%N)
+echo "[exit $got, expected 0]"
 echo "(elapsed $(echo "$end - $start" | bc) s)"
+[ "$got" = 0 ] || { echo "UNEXPECTED EXIT STATUS"; exit 1; }
+# Exit status 0 only if every case below exits as expected.
 bash "$D/A1.2-player-diag.sh" "$P"

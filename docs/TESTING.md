@@ -18,11 +18,24 @@ unchanged); a wrong remote; a destination that is not a git repository;
 clone and fetch failures (git's message included); a hash mismatch after
 checkout; the caller's `GIT_DIR`/`GIT_WORK_TREE` ignored; a malformed
 commit refused before git runs; git missing from `PATH` (exit 2, in-process
-and through the CLI); fetch usage errors (exit 2). The git-dependent cases print `SKIP (git not
+and through the CLI); fetch usage errors (exit 2). After the #227 review:
+`core.autocrlf=true` in the user's configuration (fresh clone and existing
+checkout keep LF bytes); an empty `.git` inside an enclosing repository
+(refused, the enclosing HEAD and objects unchanged); a destination written
+as `L/../mdlzork` through a symbolic link (one physical path); a `.git`
+file, a dangling and a live symbolic link as the destination (refused); a
+modified checkout with `--update` (nothing fetched); a clean checkout on a
+branch at the pin (detached); an interrupted `--no-checkout` clone (hint);
+a user's `url.insteadOf` (no mismatch); configuration in
+`GIT_CONFIG_PARAMETERS` kept; an `ssh://` URL refused by
+`GIT_ALLOW_PROTOCOL`. The fixtures clear the caller's git repository and
+configuration variables. The git-dependent cases print `SKIP (git not
 found on PATH)` and a count when git is absent; the no-git cases always run.
 `MDL_FETCH_TRANSCRIPTS=1` prints each diagnostic as the command writes it.
 Under `MDL_PINNED_SOURCES=1` (`make test-historical`, after `make sources`)
-one more case runs `fetch` on the real checkout and requires the no-op path.
+one more case runs `fetch` on the real checkout and requires the no-op path;
+it first checks that the checkout is clean and detached at the pin, and does
+not run `fetch` otherwise, so it never checks anything out in `.cache`.
 
 ## Release #214 A1.1: `make sources` verifies the pinned game files (2026-11-30)
 
@@ -33,8 +46,8 @@ files (`zork/pinned-game-manifest.rkt`) and `MDL/MADADV.HELP` and
 symbolically linked game directory, `MDL` directory or pinned file, and checks
 that the manifest's commit is the mdlzork pin in `sources.lock.json`. It is
 read-only, depends on the base collection only (`racket/base`, `json` and,
-since A1.2, `racket/system`; it runs before CI installs any test library),
-and exits 0, 1 (problems on stderr) or 2 (usage).
+since A1.2, `racket/system` and `racket/path`; it runs before CI installs
+any test library), and exits 0, 1 (problems on stderr) or 2 (usage).
 `make sources` therefore needs Racket as well as Python and git (players use
 the Racket-only `fetch` command above). Tests:
 `tests/game_sources_verify_test.rkt` (synthetic directories and the CLI in
