@@ -79,6 +79,13 @@
               (lambda () (save-slot! dir "slot_1"
                                      (make-bytes (add1 (hash-ref replay-limits 'bytes)) 0))))
    (check-equal? (load-slot dir "slot_1") #"second")
+   ;; The classification relies on the VM raising exn:fail:filesystem for a
+   ;; failed port write (ENOSPC); checked on whichever VM runs this test.
+   (when (file-exists? "/dev/full")
+     (check-exn exn:fail:filesystem?
+                (lambda ()
+                  (call-with-output-file "/dev/full" #:exists 'append
+                    (lambda (o) (write-bytes (make-bytes 65536 65) o) (flush-output o))))))
    (check-exn exn:fail? (lambda () (load-slot dir "missing")))
    (define outside (make-temporary-file "mdl-c2-outside-~a"))
    (delete-file (build-path dir "slot_1.save"))

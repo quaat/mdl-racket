@@ -7,7 +7,7 @@
 ;; current-save-store-fault (in process) and through a real change of the
 ;; save directory's mode while a fresh process is running (both launch
 ;; paths: the command line and run-zork, which DrRacket uses).
-(require rackunit racket/async-channel racket/file racket/list racket/port
+(require rackunit racket/async-channel racket/file racket/list racket/path racket/port
          racket/runtime-path racket/string
          "../mdl/loader.rkt" "../zork/game-command.rkt" "../zork/save-store.rkt"
          "../zork/main.rkt")
@@ -17,10 +17,12 @@
 (define-runtime-path loader-module "../mdl/loader.rkt")
 (define epoch 250776000)
 (define slot-file (string-append game-image-slot ".save"))
+(define not-saved-text
+  "zork: ignore the game's \"Saving\\.\" message; your earlier save, if any, was not replaced\\. You can keep playing and try `save` again\\.\n")
 (define not-saved-rx
-  #rx"^zork: the game was NOT saved: [^\n]+\nzork: ignore the game's \"Saving\\.\" message; your previous save, if any, is unchanged\\. You can keep playing and try `save` again\\.\n$")
+  (regexp (string-append "^zork: the game was NOT saved: [^\n]+\n" not-saved-text "$")))
 (define unconfirmed-rx
-  #rx"^zork: the game was written, but the save could not be confirmed on disk: [^\n]+\nzork: it may be lost if the system crashes; try `save` again\\.\n$")
+  #rx"^zork: your game was saved, but the save could not be confirmed on disk: [^\n]+\nzork: after a system crash, `restore` may bring back your previous save; try `save` again\\.\n$")
 (define north-side "You are facing the north side of a white house")
 
 (define (injected-at phase)
@@ -97,6 +99,7 @@
    (check-true (string-contains? out2 north-side))
    (check-regexp-match not-saved-rx err2)
    (check-equal? (length f2) 1)
+   (check-regexp-match #rx"Saving\\.\r?\n>\r?\nYour score would be" out2)
    (check-equal? (slot-bytes) image-a)
 
    ;; Two failed saves in one session are each reported; a later successful
@@ -112,7 +115,51 @@
    (check-equal? (length f3) 2)
    (check-equal? (length (regexp-match* #rx"zork: the game was NOT saved" err3)) 2)
    (check-not-equal? (slot-bytes) image-a)
+   ;; That image's history contains the two failed SAVE calls. Replaying
+   ;; them returns "SAVED" where the live calls returned #FALSE (); DO-SAVE
+   ;; ignores the value, so the image restores cleanly (ADR-0070).
+   (define-values (k3r out3r err3r f3r) (play "restore\nlook\nquit\ny\n"))
+   (check-equal? k3r 'quit)
+   (check-equal? err3r "")
+   (check-equal? f3r '())
+   (check-regexp-match #rx">Restored\\.\r?\nYou are facing the north side of a white house" out3r)
    (save-slot! dir game-image-slot image-a)
+
+   ;; A non-filesystem failure inside the store is not a storage failure:
+   ;; it escapes the session (strict), and nothing is replaced.
+   (check-exn #rx"injected plain failure"
+              (lambda ()
+                (play "north\nsave\nquit\ny\n"
+                      #:fault (lambda (p)
+                                (when (eq? p 'write) (error 'store "injected plain failure"))))))
+   (check-equal? (slot-bytes) image-a)
+   (no-temporary-files)
+
+   ;; A pinned-source read failing while SAVE validates the image stays
+   ;; strict, even as a file-system error: only the save directory's own
+   ;; checks and the slot write are storage.
+   (define booted? #f)
+   (define source-guard
+     (make-security-guard
+      (current-security-guard)
+      (lambda (_who path modes)
+        (when (and booted? path (memq 'read modes)
+                   (equal? (file-name-from-path path) (string->path "77patch.mud")))
+          (raise (exn:fail:filesystem "injected source read failure"
+                                      (current-continuation-marks)))))
+      void))
+   (define scripted (open-input-string "north\nsave\nquit\ny\n"))
+   (define booting-input
+     (make-input-port 'booting (lambda (buf) (set! booted? #t) (read-bytes-avail!* buf scripted 0 1))
+                      #f void))
+   (check-exn #rx"injected source read failure"
+              (lambda ()
+                (parameterize ([current-security-guard source-guard]
+                               [current-error-port (open-output-string)])
+                  (game-command-play #:input booting-input #:output (open-output-string)
+                                     #:clock (make-fixed-mdl-clock epoch) #:time-zone 'utc
+                                     #:save-dir dir))))
+   (check-equal? (slot-bytes) image-a)
 
    ;; A security-guard refusal is a policy decision, not a storage failure:
    ;; it stays strict (ADR-0070), and nothing is written.
@@ -244,7 +291,8 @@
        [(eq? path 'cli)
         (check-equal? s2 1 e2)
         (check-regexp-match
-         #rx"^zork: the game was NOT saved: [^\n]+\nzork: ignore the game's \"Saving\\.\" message; your previous save, if any, is unchanged\\. You can keep playing and try `save` again\\.\nzork: 1 game save failed during this session; see the messages above\\.\n$"
+         (regexp (string-append "^zork: the game was NOT saved: [^\n]+\n" not-saved-text
+                                "zork: 1 game save failed during this session; see the messages above\\.\n$"))
          e2)]
        [else
         (check-equal? s2 0 e2)

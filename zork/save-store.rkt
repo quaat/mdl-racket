@@ -107,7 +107,9 @@
                    (lambda ()
                      (fault-point 'directory-fsync)
                      (sync-directory! dir))))
-     ;; Best effort: a cleanup failure must not replace the error above.
+     ;; Best effort: a cleanup failure must not replace the error above. A
+     ;; temporary file left behind this way is named .mdl-zork-save-*.tmp and
+     ;; is never read.
      (lambda () (with-handlers ([exn:fail:filesystem? void])
                   (when (file-exists? tmp) (delete-file tmp)))))))
 

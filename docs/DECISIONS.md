@@ -3082,17 +3082,20 @@ not weakened.
        image is in place but not confirmed durable.
      Argument errors, the 4 MiB image limit and security-guard refusals
      keep their own exceptions and stay strict.
-  2. `write-image!` re-checks the save directory at every save (exists,
-     private, outside `.cache/upstream` and the game directory). A failed
-     check is a `before-replace` storage failure and nothing is written.
+  2. `write-image!` re-checks the save directory at every save. A missing
+     directory or a mode other than 0700 is a `before-replace` storage
+     failure, and nothing is written. A directory that now resolves into
+     `.cache/upstream` or the game directory is tampering, not a storage
+     failure, and stays strict (independent review).
   3. The interactive game host (`game-command-play`, and so `run-zork
      #:game-save-dir` and `racket -l zork/cli -- --game-save-dir`) catches
      only `exn:fail:save-store`:
      - it writes a two-line diagnostic to the error port: `zork: the game
        was NOT saved: <reason>` and that the game's `Saving.` is to be
-       ignored, the previous save is unchanged and play can go on. After
-       the rename the text is "written, but … could not be confirmed on
-       disk";
+       ignored, the earlier save (if any) was not replaced and play can go
+       on. After the rename the text is "your game was saved, but the save
+       could not be confirmed on disk" and that after a crash `restore`
+       may bring back the previous save;
      - it calls `#:on-save-failure` with the exception;
      - it returns `mdl-save-not-written` to SAVE.
   4. SAVE returns `#FALSE ()` when its host observer returns
@@ -3110,7 +3113,10 @@ not weakened.
   - The previous save survives every `before-replace` failure.
   - SAVE returns `#FALSE ()` for every recoverable storage failure,
     including write and sync failures, for which Confusion returns
-    `"SAVED"`. Nothing in the game observes the difference.
+    `"SAVED"`. Nothing in the game observes the difference: DO-SAVE
+    discards the value. A later image whose history contains failed SAVE
+    calls replays them with `"SAVED"` (the replay host does not store), and
+    restores cleanly for the same reason; a test pins this.
 - *Still strict.*
   - The image size limit; the session limits (100,000 input units, 16 MiB
     transcript, clock history, 256 restore-then-save generations,
@@ -3121,6 +3127,15 @@ not weakened.
     (`tests/game_command_activation_test.rkt`, unchanged).
   - Host checkpoints (`--save-slot`, C2) keep their behaviour: report on
     stderr, continue, exit 1.
+- *Known limits.* The exit status 1 after a failed save takes precedence
+  over 0, 3 and 4, even if a later save succeeded. `run-zork` reports
+  failures only on the error port and through `#:on-save-failure`, not in
+  its result. A temporary file whose cleanup fails is left as
+  `.mdl-zork-save-*.tmp`. The directory re-check and the write are not
+  atomic: an ancestor directory swapped for a symbolic link between them
+  could redirect the write (pre-existing, tracked separately).
+  `exn:fail:filesystem` for a failed port write is checked on both VMs by
+  `tests/save_store_test.rkt` (`/dev/full`).
 - *Separation.* Game saves (`zork-game.save` under `--game-save-dir`), host
   checkpoints (`--save-dir`/`--save-slot`) and general MDL SAVE/RESTORE
   (#204) stay distinct. Only the game-save host recovers this way; the

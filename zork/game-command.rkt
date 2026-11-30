@@ -60,8 +60,12 @@
     (error 'game-command-record-run "pinned game file hash mismatch: ~a" name)))
 
 (define (private-game-dir dir root
-                          [fail (lambda (fmt . args)
-                                  (apply error 'game-command-record-run fmt args))])
+                          [fail* (lambda (fmt . args)
+                                   (apply error 'game-command-record-run fmt args))])
+  ;; FAIL* must raise; if it ever returns, the check still fails strictly.
+  (define (fail . args)
+    (apply fail* args)
+    (error 'private-game-dir "failure procedure returned"))
   (unless (path-string? dir)
     (raise-argument-error 'game-command-record-run "path-string?" dir))
   (when (memq 'up (explode-path dir))
@@ -76,7 +80,10 @@
   (when (or (and (directory-exists? repository-upstream)
                  (within? physical repository-upstream))
             (within? physical root))
-    (fail "save directory must be outside .cache/upstream"))
+    ;; Confinement stays strict even at save time: a directory that now
+    ;; resolves into the upstream tree is tampering, not a storage failure
+    ;; (#216 review).
+    (error 'game-command-record-run "save directory must be outside .cache/upstream"))
   (unless (= (bitwise-and (file-or-directory-permissions physical 'bits) #o777) #o700)
     (fail "save directory must be private (mode 0700)"))
   physical)
@@ -193,11 +200,11 @@
                        (fprintf error-port
                                 (if (eq? (exn:fail:save-store-phase e) 'after-replace)
                                     (string-append
-                                     "zork: the game was written, but the save could not be confirmed on disk: ~a\n"
-                                     "zork: it may be lost if the system crashes; try `save` again.\n")
+                                     "zork: your game was saved, but the save could not be confirmed on disk: ~a\n"
+                                     "zork: after a system crash, `restore` may bring back your previous save; try `save` again.\n")
                                     (string-append
                                      "zork: the game was NOT saved: ~a\n"
-                                     "zork: ignore the game's \"Saving.\" message; your previous save, if any, is unchanged. You can keep playing and try `save` again.\n"))
+                                     "zork: ignore the game's \"Saving.\" message; your earlier save, if any, was not replaced. You can keep playing and try `save` again.\n"))
                                 (exn-message e))
                        (flush-output error-port)
                        (on-failure e)
