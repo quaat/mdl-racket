@@ -2670,6 +2670,26 @@ operation. It is used only by the process-wide default context and by
 `#lang mdl` modules (which run in it); `make-mdl-session` and
 `make-mdl-context` do not accept it. Tests: `tests/session_output_port_test.rkt`.
 
+**Zero-length writes and flush requests (#181, ADR-0068).** An output
+operation whose text is empty (PRINC of `""` or of an empty REST view, PRIN1
+of the game's `,NULL`, PRINTSTRING of `""` or with count 0) makes no call
+to the host port: the runtime never issues a zero-byte data write. Racket's
+custom-port protocol makes a zero-length write a flush request; Racket BC
+delivered an empty `write-string` as one and Racket CS delivers nothing, so
+this rule keeps a port's view identical on both VMs. The only flush
+requests a host port sees are the runtime's explicit flushes: READSTRING's
+pre-read flush, SLEEP with a positive time, and the host loop's final flush.
+An empty write is still a CHANNEL operation: its arguments and CHANNEL are
+validated, its port is resolved (so a port-less PRINT CHANNEL remains the
+strict S13 error), its value is returned and its column bookkeeping is
+unchanged; only the host port call is skipped. MDL-visible output bytes are
+unchanged (an empty write outputs nothing either way). The F2 contract is
+unchanged: a failed explicit flush inside the loop is a primary failure, a
+failed final flush is a secondary failure of a primary that is leaving the
+loop, and is raised only when nothing else was. Tests:
+`tests/session_output_port_test.rkt` (no port call for an empty write),
+`tests/host_loop_test.rkt` (flush counts and failure identity).
+
 **Terminal CHANNEL host state.** Each terminal CHANNEL's host record (keyed
 by its backing storage, ADR-0046/#117) gains one mutable end-of-input flag,
 initially clear. It is host state only: no CHANNEL slot shows it (deviation:

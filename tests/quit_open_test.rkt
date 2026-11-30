@@ -328,8 +328,8 @@ MDL
 
 ;; F2 review regression: a quit whose final flush fails raises the flush
 ;; failure (there is no primary failure to keep); further flush failures are
-;; its secondaries. Requests: empty PRIN1, the READSTRING flush, then the
-;; loop's final flush.
+;; its secondaries. QUITTER quits in the entry, so the only flush request is
+;; the loop's final flush (an empty write is never a request: #181, ADR-0068).
 (define (flaky-output fail-from)
   (define collected (open-output-string))
   (define flushes (box 0))

@@ -4419,6 +4419,11 @@
 ;; Lay out one output operation on CHANNEL (HOST already validated): EMIT
 ;; writes into a string port while updating the line state; then the text
 ;; reaches the host port and the new column is stored in element 14.
+;; #181 / ADR-0068: the port is always resolved (a port-less PRINT CHANNEL
+;; stays the strict S13 error), but empty text is never written: Racket's
+;; custom-port protocol makes a zero-length write-out call a flush request,
+;; which Racket BC delivered for an empty write and Racket CS does not. The
+;; only flushes are the runtime's explicit ones.
 (define (channel-output! who channel host emit)
   (define line (line-state (channel-line-slot who channel 13 "line width")
                            (channel-line-slot who channel 14 "column")))
@@ -4426,7 +4431,10 @@
   (emit out line)
   (unless (<= (line-state-column line) fix-max)
     (error who "CHANNEL column would exceed the FIX range (M4 #173)"))
-  (write-string (get-output-string out) (host-channel-output-port/strict who host))
+  (define text (get-output-string out))
+  (define port (host-channel-output-port/strict who host))
+  (unless (string=? text "")
+    (write-string text port))
   (unless (zero? (line-state-width line))
     (mdl-put-element! (mdl-typed-value-value channel) 14 (line-state-column line))))
 
