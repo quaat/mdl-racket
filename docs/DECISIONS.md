@@ -2953,8 +2953,8 @@ fail-closed validator, and no reuse of the M4 record.
 
 ## ADR-0067: `#lang mdl` modules do not print top-level results (#218)
 
-Status: proposed (direction approved by the maintainer, 2026-11-30;
-implementation awaiting review).
+Status: accepted (design set by the maintainer, 2026-11-30; implemented
+and independently reviewed in #225, merged as `23e54c1`).
 
 - *Context.* `mdl/lang/main.rkt` re-exported racket/base, so a `#lang mdl`
   module used racket/base's printing `#%module-begin`: every top-level value
