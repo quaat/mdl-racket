@@ -3438,3 +3438,14 @@ With a save directory it was refused, but only after the notice.
   game directory, with and without a save directory (refused, no output,
   nothing written). It also checks that an unchanged copy plays and that
   the unknown-switch message appears once.
+- #235: the host-checkpoint modes of the command line (`--save-dir` with
+  `--save-slot` or `--resume`) do not go through `run-zork`. Before this,
+  recording played edited game files, and resuming refused them only through
+  replay provenance, with a different message. The command line now calls
+  `check-pinned-files-for-launch!` (exported by `zork/main.rkt`, the check
+  `run-zork` uses) before the notice in these modes too: same message,
+  exit 1. `tests/launcher_integrity_cli_test.rkt` runs a copied launcher next
+  to an edited copy of the game in all four modes (plain, `--game-save-dir`,
+  checkpoint record, checkpoint resume). It checks exit 1, empty stdout and
+  nothing written, plus a control run on an unedited copy. Nothing under
+  `.cache/upstream` is touched.

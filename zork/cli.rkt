@@ -108,6 +108,12 @@
       (usage-exit missing-sources-usage))
     (define problem (game-save-dir-problem game-save-dir zork-default-source-root))
     (when problem (usage-exit problem)))
+  ;; #235: host checkpoints do not go through run-zork, so they check the
+  ;; pinned game files here, before the notice, as run-zork does (exit 1).
+  (when (or save-slot resume-slot)
+    (with-handlers ([exn:fail:zork-launcher?
+                     (lambda (e) (eprintf "~a\n" (exn-message e)) (exit 1))])
+      (check-pinned-files-for-launch! zork-default-source-root)))
   ;; Read and validate a resumed image before printing a notice or creating a
   ;; session. replay-restore validates again at its own API boundary.
   (define checkpoint
