@@ -1,4 +1,4 @@
-# Status — 2026-11-30 (`main`: M0–M4 accepted; M4 accepted at `523f2e5`, `make m4-accept` exit 0 with all five terms PASS; next: Zork release readiness, #214)
+# Status — 2026-11-30 (`main`: M0–M4 accepted; M4 accepted at `523f2e5`, tag `m4-accepted`; current: release readiness for v0.1.0, #214)
 
 The parallel [language conformance status](conformance/STATUS.md) records L0
 and its regression evidence. Gameplay acceptance remains with epic #163.
@@ -6,6 +6,27 @@ PR #180's infrastructure was rebased on `98ed6c4` and merged as `da781ea`
 (2026-11-29); its local conformance result is recorded separately in
 [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
 The historical milestone sections below retain their original audited commits.
+
+## Release readiness (v0.1.0, #214) — in progress
+
+The annotated tag `m4-accepted` marks the accepted revision `523f2e5`
+(pushed and verified 2026-11-30; never moved; not a software release). The
+M4 implementation freeze is lifted for approved release work. Plan, stages
+and acceptance criteria: [RELEASE-PLAN](RELEASE-PLAN.md); release
+acceptance mechanism: ADR-0066 (proposed). First evidence: a clean-clone
+install run ([CLEAN-INSTALL-2026-11-30](evidence/releases/v0.1.0/dev/CLEAN-INSTALL-2026-11-30.md)),
+which works and lists seven Stage A findings.
+
+| Item (#214) | State |
+|---|---|
+| A1 installation and source acquisition | in progress |
+| A2 Racket versions and platforms (#181) | NOT RUN |
+| A3 CLI and DrRacket usability (#218) | NOT RUN |
+| A4 persistence documentation | NOT RUN |
+| A5 packaging and smoke test | NOT RUN |
+| A6 security and operational limits | NOT RUN |
+| A8 persistence robustness (#216, release blocker) | NOT RUN |
+| A7 release candidate `v0.1.0-rc.1` | blocked on A1–A6, A8 |
 
 ## M4 acceptance (2026-11-30)
 

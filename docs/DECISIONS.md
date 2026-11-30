@@ -2879,3 +2879,74 @@ Status: accepted (maintainer decision, 2026-11-26).
     part of `make test` or `make m4-check`) rewrites its committed report
     `docs/evidence/M4/decl-violation-sweep.json`, an our-runtime diagnostic,
     not a native reference.
+
+## ADR-0066: Release acceptance is separate from M4 and bound to a reviewed commit
+
+Status: proposed (orchestrator, 2026-11-30), within the mechanism the
+maintainer set out on 2026-11-30 (#214): a version-specific manifest and
+maintainer record, `make release-check` and `make release-accept`, a
+fail-closed validator, and no reuse of the M4 record.
+
+- *Context.* The M4 acceptance is bound to `523f2e5` (tag `m4-accepted`).
+  Release work changes code, so `make m4-accept` exits 3 on every later
+  code revision (ADR-0063; [POST-M4-PLAN](POST-M4-PLAN.md)). A release
+  needs its own record, but a record that names its own commit is
+  circular, and a record that names an older commit must not admit later
+  code changes.
+- *Decision.*
+  - **Layout.** `docs/evidence/releases/<version>/`, one directory per
+    candidate (`v0.1.0-rc.1`, …, `v0.1.0`):
+    - `release-manifest.json`: candidate version; M4 baseline (tag
+      `m4-accepted`, commit `523f2e5…`, record path); source pins and the
+      13 game-file hashes; the required platform and toolchain matrix;
+      required regression and conformance checks; installation,
+      usability, persistence, packaging and licensing checks; required
+      evidence; permitted deviations; maintainer acceptance requirements.
+      Schema-versioned; unknown keys are an error.
+    - `LIMITATIONS.md`: known limitations and accepted deviations.
+    - `MAINTAINER-RECORD-TEMPLATE.md`: generated; never counts as a record.
+    - `qualification/<platform-id>.json`: one report per required
+      configuration, written by `make release-check`, naming the commit,
+      tree and toolchain it ran on, every check's command, exit status and
+      result, and artifact checksums.
+    - `TECHNICAL-REPORT.md`: human-readable summary of the reports.
+    - `SHA256SUMS` and `PROVENANCE.json`: artifact checksums and how they
+      were built.
+    - `MAINTAINER-RECORD.md`: written and committed by the maintainer only.
+  - **Revision binding.** The *reviewed commit* is the commit qualified by
+    `make release-check`; its tree holds the manifest. The *accepted
+    revision* is a descendant whose diff from the reviewed commit is
+    confined to `qualification/`, `TECHNICAL-REPORT.md`, `SHA256SUMS`,
+    `PROVENANCE.json` and `MAINTAINER-RECORD.md` inside that version's
+    directory. Any other change, including the manifest, requires a new
+    qualification. Artifacts are built from the reviewed commit and are
+    reproducible; their checksums are recorded after the fact, so no file
+    names its own commit.
+  - **`make release-check`** (automated technical qualification) runs the
+    manifest's checks on the current configuration and writes its
+    qualification report. It includes `make m4-check` (four technical
+    terms PASS) and `make m4-accept`, which must exit 3 with M4_ACCEPTED
+    NOT YET whose only reasons are the M4 revision binding; any other
+    unmet M4 requirement fails the release check. It exits 0 only if every
+    check required for that configuration passes and none is NOT RUN.
+  - **`make release-accept`** validates, fail-closed: the manifest's
+    schema; a qualification report for every required configuration, each
+    PASS and bound to the same reviewed commit; the reviewed commit is an
+    ancestor of `HEAD` and the delta is within the allowlist; the tracked
+    tree is clean with no hidden index flags; the artifact checksums match
+    a rebuild from `HEAD`; and a committed `MAINTAINER-RECORD.md` with the
+    required fields (version, reviewed commit, decision ACCEPTED, name,
+    date, limitations acknowledged, platform results cited), not a
+    template, not a draft, not a symbolic link, not copied from another
+    version's directory.
+  - **Tags.** The candidate tag (`v0.1.0-rc.N`) goes on the accepted
+    revision after `make release-accept` exits 0. Published tags are never
+    moved; a changed candidate gets the next RC number and a new directory.
+  - **Separation from M4.** The M4 manifest, record and `make m4-accept`
+    are not edited. The release manifest cites them as its baseline.
+- *Consequences.* The maintainer reviews one commit and commits one file;
+  qualification reports for other platforms (for example hosted CI on CS)
+  are committed beside it without invalidating the review. The validator
+  and both targets are implemented in the packaging stage, with tests that
+  each refusal fires (missing report, wrong commit, extra delta, template
+  as record, record of another version, dirty tree).
