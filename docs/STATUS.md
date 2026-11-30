@@ -1,4 +1,4 @@
-# Status — 2026-11-29 (`main` = `e09c519`: M0–M3 accepted; M4 technically verified, **not accepted**: the maintainer's R5 record is the one remaining requirement)
+# Status — 2026-11-30 (`main`: M0–M4 accepted; M4 accepted at `523f2e5`, `make m4-accept` exit 0 with all five terms PASS; next: Zork release readiness, #214)
 
 The parallel [language conformance status](conformance/STATUS.md) records L0
 and its regression evidence. Gameplay acceptance remains with epic #163.
@@ -7,7 +7,42 @@ PR #180's infrastructure was rebased on `98ed6c4` and merged as `da781ea`
 [L0 rebase evidence](evidence/L0/REBASE-98ed6c4.md).
 The historical milestone sections below retain their original audited commits.
 
-## M4 integration state (2026-11-29)
+## M4 acceptance (2026-11-30)
+
+**M4 is accepted.** Accepted revision: `main`
+`523f2e5c610fb9eef251af7c302af41a028786ab`. It contains the maintainer's R5
+record ([R5-MAINTAINER-RECORD](evidence/M4/R5-MAINTAINER-RECORD.md); accepted
+by Thomas F. Hagelien, 2026-11-29; reviewed commit
+`d63489884e7cb05284b5c05f3c7915b318133b8e`). On that revision, in a clean
+isolated worktree, `M4_TARGET_TIMEOUT=14400 make m4-accept` exited **0** on
+2026-11-30: 37 of 37 declared checks PASS, none skipped, per-prefix included
+(26 scenarios, 947 boots), and all five terms PASS.
+
+| Term | Formal gate on `523f2e5` |
+|---|---|
+| SCENARIO_PARITY | PASS |
+| GAMEPLAY_RELIABILITY | PASS, 36 of 36 branches, baseline v3 |
+| PLAYABLE | PASS |
+| FULL_COMPLETION | PASS (uninterrupted and resumed 500 points) |
+| M4_ACCEPTED | PASS |
+
+What the acceptance covers: local, single-user play of the pinned December
+1977 reconstruction to its own 500-point maximum, with the game's own save
+and restore, matching pinned Confusion on the gated routes. It is not
+acceptance of the complete MDL language, nor readiness for shared or
+networked execution; the accepted limitations are listed in the R5 record.
+
+The acceptance is bound to that revision. On later revisions that change
+code, `make m4-accept` reports M4_ACCEPTED NOT YET by design
+([POST-M4-PLAN](POST-M4-PLAN.md), "Requalifying later changes"); the
+regression gate there is `make m4-check`. Next: the Zork release (#214).
+
+Evidence: [M4-CHECK](evidence/M4/M4-CHECK.md), "Formal acceptance".
+
+## M4 integration state (2026-11-29, as recorded before acceptance)
+
+The section below is the pre-acceptance record. Where it says "not
+accepted" or "NOT YET", it describes the state before the R5 record.
 
 ### How to read the results
 
