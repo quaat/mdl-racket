@@ -270,7 +270,9 @@ not implemented; general MDL code that calls `RESTORE` gets a strict error
 
 ## Programming in MDL
 
-Any file that starts with `#lang mdl` is an MDL program:
+Any file that starts with `#lang mdl` is an MDL program. Like a file loaded
+with `FLOAD`, it prints only what it explicitly outputs (`PRINC`, `PRIN1`,
+`PRINT`, `CRLF`, …), never the values of its top-level forms:
 
 ```mdl
 #lang mdl
@@ -447,9 +449,10 @@ Known limitations, in brief:
 
 - No historical `SAVE`/`RESTORE` continuations (#204); MDL `OPEN` is
   read-only against an allowlist, and MDL code cannot write files.
-- No interactive MDL listener; `#lang mdl` printing of top-level results
-  is being settled (#218). Printing a VECTOR with `PRIN1` is not yet
-  supported.
+- No interactive MDL listener. A `#lang mdl` file runs like a loaded file
+  and prints only its explicit output; typing into DrRacket's interactions
+  window for such a file is refused (ADR-0067). Printing a VECTOR with
+  `PRIN1` is not yet supported.
 - Interrupts, coroutines, locatives, explicit `EVAL` environments and some
   property and association semantics are incomplete (#177).
 - Gameplay outside the 36 gated branches is expected to match but is not
