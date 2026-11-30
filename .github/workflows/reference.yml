@@ -147,3 +147,59 @@ jobs:
             artifacts/m3/
             artifacts/m4-check/
             artifacts/scenario-divergence/
+
+  # #214 Stage B (A2): the game gates on Racket CS. The reference job above
+  # runs them on Racket 8.10 BC; the smoke-cs job in ci.yml runs only the
+  # smoke tests on CS. This job runs, on the same digest-pinned Racket 9.3
+  # CS image as smoke-cs, the pinned-source tests and `make m4-check`
+  # (every M4 scenario, persistence and completion check; no native
+  # Confusion is needed for it). The VM is asserted, so the job cannot pass
+  # on BC by accident. Per-prefix scenario runs stay local (about 100 min).
+  game-cs:
+    runs-on: ubuntu-24.04
+    container:
+      image: racket/racket:9.3@sha256:9e175f049faa155ca5137dcb6d56799a7511072495271c56d4778e0639e6e3af
+    timeout-minutes: 75
+    steps:
+      - name: Install Git (pinned sources) and make (shared test targets)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git make
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Require Racket CS
+        run: |
+          racket -e '(printf "Racket ~a [~a]\n" (version) (system-type (quote vm)))'
+          racket -e '(unless (eq? (system-type (quote vm)) (quote chez-scheme)) (error "not Racket CS"))'
+      - name: Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Fetch and verify the pinned sources
+        run: make sources
+      - name: Install Racket runtime test libraries
+        run: raco pkg install --auto --no-docs compiler-lib compatibility-lib rackunit-lib
+      - name: Pinned-source tests (make test-historical)
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          mkdir -p artifacts/ci-logs
+          set -o pipefail
+          make test-historical 2>&1 | tee artifacts/ci-logs/cs-test-historical.log
+      - name: M4 acceptance terms on CS (make m4-check)
+        timeout-minutes: 45
+        shell: bash
+        env:
+          M4_TARGET_TIMEOUT: '1200'
+        run: |
+          mkdir -p artifacts/ci-logs
+          set -o pipefail
+          make m4-check 2>&1 | tee artifacts/ci-logs/cs-m4-check.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: game-cs-evidence
+          path: |
+            artifacts/ci-logs/
+            artifacts/m4-check/
+            artifacts/scenario-divergence/
