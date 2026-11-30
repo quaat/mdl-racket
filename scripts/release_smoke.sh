@@ -38,7 +38,6 @@ case "$mode" in install|persistence) ;; *)
 ROOT=$(git -C "$(dirname "$0")/.." rev-parse --show-toplevel 2>/dev/null) || {
   echo "release-smoke: not inside a git checkout" >&2; exit 2; }
 HEAD=$(git -C "$ROOT" rev-parse HEAD) || exit 2
-GOLDEN=$ROOT/tests/release-smoke
 OUT=$ROOT/artifacts/release-smoke/$mode
 rm -rf "$OUT"; mkdir -p "$OUT"
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/mdl-release-smoke-XXXXXX") || exit 2
@@ -70,6 +69,8 @@ expect_golden() { # NAME GOLDEN-FILE
 
 log "$mode at $HEAD"
 CLONE=$WORK/mdl-racket
+# The expected transcripts are the committed ones, read from the clone.
+GOLDEN=$CLONE/tests/release-smoke
 git clone --quiet --no-local "$ROOT" "$CLONE" && git -C "$CLONE" checkout --quiet --detach "$HEAD" \
   || fail "cannot clone $ROOT at $HEAD"
 unset PLTCOLLECTS PLTCOMPILEDROOTS
