@@ -85,8 +85,12 @@ test or a recorded run.
   that tell zero-byte data writes apart from explicit flushes. *Resolved by
   #223 (ADR-0068): the runtime never issues a zero-length write.*
 - Add a CS job to hosted CI; keep 8.10 BC as the regression reference.
-  *Done in #223 (`smoke-cs`, Racket 9.3 CS pinned by digest). Remaining: run
-  the game gates (`make m4-check`, scenarios) on CS.*
+  *Done in #223 (`smoke-cs`, Racket 9.3 CS pinned by digest) and #230
+  (`game-cs` in the reference workflow: `make test-historical` and `make
+  m4-check` on the same image after asserting the Chez Scheme VM; first run
+  23m56s, all four M4 terms PASS). Remaining: per-prefix scenario runs on
+  CS (about 100 min; a scheduled or release-time job), a local CS run, and
+  DrRacket on CS.*
 - Support matrix, stated only with evidence. Proposed for v0.1.0, Linux
   x86_64: Racket 8.10 BC (CI), one pinned current CS release (CI and
   local), and 7.9 BC (local developer machine, reported but not required).
