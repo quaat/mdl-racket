@@ -548,6 +548,7 @@ guide in [CODEX_START](docs/CODEX_START.md).
 
 | Topic | Document |
 |---|---|
+| Playing, saved games, security model, troubleshooting | [USER-GUIDE](docs/USER-GUIDE.md) |
 | Current status and gate results | [STATUS](docs/STATUS.md) |
 | Release plan (v0.1.0) | [RELEASE-PLAN](docs/RELEASE-PLAN.md) |
 | Milestone plan and gates | [PLAN](docs/PLAN.md), [POST-M4-PLAN](docs/POST-M4-PLAN.md) |
