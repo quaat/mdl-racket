@@ -141,9 +141,14 @@ MDL
 ;; --- the final flush never masks the failure that ends the loop (review F2) ----
 ;; A session whose output port's flush fails from the FAIL-FROM-th flush on
 ;; (writes always succeed). Returns the session, the output collector and a
-;; box counting zero-length write requests: Racket sends a flush to a custom
-;; port as one, and so is an empty write (PRIN1 of ,NULL writes ""), so the
-;; counts below include the entry value's empty PRIN1.
+;; box counting the port's zero-length write-out calls. Racket's custom-port
+;; protocol makes such a call a flush request, and Racket BC also delivered an
+;; empty write-string (PRIN1 of ,NULL writes nothing) as one, where Racket CS
+;; delivers nothing (#181). The runtime never issues a zero-byte data write
+;; (ADR-0068), so on every VM the count is exactly the runtime's explicit
+;; flushes: READSTRING's pre-read flush and the host loop's final flush. The
+;; entry value's empty PRIN1 is no longer a request (it was counted before
+;; #181, which made these counts VM-dependent).
 (define (session-with-flaky-flush input fail-from)
   (define collected (open-output-string))
   (define flushes (box 0))
@@ -199,9 +204,10 @@ MDL
       'returned))
   (check-eq? caught 'host-signal))
 ;; Input exhaustion (D3) stays the outcome when only the final flush fails:
-;; requests are the empty PRIN1, READSTRING's two flushes (prompt, then the
-;; prompt after "Beg pardon?"), then the loop's own fourth.
-(let-values ([(s out collected flushes) (session-with-flaky-flush "" 4)])
+;; requests are READSTRING's two flushes (prompt, then the prompt after "Beg
+;; pardon?"), then the loop's own third. (Before #181 the empty PRIN1 was an
+;; extra first request on BC only, so this case used 4 and failed on CS.)
+(let-values ([(s out collected flushes) (session-with-flaky-flush "" 3)])
   (define events '())
   (define caught
     (with-handlers ([(lambda (e) #t) values])
@@ -209,15 +215,16 @@ MDL
                                    #:on-event (lambda (e) (set! events (cons e events))))
       'returned))
   (check-pred exn:fail:mdl-input-exhausted? caught)
-  (check-equal? (unbox flushes) 4)
+  (check-equal? (unbox flushes) 3)
   (check-equal? (get-output-string collected) "\n>Beg pardon?\n>")
   (define flush-failures (mdl-host-loop-secondary-failures caught))
   (check-equal? (length flush-failures) 1)
   (for ([f (in-list flush-failures)])
     (check-regexp-match #rx"simulated flush failure" (exn-message f))))
-;; A strict runtime error inside a pass keeps its message too (request 1 is
-;; the empty PRIN1, request 2 the loop's final flush).
-(let-values ([(s out collected flushes) (session-with-flaky-flush "<+ 1 2>\n" 2)])
+;; A strict runtime error inside a pass keeps its message too. KEEPREP never
+;; reads, so the only request is the loop's final flush, which fails. (Before
+;; #181 the empty PRIN1 was request 1 on BC only, so this used 2.)
+(let-values ([(s out collected flushes) (session-with-flaky-flush "<+ 1 2>\n" 1)])
   (define events '())
   (define caught
     (with-handlers ([(lambda (e) #t) values])
@@ -225,29 +232,72 @@ MDL
                                    #:on-event (lambda (e) (set! events (cons e events))))
       'returned))
   (check-regexp-match #rx"REP: the default REP SUBR is inert" (exn-message caught))
-  (check-equal? (unbox flushes) 2)
-  (check-equal? (length (mdl-host-loop-secondary-failures caught)) 1))
+  (check-equal? (unbox flushes) 1)
+  (check-equal? (get-output-string collected) "\n")   ; the entry print's TERPRI
+  (define flush-failures (mdl-host-loop-secondary-failures caught))
+  (check-equal? (length flush-failures) 1)
+  (for ([f (in-list flush-failures)])
+    (check-regexp-match #rx"simulated flush failure" (exn-message f))))
 ;; Independent review of F2: a flush that raises a non-exception value (or a
-;; non-exn:fail exn) is still only a secondary failure.
-(define (session-with-raising-flush input raised)
+;; non-exn:fail exn) is preserved: as the primary failure when it is the
+;; first, as a secondary failure when a primary exists. Every flush request
+;; raises; data writes are collected (COLLECTED, a string port).
+(define (session-with-raising-flush input raised [collected (open-output-string)])
   (define out
     (make-output-port
      'raising-flush always-evt
      (lambda (bs start end non-block? breakable?)
-       (if (= start end) (raise raised) (- end start)))
+       (if (= start end)
+           (raise raised)
+           (begin (write-bytes bs collected start end) (- end start))))
      void))
   (define s (make-mdl-session root #:input-port (open-input-string input)
                               #:output-port out))
   (check-equal? (hash-ref (mdl-session-load! s "prog.mud") 'status) "PASS")
   s)
-(let ([s (session-with-raising-flush "" 'port-raised-non-exn)])
-  ;; KEEPREP: no READSTRING flush; PRIN1's empty write is the first request,
-  ;; which raises inside the loop and is itself the primary failure.
+;; ENTRY: the first flush request is READSTRING's explicit pre-read flush,
+;; after the entry print and the ">" prompt were written. It raises inside
+;; the loop and is itself the primary failure; the loop's own flush raises
+;; the same value again: recorded, not raised. (Before #181 the raise came
+;; from PRIN1's empty write on BC only, before anything was written; this
+;; fixture puts it at an explicit flush, which every VM delivers.)
+;; Secondary failures are keyed by eq? identity, so each of these cases
+;; raises its own fresh uninterned symbol.
+(let* ([raised (string->uninterned-symbol "port-raised-non-exn")]
+       [collected (open-output-string)]
+       [s (session-with-raising-flush "north\n" raised collected)])
+  (define caught (with-handlers ([(lambda (e) #t) values])
+                   (mdl-session-run-interactive s "ENTRY") 'returned))
+  (check-eq? caught raised)
+  (check-equal? (get-output-string collected) "\n>")
+  (check-equal? (mdl-host-loop-secondary-failures caught) (list raised)))
+;; KEEPREP: no READSTRING, so the default REP's strict error is the primary
+;; failure; the final flush's non-exception raise is its secondary failure.
+;; (Before #181, on BC only, PRIN1's empty write was a flush request that
+;; raised first and became the primary; on CS it never reached the port.)
+(let* ([raised (string->uninterned-symbol "port-raised-non-exn")]
+       [collected (open-output-string)]
+       [s (session-with-raising-flush "" raised collected)])
   (define caught (with-handlers ([(lambda (e) #t) values])
                    (mdl-session-run-interactive s "KEEPREP") 'returned))
-  (check-eq? caught 'port-raised-non-exn)
-  ;; the loop's own flush raised the same value again: recorded, not raised
-  (check-equal? (mdl-host-loop-secondary-failures caught) '(port-raised-non-exn)))
+  (check-pred exn:fail? caught)
+  (check-regexp-match #rx"REP: the default REP SUBR is inert"
+                      (if (exn? caught) (exn-message caught) (format "~s" caught)))
+  (check-equal? (get-output-string collected) "\n")
+  (check-equal? (mdl-host-loop-secondary-failures caught) (list raised)))
+;; No primary failure (a host escape out of ON-EVENT before any pass): the
+;; final flush's non-exception raise is itself raised, with no secondaries.
+(let* ([raised (string->uninterned-symbol "port-raised-non-exn")]
+       [collected (open-output-string)]
+       [s (session-with-raising-flush "" raised collected)])
+  (define caught
+    (with-handlers ([(lambda (e) #t) values])
+      (let/ec escape
+        (mdl-session-run-interactive
+         s "ENTRY" #:on-event (lambda (e) (when (eq? (car e) 'pass) (escape 'escaped)))))))
+  (check-eq? caught raised)
+  (check-equal? (get-output-string collected) "\n")
+  (check-equal? (mdl-host-loop-secondary-failures caught) '()))
 (let-values ([(s in out) (session-with "")])
   ;; A primary failure from the host, then a final flush that raises a
   ;; non-exception value: the primary still wins.
@@ -296,7 +346,9 @@ MDL
      (mdl-session-run-interactive
       s "ENTRY" #:on-event (lambda (e) (when (eq? (car e) 'pass) (escape 'escaped)))))
    'escaped)
-  (check-equal? (unbox flushes) 2)      ; the empty PRIN1, the final flush
+  ;; only the final flush: the empty PRIN1 is no port call (#181; before, BC
+  ;; counted it as a second request and CS did not)
+  (check-equal? (unbox flushes) 1)
   (check-equal? (get-output-string collected) "\n"))
 
 (delete-directory/files root)

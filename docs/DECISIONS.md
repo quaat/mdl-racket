@@ -2995,3 +2995,57 @@ and independently reviewed in #225, merged as `23e54c1`).
   in DrRacket for a `#lang mdl` module are refused; the DrRacket manual check
   (`docs/evidence/M4/DRRACKET-MANUAL-CHECK.md`) needs a re-run. Sessions and
   the Zork game never take this path.
+
+## ADR-0068: Zero-length writes never reach the host port (#181)
+
+Status: proposed (2026-11-30, issue #181).
+
+- *Context.* Racket's custom output port protocol treats a write-out call
+  with `start = end` as a flush request. Racket BC delivers an empty
+  `write-string` to a custom port as exactly that call (observed on 7.9 BC:
+  `(write-string "" p)` calls write-out with `0 0 #f #t`, the same arguments
+  as `(flush-output p)`, and an empty write also flushes a block-buffered
+  file-stream port and raises on a closed port); Racket CS delivers
+  nothing (its string-output path returns before any port check). `channel-output!`
+  wrote every laid-out text unconditionally, so an empty write (the host
+  loop's D1 PRIN1 of `,NULL`, or an empty PRINC/PRINTSTRING) was an
+  accidental flush request on BC only. On Racket 9.3 CS six assertions of
+  `tests/host_loop_test.rkt` failed (flush counts 3 vs 4 and 1 vs 2; and in
+  the KEEPREP raising-flush case the primary failure was the inert-REP
+  error instead of the port's raised value, because on BC that value came
+  from the empty PRIN1). Behaviour depended on a VM detail.
+- *Decision.* The runtime never issues a zero-byte data write to a host
+  port. `channel-output!` still validates the CHANNEL and resolves its port
+  (a port-less PRINT CHANNEL stays the strict S13 error even for an empty
+  write; ADR-0050 S13 part B), returns the operation's value and keeps its
+  column bookkeeping, but skips `write-string` when the text is empty. The
+  only flush requests are the runtime's explicit ones: READSTRING's
+  pre-read flush, SLEEP, and the host loop's final flush. The F2 contract
+  (ADR-0050, ADR-0054 item 5) is unchanged: primary failure identity is
+  preserved, a failed final flush after a primary is a secondary failure,
+  with no primary a failed final flush is raised, and QUIT is not a
+  failure.
+- *Why not the alternative.* Issuing an explicit flush wherever BC used to
+  see an empty write would make every empty write a flush on both VMs,
+  which the manual does not require (an empty STRING outputs nothing), and
+  would tie
+  flush timing to incidental empty writes in the game source.
+- *Consequences.* MDL-visible output bytes are unchanged, so transcripts
+  and goldens that compare bytes are unaffected. A host tee port that
+  forwards flush requests (`mdl/replay.rkt`, `zork/game-command.rkt`) no
+  longer sees an extra flush on BC after an empty write, nor does the
+  process's stdout in plain `run-zork` (`zork/main.rkt` passes it straight
+  in as the session port), so on BC the game loses incidental stdout
+  flushes; bytes are unchanged, and READSTRING, SLEEP and the host loop's
+  exit still flush before any read or launcher message. On BC an empty
+  write to a closed host port no longer raises "output port is closed" (it
+  returns normally, as on CS); a closed port is still detected by the next
+  non-empty write or explicit flush, and no test or contract depended on
+  the empty case. On CS nothing changes. Output timing on a live terminal is governed by the explicit
+  flushes, which already precede every blocking read. Tests:
+  `tests/session_output_port_test.rkt`, `tests/host_loop_test.rkt` (counts
+  rewritten to the explicit flush points; the raising-flush fixture now
+  raises at READSTRING's explicit flush for the primary case, and the
+  KEEPREP case asserts the inert-REP primary with the port's value as its
+  secondary). Not verified here: Racket CS locally (hosted CI covers it) and
+  DrRacket's own output port.

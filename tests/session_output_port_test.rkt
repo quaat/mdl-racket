@@ -255,4 +255,52 @@ MDL
      (parameterize ([current-namespace ns])
        (check-equal? (run-mdl "<READSTRING <ISTRING 5> .INCHAN <STRING <ASCII 10>>>") 2)))))
 
+;; --- #181 (ADR-0068): a zero-length write never reaches the host port ---------
+;; Racket's custom-port protocol makes a write-out call with START = END a
+;; flush request. Racket BC delivered an empty write-string as exactly that
+;; call and Racket CS delivers nothing, so an empty PRINC/PRIN1/PRINTSTRING
+;; was an accidental flush on one VM only. The runtime issues no zero-byte
+;; data write: an empty write makes no port call at all, and the only flush
+;; requests a port sees are the runtime's explicit flushes.
+(define (recording-port)
+  (define calls '())
+  (values (make-output-port
+           'recording always-evt
+           (lambda (bs start end non-block? breakable?)
+             (set! calls (cons (if (= start end)
+                                   'flush-request
+                                   (bytes->string/latin-1 (subbytes bs start end)))
+                               calls))
+             (- end start))
+           void)
+          (lambda () (reverse calls))))
+(let*-values ([(out calls) (recording-port)]
+              [(s) (make-mdl-session root #:input-port (open-input-string "go\n")
+                                     #:output-port out)])
+  (check-equal? (hash-ref (mdl-session-load! s "prog.mud") 'status) "PASS")
+  (define outchan (mdl-session-global s "OUTCHAN"))
+  (define null-atom (mdl-session-global s "NULL"))
+  ;; Each empty write still validates its arguments and returns its value.
+  (check-equal? (mdl-session-call s "PRINC" "") "")
+  (check-equal? (mdl-session-call s "PRINC" "" outchan) "")
+  (check-eq? (mdl-session-call s "PRIN1" null-atom) null-atom)   ; the game's ,NULL
+  (check-equal? (mdl-session-call s "PRINTSTRING" "") 0)
+  (check-equal? (mdl-session-call s "PRINTSTRING" "abc" outchan 0) 0)
+  (check-equal? (calls) '() "an empty write makes no call to the port's write procedure")
+  ;; Non-empty output is one data write per operation and never a flush.
+  (mdl-session-call s "PRINC" "a")
+  (mdl-session-call s "PRIN1" 42)
+  (check-equal? (calls) '("a" "42"))
+  ;; READSTRING's pre-read flush is the one explicit flush request here.
+  (check-equal? (mdl-session-call s "READER") 2)
+  (check-equal? (calls) '("a" "42" flush-request)))
+;; An empty write is still a CHANNEL operation: a port-less PRINT CHANNEL is
+;; the strict S13 error before and after #181 (only the host port call is
+;; skipped, never the channel's validation or port resolution).
+(let ([null-atom (mdl-session-global portless "NULL")])
+  (for ([op (in-list (list (list "PRINC" "") (list "PRIN1" null-atom)
+                           (list "PRINTSTRING" "") (list "PRINTSTRING" "abc" outchan 0)))])
+    (check-strict-no-write (format "empty ~a" (car op))
+                           (lambda () (apply mdl-session-call portless op)))))
+
 (delete-directory/files root)

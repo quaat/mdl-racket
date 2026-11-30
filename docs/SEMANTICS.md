@@ -2391,7 +2391,8 @@ existing value and its SETG refuses to change an assigned MANIFEST
 (Confusion does neither; this MANIFEST also rejects non-ATOM arguments,
 "M4 #199" below). Binding OUTCHAN for the duration of output
 (§11.2.7 "PRINT binds OUTCHAN") is not modelled. Output is flushed only
-before each READSTRING and when the host loop exits, not after every SUBR.
+before each READSTRING, during SLEEP and when the host loop exits, not after
+every SUBR.
 Line-width and other slots (e.g. `<PUT ,OUTCHAN 13 80>`) are stored but not
 interpreted (no PRINC/PRIN1 line breaking, ADR-0050). *(Superseded for
 elements 13 and 14 by "M4 #173" below: output SUBRs now track the column
@@ -2669,6 +2670,29 @@ PRINT CHANNEL that writes to the host's `current-output-port` at each
 operation. It is used only by the process-wide default context and by
 `#lang mdl` modules (which run in it); `make-mdl-session` and
 `make-mdl-context` do not accept it. Tests: `tests/session_output_port_test.rkt`.
+
+**Zero-length writes and flush requests (#181, ADR-0068).** An output
+operation whose text is empty (PRINC of `""` or of an empty REST view, PRIN1
+of the game's `,NULL`, PRINTSTRING of `""` or with count 0) makes no call
+to the host port: the runtime never issues a zero-byte data write. Racket's
+custom-port protocol makes a zero-length write a flush request; Racket BC
+delivered an empty `write-string` as one (and also flushed a block-buffered
+file-stream port, such as the launcher's stdout, and raised on a closed
+port), while Racket CS does nothing, so this rule keeps a port's view
+identical on both VMs. On BC an empty write to a closed port therefore no
+longer raises; the next non-empty write or explicit flush still does. The only flush
+requests a host port sees are the runtime's explicit flushes: READSTRING's
+pre-read flush, SLEEP with a positive time, and the host loop's final flush.
+An empty write is still a CHANNEL operation: its arguments and CHANNEL are
+validated, its port is resolved (so a port-less PRINT CHANNEL remains the
+strict S13 error), its value is returned and its column bookkeeping is
+unchanged; only the host port call is skipped. MDL-visible output bytes are
+unchanged (an empty write outputs nothing either way). The F2 contract is
+unchanged: a failed explicit flush inside the loop is a primary failure, a
+failed final flush is a secondary failure of a primary that is leaving the
+loop, and is raised only when nothing else was. Tests:
+`tests/session_output_port_test.rkt` (no port call for an empty write),
+`tests/host_loop_test.rkt` (flush counts and failure identity).
 
 **Terminal CHANNEL host state.** Each terminal CHANNEL's host record (keyed
 by its backing storage, ADR-0046/#117) gains one mutable end-of-input flag,

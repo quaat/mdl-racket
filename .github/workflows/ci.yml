@@ -30,3 +30,33 @@ jobs:
       - name: Python offline harness tests
         # The shared Makefile target, so the CI list cannot drift from `make test`.
         run: make test-python PYTHON=python
+
+  # Racket CS (#214 A2, #181). The same smoke suite on the current stable
+  # Racket CS release, pinned by digest (racket/racket:9.3, resolved
+  # 2026-11-30 from Docker Hub). 8.10 BC above stays the regression reference.
+  smoke-cs:
+    runs-on: ubuntu-24.04
+    container:
+      image: racket/racket:9.3@sha256:9e175f049faa155ca5137dcb6d56799a7511072495271c56d4778e0639e6e3af
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Git (source-lock tests) and make (shared test targets)
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends git make
+      - name: Record the Racket implementation
+        run: racket -e '(printf "Racket ~a [~a]\n" (version) (system-type (quote vm)))'
+      - name: Install Racket test libraries
+        run: raco pkg install --auto --no-docs compiler-lib rackunit-lib compatibility-lib
+      - name: Python dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Link local Racket collection
+        run: raco pkg install --auto --link
+      - name: Racket smoke tests
+        run: bash scripts/test_racket.sh
+      - name: Python offline harness tests
+        run: make test-python PYTHON=python

@@ -119,8 +119,10 @@ only to fetch the historical sources).
 > 7.9 BC (Debian 11's `racket` package) and 8.10 BC (the
 > `racket/racket:8.10-bc` container); choose the BC implementation of a
 > release from the [Racket downloads](https://download.racket-lang.org/all-versions.html).
-> CS support is release work ([#181](https://github.com/quaat/mdl-racket/issues/181)),
-> see [supported environments](#supported-environments).
+> The output-port difference that broke Racket CS
+> ([#181](https://github.com/quaat/mdl-racket/issues/181)) is fixed and the
+> smoke tests pass on 9.3 CS in hosted CI, but the game checks have not yet
+> been run on CS; see [supported environments](#supported-environments).
 
 ```bash
 git clone https://github.com/quaat/mdl-racket.git
@@ -449,7 +451,8 @@ Only configurations with recorded evidence are listed.
 |---|---|---|
 | Linux x86_64, Racket 7.9 BC | full local M4 acceptance gate; manual DrRacket checks | verified |
 | Linux x86_64, Racket 8.10 BC (`racket/racket:8.10-bc` container) | hosted CI: smoke tests and conformance on every push; native reference scenarios on pull requests | verified (CI) |
-| Racket CS (any version) | known output-port difference on 9.3 CS ([#181](https://github.com/quaat/mdl-racket/issues/181)) | not yet supported |
+| Linux x86_64, Racket 9.3 CS (`racket/racket:9.3` container, pinned by digest) | hosted CI: smoke tests on every push ([#181](https://github.com/quaat/mdl-racket/issues/181) fixed); game checks not yet run | not yet supported |
+| Other Racket CS versions | none | not tested |
 | macOS, Windows | none | not tested |
 
 Establishing Racket CS as a supported, tested configuration is part of the

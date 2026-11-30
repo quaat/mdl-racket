@@ -82,8 +82,11 @@ test or a recorded run.
 ### Stage B — Modern Racket compatibility (A2)
 
 - Fix or document #181 (empty custom-port writes on Racket CS), with tests
-  that tell zero-byte data writes apart from explicit flushes.
+  that tell zero-byte data writes apart from explicit flushes. *Resolved by
+  #223 (ADR-0068): the runtime never issues a zero-length write.*
 - Add a CS job to hosted CI; keep 8.10 BC as the regression reference.
+  *Done in #223 (`smoke-cs`, Racket 9.3 CS pinned by digest). Remaining: run
+  the game gates (`make m4-check`, scenarios) on CS.*
 - Support matrix, stated only with evidence. Proposed for v0.1.0, Linux
   x86_64: Racket 8.10 BC (CI), one pinned current CS release (CI and
   local), and 7.9 BC (local developer machine, reported but not required).
