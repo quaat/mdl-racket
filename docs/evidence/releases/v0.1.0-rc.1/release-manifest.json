@@ -209,23 +209,29 @@
     {
       "id": "installation",
       "category": "installation",
-      "description": "Install from the packaged artifact through the documented path only, on a clean machine, then acquire the sources.",
-      "status": "pending-stage-F",
-      "reason": "No release installation check exists yet: A1.3 (package name), A1.4 (what a player install compiles) and A1.5 (source-root search) are open, and the packaged artifact is Stage F."
+      "description": "The README Quick start on a clone of the committed HEAD: raco pkg install --auto --link --name mdl-racket into a fresh package scope, racket -l zork/sources -- fetch (network), verification, --help, (require zork), a session that quits (tests/release-smoke/quit.txt).",
+      "status": "active",
+      "kind": "command",
+      "timeout_s": 3600,
+      "make": "release-smoke-install"
     },
     {
       "id": "usability",
       "category": "usability",
-      "description": "CLI and DrRacket launch paths: startup, flushing and newlines, Ctrl-C, EOF, quit, exit codes, launcher diagnostics (#218).",
-      "status": "pending-stage-C",
-      "reason": "The Stage C regression set is not declared as a gate yet."
+      "description": "CLI and DrRacket launch paths that run without a person: run-zork and CLI transcripts, EOF, quit, exit codes, break, launcher preflight and hints (ADR-0071), #lang mdl printing (ADR-0067), README examples, host checkpoints on the command line. The manual DrRacket check is a maintainer item (LIMITATIONS.md).",
+      "status": "active",
+      "kind": "command",
+      "timeout_s": 3600,
+      "make": "test-release-usability"
     },
     {
       "id": "persistence",
       "category": "persistence",
-      "description": "Release smoke through the public install and launch paths: boot, short fixed route, save, restore in a fresh process (CLI and DrRacket), quit, compared with a committed transcript.",
-      "status": "pending-stage-F",
-      "reason": "The #216 save-failure tests run in test-historical; the end-to-end release persistence smoke through the installed launch paths does not exist yet."
+      "description": "On that install, fixed clock: save on the command line with --game-save-dir, restore in a fresh command-line process and in a fresh run-zork process; transcripts equal tests/release-smoke/*.txt, stderr empty, exit 0. The #216 save-failure tests run in test-historical.",
+      "status": "active",
+      "kind": "command",
+      "timeout_s": 3600,
+      "make": "release-smoke-persistence"
     },
     {
       "id": "packaging",

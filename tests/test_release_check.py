@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import os
 import subprocess as sp
 import sys
@@ -1109,14 +1110,21 @@ def test_real_manifest_agrees_with_the_repository_files():
 
 
 def test_real_manifest_cannot_qualify_while_placeholders_are_pending():
-    """The proposed rc.1 manifest keeps the five release categories as
-    placeholders until Stages C and F make them real checks; whoever makes
-    one real changes this test in the same reviewed change."""
+    """The proposed rc.1 manifest keeps packaging and licensing as
+    placeholders until Stage F makes them real checks, so no platform can
+    qualify yet; installation, usability and persistence are real (#214).
+    Whoever makes one real changes this test in the same reviewed change."""
     man = _real_manifest()
     decl = rc.checks_by_id(man)
+    makefile = (rc.ROOT / "Makefile").read_text(encoding="utf-8")
     for plat in man["platforms"]:
         pending = [c for c in plat["checks"] if decl[c]["status"] != "active"]
-        assert {decl[c]["category"] for c in pending} >= set(rc.RELEASE_CATEGORIES), plat["id"]
+        assert {decl[c]["category"] for c in pending} == {"packaging", "licensing"}, plat["id"]
+        for cat in ("installation", "usability", "persistence"):
+            (cid,) = [c for c in plat["checks"] if decl[c]["category"] == cat]
+            target = decl[cid]["make"]
+            assert decl[cid]["status"] == "active" and decl[cid]["kind"] == "command"
+            assert re.search(rf"^{re.escape(target)}:", makefile, re.M), target
 
 
 def test_real_template_is_generated_and_refused_as_record():

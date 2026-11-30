@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: doctor sources install test test-racket test-python test-historical test-m2-g3 test-m3-andq test-m3-historical-gc test-m3-start-back test-m3-saveit test-m3-interactive test-m3-clock-seed test-m3-session test-m3-launcher test-m4-house-cellar test-m4-mailbox-drop test-m4-orphan-prompt test-m4-top-parser test-m4-sword-glow test-m4-troll-combat test-m4-parser-ambiguity test-m4-replay-persistence test-m4-cyclops-room test-m4-mirror-bat test-m4-strange-passage test-m4-help-info test-m4-grue-resurrection test-m4-grue-refusal test-m4-troll-death test-m4-treasure-deposit test-m4-thief-robbery test-m4-cure-recovery test-m4-lamp-burnout test-m4-match-clock test-m4-boat-river test-m4-dam-sluice test-m4-maint-leak test-m4-coal-machine test-m4-gas-room test-m4-balloon-ledge test-m4-thief-fight m4-decl-sweep m4-scenarios-per-prefix m4-check m4-accept release-check release-accept play m2-check m3-source-progress check-source reference-build reference-capture reference-probe compare reference-capture-boot test-boot-reference m3-check m3-native-parity test-m3-bang
+.PHONY: doctor sources install test test-racket test-python test-historical test-m2-g3 test-m3-andq test-m3-historical-gc test-m3-start-back test-m3-saveit test-m3-interactive test-m3-clock-seed test-m3-session test-m3-launcher test-m4-house-cellar test-m4-mailbox-drop test-m4-orphan-prompt test-m4-top-parser test-m4-sword-glow test-m4-troll-combat test-m4-parser-ambiguity test-m4-replay-persistence test-m4-cyclops-room test-m4-mirror-bat test-m4-strange-passage test-m4-help-info test-m4-grue-resurrection test-m4-grue-refusal test-m4-troll-death test-m4-treasure-deposit test-m4-thief-robbery test-m4-cure-recovery test-m4-lamp-burnout test-m4-match-clock test-m4-boat-river test-m4-dam-sluice test-m4-maint-leak test-m4-coal-machine test-m4-gas-room test-m4-balloon-ledge test-m4-thief-fight m4-decl-sweep m4-scenarios-per-prefix m4-check m4-accept release-check release-accept test-release-usability release-smoke-install release-smoke-persistence play m2-check m3-source-progress check-source reference-build reference-capture reference-probe compare reference-capture-boot test-boot-reference m3-check m3-native-parity test-m3-bang
 
 PYTHON ?= $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
 RACKET ?= racket
@@ -387,6 +387,30 @@ release-check:
 
 release-accept:
 	@$(PYTHON) scripts/release_check.py accept --version $(RELEASE_VERSION)
+
+# Release checks declared in the release manifest (#214; ADR-0066).
+# usability: the CLI and DrRacket launch paths that can be tested without a
+# person: run-zork and CLI transcripts, EOF, quit, exit codes, break, the
+# launcher preflight and hints (ADR-0071), `#lang mdl` printing (ADR-0067),
+# the README's examples, host checkpoints on the command line. The manual
+# DrRacket check stays a maintainer item (LIMITATIONS.md).
+# persistence_cli_test runs with TMPDIR=/tmp as in test-m4-replay-persistence.
+test-release-usability: sources
+	@raco test tests/launcher_test.rkt tests/launcher_usability_test.rkt \
+		tests/lang_module_printing_test.rkt tests/readme_examples_test.rkt
+	@TMPDIR=/tmp raco test tests/persistence_cli_test.rkt
+
+# installation / persistence: a clone of the committed HEAD installed with
+# `raco pkg install --link` into a fresh package scope, the game fetched with
+# `racket -l zork/sources -- fetch` (network), then the launcher; persistence
+# saves on the command line and restores in fresh processes through the
+# command line and run-zork, against tests/release-smoke/*.txt.
+# scripts/release_smoke.sh documents both.
+release-smoke-install:
+	@bash scripts/release_smoke.sh install
+
+release-smoke-persistence:
+	@bash scripts/release_smoke.sh persistence
 
 # S12 (WP4): the local launcher zork/main.rkt (run-zork) and its command line
 # zork/cli.rkt: the S11 house-quit transcript through run-zork, EOF, notice,
