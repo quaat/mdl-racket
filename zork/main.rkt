@@ -38,6 +38,7 @@
          (struct-out exn:fail:zork-launcher:missing-source)
          default-source-root
          launcher-notice
+         missing-sources-advice
          exit-code-for)
 
 ;; The pinned game directory (scripts/fetch_sources.py, sources.lock.json),
@@ -52,6 +53,11 @@
 (struct exn:fail:zork-launcher exn:fail () #:transparent)
 ;; The pinned game directory (or its entry file) is absent: a setup problem.
 (struct exn:fail:zork-launcher:missing-source exn:fail:zork-launcher () #:transparent)
+
+;; What a player runs when the pinned game sources are missing: the Racket
+;; player command (ADR-0069), or the developer path.
+(define missing-sources-advice
+  "Run `racket -l zork/sources -- fetch` (or `make sources`) in the repository root first.")
 
 (define (launcher-error fmt . args)
   (raise (exn:fail:zork-launcher (apply format (string-append "zork launcher: " fmt) args)
@@ -68,7 +74,9 @@
    "[launcher] Preview: this is the unchanged December 1977 Zork source running on\n"
    "[launcher] an MDL-on-Racket runtime (not the original PDP-10 MDL). SAVE only makes\n"
    "[launcher] an in-session record and RESTORE is unsupported; the game never writes\n"
-   "[launcher] files. A construct the runtime does not support stops the game with an\n"
+   "[launcher] files. To save and restore, start with --game-save-dir DIR (or call\n"
+   "[launcher] run-zork with #:game-save-dir), a private directory (mode 0700).\n"
+   "[launcher] A construct the runtime does not support stops the game with an\n"
    "[launcher] error instead of being guessed at. Type `quit` to leave.\n"
    "[launcher] ----------------------------------------------------------------------\n"))
 
@@ -111,11 +119,14 @@
   (unless (path-string? root) (raise-argument-error 'run-zork "path-string?" root))
   (unless (directory-exists? root)
     (missing-source-error
-     "the pinned game directory is missing: ~a\nRun `make sources` in the repository root first."
-     root))
+     "the pinned game directory is missing: ~a\n~a" root missing-sources-advice))
   (unless (file-exists? (build-path root entry-file))
-    (missing-source-error "~a not found in ~a\nRun `make sources` in the repository root first."
-                    entry-file root))
+    (missing-source-error "~a not found in ~a\n~a" entry-file root missing-sources-advice))
+  ;; #214 Stage C: an unusable game save directory is refused before the
+  ;; notice or the game, not after the game has started.
+  (when game-save-dir
+    (define problem (game-save-dir-problem game-save-dir root))
+    (when problem (launcher-error "~a" problem)))
   (when notice?
     (write-string (if game-save-dir game-save-notice launcher-notice) out)
     (flush-output out))

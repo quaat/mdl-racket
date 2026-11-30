@@ -371,9 +371,12 @@ m4-accept:
 
 # S12 (WP4): the local launcher zork/main.rkt (run-zork) and its command line
 # zork/cli.rkt: the S11 house-quit transcript through run-zork, EOF, notice,
-# fresh state per run, missing sources, CLI exit codes, break propagation.
+# fresh state per run, missing sources, CLI exit codes, break propagation;
+# #214 Stage C: --game-save-dir refused before boot (exit 2), the fetch
+# command in missing-sources messages, the restore hint.
 test-m3-launcher: sources
 	@raco test tests/launcher_test.rkt
+	@raco test tests/launcher_usability_test.rkt
 
 # Play the unchanged 1977 Zork locally on this terminal (real clock, local
 # zone). Exit codes are documented in zork/cli.rkt and README "Playing Zork".

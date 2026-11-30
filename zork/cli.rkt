@@ -1,7 +1,8 @@
 #lang racket/base
 ;; Command-line entry for the local Zork launcher (S12, WP4).
 ;;   racket zork/cli.rkt [--fixed-clock EPOCH] [--no-notice]
-;;                        [--save-dir DIR [--resume SLOT] [--save-slot SLOT [--save-after N]]]
+;;                        [--game-save-dir DIR
+;;                         | --save-dir DIR [--resume SLOT] [--save-slot SLOT [--save-after N]]]
 ;;   racket -l zork/cli -- [options]      (with the repository as a collection root)
 ;; Plays one fresh session on the process's own stdin/stdout through run-zork
 ;; (zork/main.rkt) and maps the result to the process exit code; this is the
@@ -12,13 +13,15 @@
 ;;   1    strict failure (unsupported construct, load not PASS, ...) - message on stderr;
 ;;        also after a session in which a game `save` could not be stored
 ;;        (#216, ADR-0070; each failure is reported when it happens)
-;;   2    usage error, or the pinned game sources are missing (run `make sources`)
+;;   2    usage error, or the pinned game sources are missing (run
+;;        `racket -l zork/sources -- fetch`); an unusable --game-save-dir is a
+;;        usage error reported before the notice and the game (#214 Stage C)
 ;;   130  interrupted (break / Ctrl-C)
 ;; --fixed-clock EPOCH runs on a fixed session clock at EPOCH seconds with zone
 ;; UTC (ADR-0052) for reproducible transcripts; the default is the real clock
 ;; and the host's local zone.
 (require racket/cmdline racket/string racket/path "main.rkt" "persistence.rkt" "save-store.rkt"
-         "../mdl/loader.rkt" "../mdl/replay.rkt")
+         "game-command.rkt" "../mdl/loader.rkt" "../mdl/replay.rkt")
 
 (module+ main
   (define fixed-epoch #f)
@@ -32,6 +35,8 @@
   (define (usage-exit msg)
     (eprintf "zork: ~a\n" msg)
     (exit 2))
+  (define missing-sources-usage
+    "pinned game sources are missing; run `racket -l zork/sources -- fetch` (or `make sources`)")
   (with-handlers ([exn:fail? (lambda (e) (usage-exit (exn-message e)))])
     (command-line
      #:program "zork"
@@ -74,7 +79,7 @@
       ;; Before the upstream root is resolved: normalize-path raises on a
       ;; missing directory, and this message says what to do about it.
       (unless (file-exists? (build-path zork-default-source-root "77loadall.mud"))
-        (usage-exit "pinned game sources are missing; run `make sources`"))
+        (usage-exit missing-sources-usage))
       ;; normalize-path makes the path complete and resolves every symbolic
       ;; link against the link's own directory. (An earlier version spliced
       ;; resolve-path's result in directly; for a relative link that named a
@@ -94,6 +99,13 @@
       ;; a symlink in the caller's path cannot be retargeted between preflight
       ;; and a prompt callback.
       (set! save-dir selected)))
+  ;; #214 Stage C: the game save directory gets the checks game-command-play
+  ;; makes when it starts, here, before the notice and the game (exit 2).
+  (when game-save-dir
+    (unless (file-exists? (build-path zork-default-source-root "77loadall.mud"))
+      (usage-exit missing-sources-usage))
+    (define problem (game-save-dir-problem game-save-dir zork-default-source-root))
+    (when problem (usage-exit problem)))
   ;; Read and validate a resumed image before printing a notice or creating a
   ;; session. replay-restore validates again at its own API boundary.
   (define checkpoint
@@ -126,7 +138,18 @@
                      (lambda (e)
                        (eprintf "~a\n" (exn-message e))
                        (if (exn:fail:zork-launcher:missing-source? e) 2 1))]
-                    [exn:fail? (lambda (e) (eprintf "zork: strict failure: ~a\n" (exn-message e)) 1)])
+                    [exn:fail?
+                     (lambda (e)
+                       (eprintf "zork: strict failure: ~a\n" (exn-message e))
+                       ;; Without --game-save-dir the game's RESTORE is the
+                       ;; strict ADR-0048 failure; say how to enable it.
+                       (when (and (not game-save-dir) (not save-dir)
+                                  (regexp-match? #rx"^RESTORE: restoring a saved image is not supported"
+                                                 (exn-message e)))
+                         (eprintf (string-append
+                                   "zork: to save and restore games, start the launcher with "
+                                   "--game-save-dir DIR (a private directory, mode 0700).\n")))
+                       1)])
       (when (and notice? save-dir)
         (write-string
          (string-append "[launcher] Preview: host checkpoint slots are enabled. The game's SAVE\n"

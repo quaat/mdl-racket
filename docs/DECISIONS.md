@@ -3156,7 +3156,8 @@ Status: accepted for the A1.2/A1.6 slice (2026-11-30).
 
 ## ADR-0070: A game save that cannot be stored keeps the session (#216)
 
-Status: proposed (2026-11-30, issue #216). The direction is the
+Status: accepted (2026-11-30, issue #216; merged in #226 as 623391d
+after the full local gate including per-prefix). The direction is the
 maintainer's decision of 2026-11-29 on #216: keep the session after a
 recoverable host storage failure, give an unambiguous diagnostic, preserve
 the previous valid save, and keep internal invariant violations, unsafe
@@ -3254,3 +3255,63 @@ not weakened.
     and the `run-zork` path. In fresh processes on both launch paths, the
     command line and `run-zork`: a good save, the directory's mode changed
     while the game runs, then a fresh-process restore of the earlier save.
+
+## ADR-0071: Launcher preflight and player hints (#214 Stage C)
+
+Status: accepted for this slice (2026-11-30, issue #214, Stage C).
+
+- *Context.* Validating the README found three launcher problems:
+  - an unusable `--game-save-dir` was reported as a strict failure (exit 1)
+    after the launcher notice, once the game was starting;
+  - the missing-sources messages named only the developer command
+    `make sources`, not the player command of ADR-0069;
+  - without `--game-save-dir`, `restore` prints the game's `Restored.` and
+    then ends the session with the strict ADR-0048 failure, and nothing
+    told the player how to avoid it.
+- *Decision.*
+  1. `zork/game-command.rkt` exports `game-save-dir-problem`. It runs the
+     same checks `game-command-play` makes when it starts (no `..`, the
+     directory exists, is outside `.cache/upstream` and the game directory,
+     and is mode 0700), labelled "game save directory". It returns `#f` or
+     a one-line problem. `game-command-play` and every save still make
+     their own checks (ADR-0070 unchanged).
+  2. `zork/cli.rkt` runs it after option parsing, before the notice and the
+     game: a problem is a usage error (exit 2, `zork: game save directory
+     ...` on stderr, nothing on stdout). Missing sources are checked first
+     and are exit 2 as before.
+  3. `run-zork #:game-save-dir` runs it after the source checks and before
+     printing anything, and raises `exn:fail:zork-launcher` (not the
+     missing-source subtype).
+  4. Missing-sources messages (`run-zork`, the command line) say ``Run
+     `racket -l zork/sources -- fetch` (or `make sources`) in the
+     repository root first``; `missing-sources-advice` is exported from
+     `zork/main.rkt`.
+  5. The plain launcher notice says how to enable save and restore
+     (`--game-save-dir DIR`, or `run-zork` with `#:game-save-dir`).
+  6. Without `--game-save-dir` (and without host checkpoints), after the
+     strict RESTORE failure the command line adds `zork: to save and
+     restore games, start the launcher with --game-save-dir DIR (a private
+     directory, mode 0700).` The failure itself, its text and exit 1 are
+     unchanged.
+- *Not changed.*
+  - RESTORE without a save directory stays strict (ADR-0048).
+  - The no-file policy without a save directory stays (ADR-0055).
+  - No per-user default save directory is created. Changing any of these
+    is a maintainer decision (asked on #214).
+  - `Beg pardon?` before the EOF exit is the game's own faithful output
+    (pinned Confusion prints it; `tests/historical_interactive_test.rkt`).
+  - The host-checkpoint notice (`--save-dir`) correctly says the game's
+    RESTORE is unsupported in that mode.
+- *Known limit.* The hint in item 6 recognises the failure by the runtime's
+  message, which `tests/historical_session_quit_test.rkt` and
+  `tests/launcher_test.rkt` pin. If that text changes, the hint test fails
+  rather than the hint silently disappearing.
+- *Tests.* `tests/launcher_usability_test.rkt` (in `make test-m3-launcher`,
+  so in `m4-check` and the reference CI job):
+  - each refused directory on the command line, with exit 2, an empty
+    stdout and nothing created;
+  - the same directories through `run-zork`, with nothing printed;
+  - the fetch advice, checked before the save directory;
+  - the notice;
+  - the restore hint, with the strict failure unchanged;
+  - a valid private directory still plays.

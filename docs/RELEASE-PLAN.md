@@ -68,7 +68,7 @@ installs, fetches, plays, saves and restores. Findings to resolve:
 | # | Finding | Work |
 |---|---|---|
 | A1.1 | `make sources` verifies the two commit pins but not the 13 game-file hashes; those are only checked by the game-save path (`zork/game-command.rkt`). **Resolved by #224** (`zork/sources.rkt`). | Verify the 13 hashes (plus the two pinned help/info files) at acquisition, from one machine-readable list that the Racket manifest is tested against. |
-| A1.2 | Players need Python only to run `make sources`. **Resolved by the A1.2/A1.6 slice** (ADR-0069): `racket -l zork/sources -- fetch [--update]` clones only mdlzork with git, with the checks of `scripts/fetch_sources.py`, then verifies the 15 files; the README Quick start uses it. Remaining: the launcher's missing-sources messages (`zork/main.rkt`, `zork/cli.rkt`) still name only `make sources`; the destination is still the clone's `.cache` (A1.5). | A Racket-only source command for players (mdlzork only, git-based, same immutability checks); `make sources` stays the developer path (both pins). |
+| A1.2 | Players need Python only to run `make sources`. **Resolved by the A1.2/A1.6 slice** (ADR-0069): `racket -l zork/sources -- fetch [--update]` clones only mdlzork with git, with the checks of `scripts/fetch_sources.py`, then verifies the 15 files; the README Quick start uses it. The launcher's missing-sources messages now name the fetch command (ADR-0071). Remaining: the destination is still the clone's `.cache` (A1.5). | A Racket-only source command for players (mdlzork only, git-based, same immutability checks); `make sources` stays the developer path (both pins). |
 | A1.3 | The package name is taken from the clone directory (`raco pkg install --link` in `repo/` names the package `repo`). | Document `--name mdl-racket` or set it in the packaging stage. |
 | A1.4 | `collection 'multi` makes `docs`, `scripts` and `tests` top-level collections and compiles them at install. | Restrict what a player install compiles (Stage F decides the layout). |
 | A1.5 | The game directory is found only as `zork/../.cache/upstream/…`. | A documented source-root search (option, environment variable, the clone's `.cache`, a user data directory) so a non-linked install can play. |
@@ -118,6 +118,25 @@ test or a recorded run.
   is needed. At EOF the game prints `Beg pardon?` before the launcher
   reports exit 4. Launcher options must follow `--`
   (`racket -l zork/cli -- --help`).
+- *Status of these findings (2026-11-30, ADR-0071,
+  `tests/launcher_usability_test.rkt`).*
+  - The "RESTORE is unsupported" notice was already accurate: with
+    `--game-save-dir` the launcher prints the game-save notice instead
+    (checked by hand on `main` c75c232). The plain notice now also says how
+    to enable save and restore.
+  - An unusable `--game-save-dir` (missing, not 0700, containing `..`, or
+    inside `.cache/upstream`) is now a usage error (exit 2) before the
+    notice and the game; `run-zork` raises `exn:fail:zork-launcher` before
+    printing anything. The checks are the ones `game-command-play` still
+    makes when it starts.
+  - Without `--game-save-dir`, `restore` stays the strict ADR-0048 failure
+    (exit 1), now followed by a launcher line saying how to enable saving.
+    A safer default (for example a per-user save directory, or RESTORE
+    returning FALSE in this mode) would change a maintainer decision and
+    the no-file policy (ADR-0055), so it is left to the maintainer
+    (asked on #214).
+  - `Beg pardon?` at EOF is faithful: pinned Confusion prints it too
+    (`tests/historical_interactive_test.rkt`); unchanged.
 - Persistence across CLI and DrRacket sessions (save in one, restore in the
   other).
 - #218, `#lang mdl` result printing. Design to validate against the manual
@@ -157,7 +176,9 @@ test or a recorded run.
   behaviour above is implemented as ADR-0070 (`exn:fail:save-store`, SAVE
   returns `#FALSE ()`, launcher diagnostic, exit 1 at the end of a command
   line session), with injection and fresh-process tests in
-  `tests/game_save_failure_test.rkt`.
+  `tests/game_save_failure_test.rkt`. Merged in #226 (623391d) after the
+  full local gate (smoke, test-historical, test-python, m4-check, per-prefix;
+  all exit 0); #216 is closed.
 
 ### Stage E — User documentation and limits (A4, A6)
 
