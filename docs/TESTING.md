@@ -1,5 +1,42 @@
 # Test strategy, reference capture, and parity contract
 
+## Release #214 A1.2/A1.6: player source acquisition in Racket (2026-11-30)
+
+`racket -l zork/sources -- fetch [--update]` (ADR-0069) clones only the
+mdlzork pin with git, applies the immutability checks of
+`scripts/fetch_sources.py`, and runs the A1.1 verification. Tests:
+`tests/game_sources_fetch_test.rkt`, in the smoke suite. They use no
+network: each case builds a local fixture repository with `git init` under
+`(find-system-path 'temp-dir)`, with an isolated git environment (temporary
+`HOME`, `GIT_CONFIG_NOSYSTEM=1`), and passes it to `fetch-game-sources`
+through `#:url`, `#:commit`, `#:dest`, `#:game-subdir`, `#:files` and
+`#:extra-files`. Covered: clone then verify; a repeat run is a no-op (the
+origin is removed first, so any remote contact would fail; HEAD, reflog and
+file times are unchanged); a missing commit without `--update` (refused,
+hint) and with it (fetched); a modified or untracked-file checkout (refused,
+unchanged); a wrong remote; a destination that is not a git repository;
+clone and fetch failures (git's message included); a hash mismatch after
+checkout; the caller's `GIT_DIR`/`GIT_WORK_TREE` ignored; a malformed
+commit refused before git runs; git missing from `PATH` (exit 2, in-process
+and through the CLI); fetch usage errors (exit 2). After the #227 review:
+`core.autocrlf=true` in the user's configuration (fresh clone and existing
+checkout keep LF bytes); an empty `.git` inside an enclosing repository
+(refused, the enclosing HEAD and objects unchanged); a destination written
+as `L/../mdlzork` through a symbolic link (one physical path); a `.git`
+file, a dangling and a live symbolic link as the destination (refused); a
+modified checkout with `--update` (nothing fetched); a clean checkout on a
+branch at the pin (detached); an interrupted `--no-checkout` clone (hint);
+a user's `url.insteadOf` (no mismatch); configuration in
+`GIT_CONFIG_PARAMETERS` kept; an `ssh://` URL refused by
+`GIT_ALLOW_PROTOCOL`. The fixtures clear the caller's git repository and
+configuration variables. The git-dependent cases print `SKIP (git not
+found on PATH)` and a count when git is absent; the no-git cases always run.
+`MDL_FETCH_TRANSCRIPTS=1` prints each diagnostic as the command writes it.
+Under `MDL_PINNED_SOURCES=1` (`make test-historical`, after `make sources`)
+one more case runs `fetch` on the real checkout and requires the no-op path;
+it first checks that the checkout is clean and detached at the pin, and does
+not run `fetch` otherwise, so it never checks anything out in `.cache`.
+
 ## Release #214 A1.1: `make sources` verifies the pinned game files (2026-11-30)
 
 After `scripts/fetch_sources.py` checks out both pinned commits, `make
@@ -8,9 +45,11 @@ files (`zork/pinned-game-manifest.rkt`) and `MDL/MADADV.HELP` and
 `MDL/MADADV.INFO` (`zork/read-only-file-specs.rkt`) by SHA-256, refuses a
 symbolically linked game directory, `MDL` directory or pinned file, and checks
 that the manifest's commit is the mdlzork pin in `sources.lock.json`. It is
-read-only, depends on `racket/base` and `json` only (it runs before CI
-installs any test library), and exits 0, 1 (problems on stderr) or 2 (usage).
-`make sources` therefore needs Racket as well as Python and git. Tests:
+read-only, depends on the base collection only (`racket/base`, `json` and,
+since A1.2, `racket/system` and `racket/path`; it runs before CI installs
+any test library), and exits 0, 1 (problems on stderr) or 2 (usage).
+`make sources` therefore needs Racket as well as Python and git (players use
+the Racket-only `fetch` command above). Tests:
 `tests/game_sources_verify_test.rkt` (synthetic directories and the CLI in
 the smoke suite; the fetched directory under `MDL_PINNED_SOURCES=1` in
 `make test-historical`).

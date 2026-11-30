@@ -35,7 +35,7 @@ test-historical: sources
 	@racket tests/historical_oblist_placement_test.rkt
 	@racket tests/historical_channel_start_test.rkt
 	@MDL_PINNED_SOURCES=1 raco test tests/file_read_test.rkt
-	@MDL_PINNED_SOURCES=1 raco test tests/game_sources_verify_test.rkt
+	@MDL_PINNED_SOURCES=1 raco test tests/game_sources_verify_test.rkt tests/game_sources_fetch_test.rkt
 	@raco test tests/historical_handle_test.rkt
 	@raco test tests/save_call_observer_test.rkt tests/restore_call_observer_test.rkt
 	@raco test tests/game_command_save_image_test.rkt tests/game_command_reconstruction_test.rkt

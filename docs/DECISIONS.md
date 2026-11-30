@@ -3050,6 +3050,110 @@ Status: proposed (2026-11-30, issue #181).
   secondary). Not verified here: Racket CS locally (hosted CI covers it) and
   DrRacket's own output port.
 
+## ADR-0069: Player source acquisition in Racket (#214 A1.2, A1.6)
+
+Status: accepted for the A1.2/A1.6 slice (2026-11-30).
+
+- *Context.* A player needs only the mdlzork pin (the reconstructed game and
+  Confusion), but the only acquisition command was `make sources`, which
+  runs `scripts/fetch_sources.py` (Python) to clone both pins, including
+  mit_zork. Python was therefore a player prerequisite. Repeat and offline
+  acquisition and its failure messages were untested (A1.6).
+- *Decision.*
+  - `zork/sources.rkt` gains a `fetch` mode:
+    `racket -l zork/sources -- fetch [--update]`. The bare invocation
+    (and `--source-root`) stays the verifier, so `make sources` is
+    unchanged and stays the developer path (Python, both pins);
+    `scripts/fetch_sources.py` is not changed.
+  - `fetch` reads the mdlzork URL and commit from `sources.lock.json`
+    (after the existing check that the lock and the game-file manifest
+    name the same commit) and applies the checks of the Python `acquire`:
+    clone with `--no-checkout` when the checkout is absent; refuse a
+    directory that is not a git repository; refuse an origin URL other than
+    the lock's; fetch the pinned commit only with `--update`; refuse a
+    missing commit with a hint to use `--update`; refuse a locally modified
+    checkout (any `git status --porcelain` output, untracked files included);
+    check the commit out detached and confirm HEAD. Then it runs the A1.1
+    verification of the 15 files.
+  - Stricter than the Python path (independent review of #227):
+    - *One physical path.* The destination's parent is resolved with
+      `normalize-path` (created first if missing) and the checkout's own
+      name is appended; that path is used for every existence check, every
+      git command and the verifier root, so a `..` after a symbolic link
+      cannot make them disagree. A checkout that is itself a symbolic link
+      (live or dangling) is refused.
+    - *Exactly this repository.* Before anything else, `git rev-parse
+      --show-toplevel --absolute-git-dir` must print the checkout and its
+      `.git`, and `GIT_CEILING_DIRECTORIES` is the checkout's parent. An
+      empty or broken `.git` (or a `.git` file) is refused as not a
+      repository instead of letting git discover an enclosing one.
+    - *No line-ending conversion.* The pinned files are verified byte for
+      byte, and three of them are stored with LF endings. Every git command
+      gets `-c core.autocrlf=false -c core.eol=lf`, and a clone also stores
+      both settings in the checkout's configuration, so a user's
+      `core.autocrlf=true` cannot change the checked-out bytes.
+    - *Clean before fetching.* An existing checkout is checked for local
+      changes before `--update` fetches anything into it. A checkout without
+      an index (an interrupted `--no-checkout` clone) is refused with the hint
+      to remove it and fetch again.
+    - *The configured URL.* The remote check compares `git config --get
+      remote.origin.url`, so a user's `url.*.insteadOf` rewrite is not a
+      mismatch.
+    - *Detached at the pin.* The no-op path also requires a detached HEAD;
+      a clean checkout on a branch at the pin is checked out detached.
+  - One deliberate difference: when an existing checkout is clean and HEAD
+    is already the pinned commit, `fetch` does not run `git checkout` (the
+    Python path always does). A repeat run therefore writes nothing to the
+    checkout and, without `--update`, never contacts the network. The
+    status check uses `--no-optional-locks`, so it does not refresh the
+    index either.
+  - git runs through `racket/system`'s `system*/exit-code` with explicit
+    arguments, never through a shell. Its environment: `GIT_TERMINAL_PROMPT=0`
+    and `GCM_INTERACTIVE=never`, with `-c credential.interactive=never` and
+    without `GIT_ASKPASS`/`SSH_ASKPASS` (a wrong or private URL fails instead
+    of waiting for credentials); `GIT_NO_LAZY_FETCH=1`;
+    `GIT_ALLOW_PROTOCOL=https:file` (the lock's https URL; `file` for local
+    paths, as in the tests); and without the caller's `GIT_DIR`,
+    `GIT_WORK_TREE` and related repository variables, so `-C <checkout>`
+    alone selects the repository. The commit must be 40 lowercase
+    hexadecimal digits (refused before git runs), and the URL follows `--`
+    in `git clone`, so neither can be read as an option.
+  - Configuration passed through the environment (`GIT_CONFIG_PARAMETERS`,
+    `GIT_CONFIG_COUNT` and its `KEY`/`VALUE` pairs) is kept, a deliberate
+    departure from the review's suggestion to clear it: authenticating
+    proxies hand git their settings that way. Clearing it made the recorded
+    clone from GitHub fail in the development sandbox ("Proxy CONNECT
+    aborted"), whose proxy authentication is a `credential.<proxy>.helper`
+    and `http.proxyAuthMethod` in `GIT_CONFIG_PARAMETERS`. The `-c` settings
+    above are given on the command line and take precedence over it. The
+    test fixtures, which need no network, clear all of these variables.
+  - Exit codes follow the verifier: 0 verified; 1 for an acquisition or
+    verification problem (clone or fetch failure with git's error
+    lines, missing commit, modified checkout, interrupted clone, wrong
+    remote, not a repository, hash mismatch); 2 for a usage error or git
+    missing from
+    `PATH`. Each acquisition failure is one line on stderr, prefixed
+    `fetch-sources:`; a hash mismatch lists one line per file and a summary.
+  - The destination is one definition, `default-mdlzork-checkout`
+    (`.cache/upstream/mdlzork` next to the package); the verifier's
+    default game directory is derived from it. The source-root search of
+    A1.5 is a later slice and starts from this definition.
+  - The module stays loadable before any test library is installed: it
+    requires only libraries of the base collection (`racket/system` and
+    `racket/path` are the additions; not `racket/mpair` or the MDL
+    runtime), as the existing test checks.
+- *Consequences.* The README Quick start uses `fetch`; `make`, Python and
+  pytest are developer prerequisites only. `tests/game_sources_fetch_test.rkt`
+  covers each refusal against local fixture repositories without network,
+  and skips its git-dependent cases visibly when git is absent. Not
+  covered: git bundles or other offline sources besides an existing or
+  copied checkout; the launcher's missing-sources message still names only
+  `make sources`; Racket CS and non-Linux hosts are not tested. A checkout
+  already checked out with CRLF endings by another tool (for example
+  `make sources` under `core.autocrlf=true`) looks clean to git and fails
+  verification with a hash mismatch; removing it and fetching again
+  repairs it.
+
 ## ADR-0070: A game save that cannot be stored keeps the session (#216)
 
 Status: proposed (2026-11-30, issue #216). The direction is the
