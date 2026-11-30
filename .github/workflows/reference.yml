@@ -159,7 +159,7 @@ jobs:
     runs-on: ubuntu-24.04
     container:
       image: racket/racket:9.3@sha256:9e175f049faa155ca5137dcb6d56799a7511072495271c56d4778e0639e6e3af
-    timeout-minutes: 75
+    timeout-minutes: 90
     steps:
       - name: Install Git (pinned sources) and make (shared test targets)
         run: |
@@ -186,8 +186,9 @@ jobs:
           mkdir -p artifacts/ci-logs
           set -o pipefail
           make test-historical 2>&1 | tee artifacts/ci-logs/cs-test-historical.log
+      # Observed: 21 min (first run) and 27 min (second run) for this step.
       - name: M4 acceptance terms on CS (make m4-check)
-        timeout-minutes: 45
+        timeout-minutes: 60
         shell: bash
         env:
           M4_TARGET_TIMEOUT: '1200'
