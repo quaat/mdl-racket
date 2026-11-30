@@ -111,8 +111,9 @@ comparison against a native Confusion run of the same pinned files.
 
 ## Quick start
 
-Prerequisites: **Racket BC**, `git`, `make` and Python 3.9 or later (used
-only to fetch the historical sources).
+Prerequisites for playing: **Racket BC** and `git`. Developers also need
+`make` and Python 3.9 or later (see
+[development and contribution](#development-and-contribution)).
 
 > **Racket CS is not yet supported.** The default download from
 > racket-lang.org is Racket CS (9.x). The tested configurations are Racket
@@ -128,16 +129,26 @@ only to fetch the historical sources).
 git clone https://github.com/quaat/mdl-racket.git
 cd mdl-racket
 raco pkg install --auto --link --name mdl-racket   # registers this clone as a package
-make sources                                       # fetches and verifies the pinned game
+racket -l zork/sources -- fetch                    # fetches and verifies the pinned game
 racket -l zork/cli                                 # play
 ```
 
-`make sources` downloads the two pinned upstream repositories into
-`.cache/upstream/` (about 3 seconds on a fast connection), refuses to
-overwrite a modified checkout, and checks the 13 game files and the two
-help files against their pinned SHA-256 hashes. No historical source file is
+`racket -l zork/sources -- fetch` clones only the pinned game repository
+(mdlzork) into `.cache/upstream/mdlzork` (about 4 seconds on a fast
+connection), checks out the pinned commit and checks the 13 game files and
+the two help files against their pinned SHA-256 hashes. It refuses a
+directory that is not a git repository, a checkout whose remote is not the
+pinned one, and a locally modified checkout; it never overwrites local changes.
+Run again, it verifies without contacting the network. If an existing
+checkout lacks the pinned commit, `racket -l zork/sources -- fetch --update`
+fetches it. Exit status 0 means verified, 1 a problem (one line each on
+stderr), 2 a usage error or no `git` on `PATH`. No historical source file is
 committed to this repository. If the game sources are missing, the launcher
 says so and exits with status 2.
+
+Developers use `make sources` instead: it fetches both pinned repositories
+(the game and the original MIT source, with Python) and runs the same
+verification.
 
 ## Playing Zork
 
@@ -504,13 +515,14 @@ Known limitations, in brief:
 
 Contributions are welcome: MDL semantics, conformance tests, Racket CS
 support, documentation and historical research. Developer prerequisites
-add `pytest` and `pexpect` (`python3 -m pip install -r requirements.txt`)
-and, for the native reference, `g++`, `make`, `perl` and `libgc-dev`.
+add `make`, Python 3.9 or later with `pytest` and `pexpect`
+(`python3 -m pip install -r requirements.txt`) and, for the native
+reference, `g++`, `perl` and `libgc-dev`.
 
 ```bash
 make doctor             # report the toolchain
 make test               # Racket and Python unit tests
-make sources            # pinned historical sources
+make sources            # both pinned repositories (Python), then the same verification
 make test-historical    # tests that need the pinned sources
 make test-manual        # MDL manual example corpus
 make reference-build    # build pinned Confusion
