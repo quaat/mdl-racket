@@ -8,10 +8,15 @@
 
 (struct mdl-listener-session (core root [closed? #:mutable]) #:transparent)
 
+(define (canonical-path p)
+  (define complete (simplify-path (path->complete-path p) #f))
+  (with-handlers ([exn:fail? (lambda (_e) complete)])
+    (normalize-path complete)))
+
 (define (make-mdl-listener-session source-root
                                    #:output-port [output-port #f]
                                    #:input-port [input-port #f])
-  (define canonical-root (simplify-path (path->complete-path source-root) #f))
+  (define canonical-root (canonical-path source-root))
   (define core (make-mdl-session source-root
                                  #:output-port output-port
                                  #:input-port input-port))
@@ -124,8 +129,8 @@
            (regexp-match? #px"^\\s*#lang\\s+mdl(\\s|$)" line)))))
 
 (define (path-within-root? root-path target-path)
-  (define root-parts (explode-path (simplify-path (path->complete-path root-path) #f)))
-  (define target-parts (explode-path (simplify-path (path->complete-path target-path) #f)))
+  (define root-parts (explode-path (canonical-path root-path)))
+  (define target-parts (explode-path (canonical-path target-path)))
   (and (>= (length target-parts) (length root-parts))
        (let loop ([rp root-parts] [tp target-parts])
          (cond
@@ -141,9 +146,9 @@
   (define core (mdl-listener-session-core session))
   (define session-root
     (if root
-        (simplify-path (path->complete-path root) #f)
+        (canonical-path root)
         (mdl-listener-session-root session)))
-  (define full-path (simplify-path (path->complete-path rel-path session-root) #f))
+  (define full-path (canonical-path (path->complete-path rel-path session-root)))
   (cond
     [(not (path-within-root? session-root full-path))
      (hasheq 'status "error"

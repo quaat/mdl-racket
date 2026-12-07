@@ -10,11 +10,12 @@
 (define (write-frame! out sema obj)
   (define payload (jsexpr->bytes obj))
   (define header (string->bytes/utf-8 (format "Content-Length: ~a\r\n\r\n" (bytes-length payload))))
-  (call-with-semaphore sema
-    (lambda ()
-      (write-bytes header out)
-      (write-bytes payload out)
-      (flush-output out))))
+  (parameterize-break #f
+    (call-with-semaphore sema
+      (lambda ()
+        (write-bytes header out)
+        (write-bytes payload out)
+        (flush-output out)))))
 
 (define (read-headers in)
   (let loop ([content-len #f])
@@ -128,16 +129,26 @@
       [(equal? op "capabilities")
        (reply-ok! id (mdl-runtime-capabilities))]
       [(equal? op "evaluate")
-       (if worker-thread
-           (reply-err! id "BUSY" "An evaluation is already in progress")
-           (let ([src (hash-ref msg 'source "")]
-                 [src-name (hash-ref msg 'sourceName "<listener>")])
-             (run-in-worker! id (lambda () (mdl-listener-eval! session src #:source-name src-name)))))]
+       (define src (hash-ref msg 'source #f))
+       (define src-name (hash-ref msg 'sourceName "<listener>"))
+       (cond
+         [worker-thread
+          (reply-err! id "BUSY" "An evaluation is already in progress")]
+         [(not (string? src))
+          (reply-err! id "INVALID_PARAMS" "evaluate requires a string 'source' field")]
+         [else
+          (run-in-worker! id (lambda ()
+                               (mdl-listener-eval! session src
+                                                   #:source-name (if (string? src-name) src-name "<listener>"))))])]
       [(equal? op "load")
-       (if worker-thread
-           (reply-err! id "BUSY" "An evaluation is already in progress")
-           (let ([rel-path (hash-ref msg 'path "")])
-             (run-in-worker! id (lambda () (mdl-listener-load! session rel-path)))))]
+       (define rel-path (hash-ref msg 'path #f))
+       (cond
+         [worker-thread
+          (reply-err! id "BUSY" "An evaluation is already in progress")]
+         [(not (string? rel-path))
+          (reply-err! id "INVALID_PARAMS" "load requires a string 'path' field")]
+         [else
+          (run-in-worker! id (lambda () (mdl-listener-load! session rel-path)))])]
       [(equal? op "interrupt")
        (when worker-thread
          (emit-state! "interrupting")

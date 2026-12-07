@@ -107,5 +107,17 @@
       (check-equal? (hash-ref res-escape 'status) "error")
       (check-equal? (hash-ref (hash-ref res-escape 'error) 'code) "PATH_ESCAPE")
 
+      ;; Symlink pointing outside session root is also rejected before reading
+      (with-temp-dir
+        (lambda (outside-dir)
+          (define secret-file (build-path outside-dir "secret.mdl"))
+          (call-with-output-file secret-file
+            (lambda (p) (display "#lang mdl\n<+ 1 2>\n" p)))
+          (define link-path (build-path dir "escape-link.mdl"))
+          (make-file-or-directory-link secret-file link-path)
+          (define res-symlink (mdl-listener-load! s "escape-link.mdl"))
+          (check-equal? (hash-ref res-symlink 'status) "error")
+          (check-equal? (hash-ref (hash-ref res-symlink 'error) 'code) "PATH_ESCAPE")))
+
       (mdl-listener-close! s)
       (check-exn exn:fail? (lambda () (mdl-listener-eval! s "1"))))))

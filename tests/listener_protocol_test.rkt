@@ -166,6 +166,12 @@
       (check-true (hash-ref r10 'ok))
       (check-true (hash-ref (hash-ref r10 'result) 'accepted))
 
+      ;; Invalid params
+      (send-frame! c2s-out (hasheq 'id "10b" 'op "evaluate" 'source 123))
+      (define-values (r10b _e10b) (recv-until-response! s2c-in "10b"))
+      (check-false (hash-ref r10b 'ok))
+      (check-equal? (hash-ref (hash-ref r10b 'error) 'code) "INVALID_PARAMS")
+
       ;; Malformed frame header
       (write-bytes #"Bad-Header: xyz\r\n\r\n" c2s-out)
       (flush-output c2s-out)
