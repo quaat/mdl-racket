@@ -19,7 +19,13 @@
           'structuredResults #t
           'structuredDiagnostics #t
           'interruptSupported #t
-          'programInputSupported #t))
+          'programInputSupported #t
+          'requestCorrelatedInput #t
+          'limits (hasheq 'maxHeaderBytes 16384
+                          'maxRequestBytes 1048576
+                          'maxFrameBytes 4194304
+                          'maxResultValueBytes 262144
+                          'maxPendingInputBytes 65536)))
 
 (module+ main
   (write-json (mdl-runtime-capabilities))

@@ -121,3 +121,38 @@
 
       (mdl-listener-close! s)
       (check-exn exn:fail? (lambda () (mdl-listener-eval! s "1"))))))
+
+(test-case "incremental reader preserves partial side effects, % read-eval, offsets, and truncation"
+  (with-temp-dir
+    (lambda (dir)
+      (define s (make-mdl-listener-session dir))
+
+      ;; Incremental % read-time evaluation sees prior form's global mutation
+      (define r-inc (mdl-listener-eval! s "<SETG K 10> %<+ ,K 5>"))
+      (check-equal? (hash-ref r-inc 'status) "ok")
+      (check-equal? (map (lambda (e) (hash-ref e 'value)) (hash-ref r-inc 'results))
+                    '("10" "15"))
+
+      ;; Incremental error ordering: first form executes and its result is returned
+      (define r-part (mdl-listener-eval! s "<SETG KEPT-INC 77> <+ 1"
+                                         #:source-name "sel.mud"
+                                         #:line-offset 9
+                                         #:column-offset 4))
+      (check-equal? (hash-ref r-part 'status) "error")
+      (check-equal? (hash-ref r-part 'results)
+                    (list (hasheq 'value "77" 'type "FIX")))
+      (define perr (hash-ref r-part 'error))
+      (check-equal? (hash-ref perr 'stage) "reader")
+      (check-equal? (hash-ref perr 'line) 10)
+
+      ;; Side effect from form 1 persisted
+      (check-equal? (hash-ref (car (hash-ref (mdl-listener-eval! s ",KEPT-INC") 'results)) 'value)
+                    "77")
+
+      ;; Oversized returned value is bounded/truncated
+      (define r-trunc (mdl-listener-eval! s "\"abcdefghijklmnopqrstuvwxyz\"" #:max-value-bytes 10))
+      (check-equal? (hash-ref r-trunc 'status) "ok")
+      (define entry (car (hash-ref r-trunc 'results)))
+      (check-true (hash-ref entry 'truncated #f))
+      (check-true (<= (bytes-length (string->bytes/utf-8 (hash-ref entry 'value))) 13))
+      (mdl-listener-close! s))))

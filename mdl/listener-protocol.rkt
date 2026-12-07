@@ -1,11 +1,14 @@
 #lang racket/base
-;; Framed Content-Length UTF-8 JSON stdio protocol server for M6A.1.
+;; Framed Content-Length UTF-8 JSON stdio protocol server for M6A.1 / M6A.4.
 (require json racket/port racket/string
          "capabilities.rkt" "listener.rkt")
 (provide run-listener-protocol!)
 
+(define MAX-HEADER-BYTES 16384)
 (define MAX-FRAME-BYTES (* 4 1024 1024))
 (define MAX-REQUEST-BYTES (* 1024 1024))
+(define MAX-RESULT-VALUE-BYTES 262144)
+(define MAX-PENDING-INPUT-BYTES 65536)
 
 (define (write-frame! out sema obj)
   (define payload (jsexpr->bytes obj))
@@ -18,33 +21,43 @@
         (flush-output out)))))
 
 (define (read-headers in)
-  (let loop ([content-len #f])
+  (let loop ([content-len #f] [header-bytes 0])
     (define line-bytes (read-bytes-line in 'any))
     (cond
       [(eof-object? line-bytes) 'eof]
-      [(zero? (bytes-length line-bytes))
-       content-len]
       [else
-       (define line (bytes->string/utf-8 line-bytes #\uFFFD))
-       (define m (regexp-match #px"^Content-Length:\\s*([0-9]+)\\s*$" line))
-       (if m
-           (loop (string->number (cadr m)))
-           (loop content-len))])))
+       (define next-total (+ header-bytes (bytes-length line-bytes) 2))
+       (cond
+         [(> next-total MAX-HEADER-BYTES)
+          (list 'header-too-large "HEADER_TOO_LARGE"
+                (format "Frame header exceeds ~a-byte limit" MAX-HEADER-BYTES))]
+         [(zero? (bytes-length line-bytes))
+          content-len]
+         [else
+          (define line (bytes->string/utf-8 line-bytes #\uFFFD))
+          (define m (regexp-match #px"^Content-Length:\\s*([0-9]+)\\s*$" line))
+          (if m
+              (loop (string->number (cadr m)) next-total)
+              (loop content-len next-total))])])))
 
 (define (read-frame in)
-  (define len (read-headers in))
+  (define hdr (read-headers in))
   (cond
-    [(eq? len 'eof) 'eof]
-    [(not (exact-nonnegative-integer? len))
+    [(eq? hdr 'eof) 'eof]
+    [(and (pair? hdr) (eq? (car hdr) 'header-too-large))
+     (list 'fatal-error (cadr hdr) (caddr hdr))]
+    [(not (exact-nonnegative-integer? hdr))
      (list 'error "INVALID_FRAME" "Missing or invalid Content-Length header")]
-    [(> len MAX-FRAME-BYTES)
-     (list 'error "FRAME_TOO_LARGE" (format "Frame ~a bytes exceeds ~a limit" len MAX-FRAME-BYTES))]
-    [(> len MAX-REQUEST-BYTES)
-     (read-bytes len in)
-     (list 'error "REQUEST_TOO_LARGE" (format "Request ~a bytes exceeds ~a limit" len MAX-REQUEST-BYTES))]
+    [(> hdr MAX-FRAME-BYTES)
+     (list 'fatal-error "FRAME_TOO_LARGE"
+           (format "Frame ~a bytes exceeds ~a limit" hdr MAX-FRAME-BYTES))]
+    [(> hdr MAX-REQUEST-BYTES)
+     (read-bytes hdr in)
+     (list 'error "REQUEST_TOO_LARGE"
+           (format "Request ~a bytes exceeds ~a limit" hdr MAX-REQUEST-BYTES))]
     [else
-     (define body (read-bytes len in))
-     (if (or (eof-object? body) (< (bytes-length body) len))
+     (define body (read-bytes hdr in))
+     (if (or (eof-object? body) (< (bytes-length body) hdr))
          'eof
          (with-handlers ([exn:fail?
                           (lambda (e)
@@ -54,34 +67,170 @@
                (list 'ok parsed)
                (list 'error "INVALID_FRAME" "JSON payload must be an object"))))]))
 
+(define (utf8-expected-length lead)
+  (cond
+    [(< lead #x80) 1]
+    [(= (bitwise-and lead #xE0) #xC0) 2]
+    [(= (bitwise-and lead #xF0) #xE0) 3]
+    [(= (bitwise-and lead #xF8) #xF0) 4]
+    [else 1]))
+
+(define (split-complete-utf8 buf)
+  (define len (bytes-length buf))
+  (if (= len 0)
+      (values #"" #"")
+      (let loop ([i (- len 1)] [cont-count 0])
+        (cond
+          [(or (< i 0) (> cont-count 3))
+           (values buf #"")]
+          [else
+           (define b (bytes-ref buf i))
+           (if (= (bitwise-and b #xC0) #x80)
+               (loop (- i 1) (+ cont-count 1))
+               (let ([expected (utf8-expected-length b)]
+                     [avail (- len i)])
+                 (if (< avail expected)
+                     (values (subbytes buf 0 i) (subbytes buf i len))
+                     (values buf #""))))]))))
+
 (define (make-framed-output-port out sema stream-name current-req-box)
-  (make-output-port
-   stream-name
-   always-evt
-   (lambda (bstr start end _non-block? _break?)
-     (define sub (subbytes bstr start end))
-     (when (> (bytes-length sub) 0)
-       (define txt (bytes->string/utf-8 sub #\uFFFD))
-       (define req-id (unbox current-req-box))
-       (define ev (hasheq 'event "output"
-                          'stream stream-name
-                          'text txt))
-       (write-frame! out sema (if req-id (hash-set ev 'requestId req-id) ev)))
-     (- end start))
-   void))
+  (define pending-box (box #""))
+  (define pending-sema (make-semaphore 1))
+  (define (emit-text! txt)
+    (when (> (string-length txt) 0)
+      (define req-id (unbox current-req-box))
+      (define ev (hasheq 'event "output"
+                         'stream stream-name
+                         'text txt))
+      (write-frame! out sema (if req-id (hash-set ev 'requestId req-id) ev))))
+  (define (flush-pending!)
+    (define leftover
+      (parameterize-break #f
+        (call-with-semaphore pending-sema
+          (lambda ()
+            (define b (unbox pending-box))
+            (set-box! pending-box #"")
+            b))))
+    (when (> (bytes-length leftover) 0)
+      (emit-text! (bytes->string/utf-8 leftover #\uFFFD))))
+  (define port
+    (make-output-port
+     stream-name
+     always-evt
+     (lambda (bstr start end _non-block? _break?)
+       (define sub (subbytes bstr start end))
+       (when (> (bytes-length sub) 0)
+         (define complete
+           (parameterize-break #f
+             (call-with-semaphore pending-sema
+               (lambda ()
+                 (define combined (bytes-append (unbox pending-box) sub))
+                 (define-values (head tail) (split-complete-utf8 combined))
+                 (set-box! pending-box tail)
+                 head))))
+         (when (> (bytes-length complete) 0)
+           (emit-text! (bytes->string/utf-8 complete #\uFFFD))))
+       (- end start))
+     flush-pending!))
+  (values port flush-pending!))
+
+(define (make-session-input-port out write-sema current-req-box emit-state!)
+  (define state-sema (make-semaphore 1))
+  (define notify-sema (make-semaphore 0))
+  (define pending-bytes #"")
+  (define eof-flag #f)
+  (define waiting-flag #f)
+
+  (define (drain-notify!)
+    (let loop ()
+      (when (semaphore-try-wait? notify-sema)
+        (loop))))
+
+  (define (reset-input!)
+    (parameterize-break #f
+      (call-with-semaphore state-sema
+        (lambda ()
+          (set! pending-bytes #"")
+          (set! eof-flag #f)
+          (set! waiting-flag #f)
+          (drain-notify!)))))
+
+  (define (push-input! data-bytes new-eof?)
+    (parameterize-break #f
+      (call-with-semaphore state-sema
+        (lambda ()
+          (cond
+            [(> (+ (bytes-length pending-bytes) (bytes-length data-bytes))
+                MAX-PENDING-INPUT-BYTES)
+             #f]
+            [else
+             (when (> (bytes-length data-bytes) 0)
+               (set! pending-bytes (bytes-append pending-bytes data-bytes)))
+             (when new-eof?
+               (set! eof-flag #t))
+             (semaphore-post notify-sema)
+             #t])))))
+
+  (define (read-proc bstr)
+    (let loop ()
+      (define action
+        (parameterize-break #f
+          (call-with-semaphore state-sema
+            (lambda ()
+              (cond
+                [(> (bytes-length pending-bytes) 0)
+                 (define n (min (bytes-length bstr) (bytes-length pending-bytes)))
+                 (bytes-copy! bstr 0 pending-bytes 0 n)
+                 (set! pending-bytes (subbytes pending-bytes n))
+                 (define was-waiting waiting-flag)
+                 (set! waiting-flag #f)
+                 (list 'bytes n was-waiting)]
+                [eof-flag
+                 (define was-waiting waiting-flag)
+                 (set! waiting-flag #f)
+                 (list 'eof was-waiting)]
+                [else
+                 (define should-emit (not waiting-flag))
+                 (set! waiting-flag #t)
+                 (list 'wait should-emit)])))))
+      (case (car action)
+        [(bytes)
+         (when (caddr action)
+           (emit-state! "evaluating"))
+         (cadr action)]
+        [(eof)
+         (when (cadr action)
+           (emit-state! "evaluating"))
+         eof]
+        [(wait)
+         (when (cadr action)
+           (define req-id (unbox current-req-box))
+           (define ev (hasheq 'event "waitingForInput"))
+           (write-frame! out write-sema (if req-id (hash-set ev 'requestId req-id) ev))
+           (emit-state! "waiting-for-input"))
+         (sync/enable-break notify-sema)
+         (loop)])))
+
+  (define port (make-input-port 'listener-input read-proc #f void))
+  (values port reset-input! push-input!))
 
 (define (run-listener-protocol! root-dir [in (current-input-port)] [out (current-output-port)])
   (define write-sema (make-semaphore 1))
   (define current-req-box (box #f))
-  (define-values (pipe-in pipe-out) (make-pipe))
-  (define framed-stdout (make-framed-output-port out write-sema "stdout" current-req-box))
-  (define framed-stderr (make-framed-output-port out write-sema "stderr" current-req-box))
-  (define session (make-mdl-listener-session root-dir
-                                             #:output-port framed-stdout
-                                             #:input-port pipe-in))
 
   (define (emit-state! st)
     (write-frame! out write-sema (hasheq 'event "state" 'state st)))
+
+  (define-values (framed-stdout flush-stdout!)
+    (make-framed-output-port out write-sema "stdout" current-req-box))
+  (define-values (framed-stderr flush-stderr!)
+    (make-framed-output-port out write-sema "stderr" current-req-box))
+  (define-values (session-stdin reset-input! push-input!)
+    (make-session-input-port out write-sema current-req-box emit-state!))
+
+  (define session (make-mdl-listener-session root-dir
+                                             #:output-port framed-stdout
+                                             #:input-port session-stdin))
 
   (define (reply-ok! id result)
     (write-frame! out write-sema (hasheq 'id id 'ok #t 'result result)))
@@ -94,6 +243,7 @@
   (define worker-done-evt never-evt)
 
   (define (run-in-worker! id thunk)
+    (reset-input!)
     (set-box! current-req-box id)
     (emit-state! "evaluating")
     (define res-box (box #f))
@@ -101,11 +251,15 @@
           (thread
            (lambda ()
              (parameterize ([current-output-port framed-stdout]
-                            [current-error-port framed-stderr])
+                            [current-error-port framed-stderr]
+                            [current-input-port session-stdin])
                (set-box! res-box (thunk))))))
     (set! worker-done-evt
           (handle-evt worker-thread
                       (lambda (_)
+                        (flush-stdout!)
+                        (flush-stderr!)
+                        (reset-input!)
                         (define res (unbox res-box))
                         (set! worker-thread #f)
                         (set! worker-done-evt never-evt)
@@ -130,7 +284,15 @@
        (reply-ok! id (mdl-runtime-capabilities))]
       [(equal? op "evaluate")
        (define src (hash-ref msg 'source #f))
-       (define src-name (hash-ref msg 'sourceName "<listener>"))
+       (define desc (hash-ref msg 'sourceDescriptor #f))
+       (define raw-name
+         (or (and (hash? desc) (hash-ref desc 'sourceName #f))
+             (hash-ref msg 'sourceName "<listener>")))
+       (define src-name (if (string? raw-name) raw-name "<listener>"))
+       (define start-line (and (hash? desc) (hash-ref desc 'startLine #f)))
+       (define start-col (and (hash? desc) (hash-ref desc 'startColumn #f)))
+       (define line-offset (if (and (exact-integer? start-line) (> start-line 1)) (- start-line 1) 0))
+       (define col-offset (if (and (exact-integer? start-col) (> start-col 1)) (- start-col 1) 0))
        (cond
          [worker-thread
           (reply-err! id "BUSY" "An evaluation is already in progress")]
@@ -139,7 +301,10 @@
          [else
           (run-in-worker! id (lambda ()
                                (mdl-listener-eval! session src
-                                                   #:source-name (if (string? src-name) src-name "<listener>"))))])]
+                                                   #:source-name src-name
+                                                   #:line-offset line-offset
+                                                   #:column-offset col-offset
+                                                   #:max-value-bytes MAX-RESULT-VALUE-BYTES)))])]
       [(equal? op "load")
        (define rel-path (hash-ref msg 'path #f))
        (cond
@@ -155,14 +320,23 @@
          (break-thread worker-thread))
        (reply-ok! id (hasheq 'interrupted (if worker-thread #t #f)))]
       [(equal? op "inputResponse")
+       (define active-req (unbox current-req-box))
+       (define req-id (hash-ref msg 'requestId #f))
        (define data (hash-ref msg 'data ""))
-       (define eof? (hash-ref msg 'eof #f))
-       (unless (port-closed? pipe-out)
-         (when (and (string? data) (> (string-length data) 0))
-           (write-string data pipe-out)
-           (flush-output pipe-out))
-         (when eof? (close-output-port pipe-out)))
-       (reply-ok! id (hasheq 'accepted #t))]
+       (define eof? (and (hash-ref msg 'eof #f) #t))
+       (cond
+         [(not worker-thread)
+          (reply-err! id "NOT_WAITING_FOR_INPUT" "No active evaluation to receive input")]
+         [(and req-id (not (equal? req-id active-req)))
+          (reply-err! id "STALE_REQUEST_ID" "inputResponse requestId does not match active evaluation")]
+         [(not (string? data))
+          (reply-err! id "INVALID_PARAMS" "inputResponse requires a string 'data' field")]
+         [else
+          (define data-bytes (string->bytes/utf-8 data))
+          (if (push-input! data-bytes eof?)
+              (reply-ok! id (hasheq 'accepted #t))
+              (reply-err! id "INPUT_BUFFER_FULL"
+                          (format "Pending input exceeds ~a-byte limit" MAX-PENDING-INPUT-BYTES)))])]
       [(equal? op "shutdown")
        (when worker-thread
          (break-thread worker-thread)
@@ -176,7 +350,6 @@
     (not (equal? op "shutdown")))
 
   (let loop ()
-    ;; Wait either for worker completion or incoming bytes on stdin
     (define chosen (sync worker-done-evt in))
     (cond
       [(eq? chosen 'worker-done)
@@ -187,13 +360,13 @@
          [(eq? frame 'eof)
           (when worker-thread (break-thread worker-thread))
           (mdl-listener-close! session)]
+         [(eq? (car frame) 'fatal-error)
+          (reply-err! "" (cadr frame) (caddr frame))
+          (when worker-thread (break-thread worker-thread))
+          (mdl-listener-close! session)]
          [(eq? (car frame) 'error)
           (reply-err! "" (cadr frame) (caddr frame))
-          (if (equal? (cadr frame) "FRAME_TOO_LARGE")
-              (begin
-                (when worker-thread (break-thread worker-thread))
-                (mdl-listener-close! session))
-              (loop))]
+          (loop)]
          [else
           (when (dispatch! (cadr frame))
             (loop))])])))

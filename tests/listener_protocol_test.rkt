@@ -160,11 +160,61 @@
                      (equal? (hash-ref ev 'state #f) "ready"))
           (loop)))
 
-      ;; inputResponse
+      ;; Idle inputResponse rejected
       (send-frame! c2s-out (hasheq 'id "10" 'op "inputResponse" 'data "abc\n" 'eof #f))
       (define-values (r10 _e10) (recv-until-response! s2c-in "10"))
-      (check-true (hash-ref r10 'ok))
-      (check-true (hash-ref (hash-ref r10 'result) 'accepted))
+      (check-false (hash-ref r10 'ok))
+      (check-equal? (hash-ref (hash-ref r10 'error) 'code) "NOT_WAITING_FOR_INPUT")
+
+      ;; sourceDescriptor offsets error coordinates
+      (send-frame! c2s-out (hasheq 'id "10a" 'op "evaluate" 'source "<+ 1"
+                                   'sourceDescriptor (hasheq 'sourceName "sel.mud" 'startLine 10 'startColumn 5)))
+      (define-values (r10a _e10a) (recv-until-response! s2c-in "10a"))
+      (check-equal? (hash-ref (hash-ref (hash-ref r10a 'result) 'error) 'line) 10)
+      (let loop ()
+        (define ev (recv-frame! s2c-in))
+        (unless (and (equal? (hash-ref ev 'event #f) "state")
+                     (equal? (hash-ref ev 'state #f) "ready"))
+          (loop)))
+
+      ;; Request-correlated input with READSTRING, stale requestId rejection, and non-leaking EOF
+      (send-frame! c2s-out (hasheq 'id "10c" 'op "evaluate" 'source "<READSTRING <ISTRING 2> ,INCHAN>"))
+      (let loop ()
+        (define ev (recv-frame! s2c-in))
+        (unless (equal? (hash-ref ev 'event #f) "waitingForInput")
+          (loop)))
+      (send-frame! c2s-out (hasheq 'id "10d" 'op "inputResponse" 'requestId "wrong-id" 'data "x\n"))
+      (define-values (r10d _e10d) (recv-until-response! s2c-in "10d"))
+      (check-false (hash-ref r10d 'ok))
+      (check-equal? (hash-ref (hash-ref r10d 'error) 'code) "STALE_REQUEST_ID")
+
+      (send-frame! c2s-out (hasheq 'id "10e" 'op "inputResponse" 'requestId "10c" 'data "hi" 'eof #t))
+      (define-values (r10e _e10e) (recv-until-response! s2c-in "10e"))
+      (check-true (hash-ref r10e 'ok))
+      (define-values (r10c _e10c) (recv-until-response! s2c-in "10c"))
+      (check-equal? (hash-ref (hash-ref r10c 'result) 'status) "ok")
+      (let loop ()
+        (define ev (recv-frame! s2c-in))
+        (unless (and (equal? (hash-ref ev 'event #f) "state")
+                     (equal? (hash-ref ev 'state #f) "ready"))
+          (loop)))
+
+      ;; EOF from 10c does NOT leak into 10f
+      (send-frame! c2s-out (hasheq 'id "10f" 'op "evaluate" 'source "<READSTRING <ISTRING 2> ,INCHAN>"))
+      (let loop ()
+        (define ev (recv-frame! s2c-in))
+        (unless (equal? (hash-ref ev 'event #f) "waitingForInput")
+          (loop)))
+      (send-frame! c2s-out (hasheq 'id "10g" 'op "inputResponse" 'requestId "10f" 'data "ok"))
+      (define-values (r10g _e10g) (recv-until-response! s2c-in "10g"))
+      (check-true (hash-ref r10g 'ok))
+      (define-values (r10f _e10f) (recv-until-response! s2c-in "10f"))
+      (check-equal? (hash-ref (hash-ref r10f 'result) 'status) "ok")
+      (let loop ()
+        (define ev (recv-frame! s2c-in))
+        (unless (and (equal? (hash-ref ev 'event #f) "state")
+                     (equal? (hash-ref ev 'state #f) "ready"))
+          (loop)))
 
       ;; Invalid params
       (send-frame! c2s-out (hasheq 'id "10b" 'op "evaluate" 'source 123))
@@ -185,5 +235,20 @@
       (check-true (hash-ref r11 'ok))
       (check-true (hash-ref (hash-ref r11 'result) 'stopped))
 
+      (close-output-port c2s-out)
+      (sync srv))))
+
+(test-case "listener protocol rejects oversized header cleanly"
+  (with-temp-dir
+    (lambda (dir)
+      (define-values (c2s-in c2s-out) (make-pipe))
+      (define-values (s2c-in s2c-out) (make-pipe))
+      (define srv (thread (lambda () (run-listener-protocol! dir c2s-in s2c-out))))
+      (write-bytes (make-bytes 17000 (char->integer #\A)) c2s-out)
+      (write-bytes #"\r\n\r\n" c2s-out)
+      (flush-output c2s-out)
+      (define err (recv-frame! s2c-in))
+      (check-false (hash-ref err 'ok))
+      (check-equal? (hash-ref (hash-ref err 'error) 'code) "HEADER_TOO_LARGE")
       (close-output-port c2s-out)
       (sync srv))))
