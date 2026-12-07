@@ -46,6 +46,7 @@
          current-mdl-atom-space make-mdl-atom-space mdl-root-atom
          mdl-oblist-pnames
          mdl-false mdl-false? mdl-false-payload
+         mdl-value->prin1-string mdl-type-name
          decl-match-max-depth)
 
 (struct mdl-false-value (payload) #:transparent)
@@ -4549,6 +4550,14 @@
       [else (emit! (prin1-leaf-text who value) separated?)]))
   (walk value #f)
   (reverse tokens))
+
+(define (mdl-value->prin1-string value)
+  (define tokens (prin1-tokens 'PRIN1 value))
+  (define out (open-output-string))
+  (for ([tok (in-list tokens)])
+    (when (cdr tok) (write-char #\space out))
+    (write-string (car tok) out))
+  (get-output-string out))
 
 (define (mdl-prin1 . args)
   (define-values (channel host) (print-arguments 'PRIN1 args))
