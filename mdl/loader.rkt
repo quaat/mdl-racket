@@ -19,7 +19,10 @@
          mdl-session-open-records mdl-open-record? mdl-open-record-mode
          mdl-open-record-file-spec mdl-open-record-status
          mdl-read-only-file mdl-read-only-file? mdl-session-file-channels
-         mdl-session-call-in-session)
+         mdl-session-call-in-session
+         current-mdl-load-observer)
+
+(define current-mdl-load-observer (make-parameter #f))
 
 ;; input-port/output-port: the explicit host ports given to make-mdl-session
 ;; (#f when omitted); the host top-level loop requires both (ADR-0050).
@@ -280,7 +283,9 @@
   (when (>= (length (current-load-chain)) max-load-depth)
     (fail! session "cycle" "resolve" file #f #f
            "FLOAD depth limit exceeded" (chain-names session path)))
-  (parameterize ([current-load-chain (append (current-load-chain) (list path))])
+  (define path-str (path->string path))
+  (parameterize ([current-load-chain (append (current-load-chain) (list path))]
+                 [current-mdl-compile-source path-str])
     (define source
       (with-handlers ([exn:fail?
                        (lambda (e)
@@ -305,7 +310,8 @@
                   (mdl-node-line percent-node) (mdl-node-column percent-node))))
     (define next-node
       (make-mdl-node-reader source #:source file #:read-eval read-eval))
-    (let loop ([index 1])
+    (define load-result
+      (let loop ([index 1])
       (set-box! reading-index index)
       (if (and max-expressions (> index max-expressions))
           (let ([total
@@ -369,6 +375,8 @@
                                    (lambda (e)
                                      (fail! session "runtime" "execute" file
                                             index node (exn-message e)))])
+                    (let ([obs (current-mdl-load-observer)])
+                      (when obs (obs path-str)))
                     (eval compiled)
                     (record! session
                              (hash 'status "PASS" 'file file
@@ -377,7 +385,10 @@
                                    'column (mdl-node-column node)
                                    'construct (construct-name node)
                                    'load_chain (chain-names session))))
-                  (loop (add1 index)))))))))
+                  (loop (add1 index))))))))
+    (let ([obs (current-mdl-load-observer)])
+      (when obs (obs path-str)))
+    load-result))
 
 (define (mdl-session-load! session entry #:max-expressions [max-expressions #f])
   (unless (mdl-session? session)

@@ -5,7 +5,13 @@
          (rename-in "parser.rkt" [mdl-node-value raw-node-value])
          "runtime/core.rkt")
 (provide compile-program compile-expression
+         current-mdl-compile-debug? current-mdl-compile-source
+         current-mdl-executable-locations
          exn:fail:mdl-compiler? exn:fail:mdl-compiler-node)
+
+(define current-mdl-compile-debug? (make-parameter #f))
+(define current-mdl-compile-source (make-parameter #f))
+(define current-mdl-executable-locations (make-parameter #f))
 
 (struct exn:fail:mdl-compiler exn:fail (node) #:transparent)
 
@@ -730,8 +736,26 @@
     ;; structure constructors) may splice, so a bare SEGMENT nested in an
     ;; FSUBR body or a sibling element stays an explicit compile error
     ;; instead of laundering a splice marker into a call (PR #49 review).
-    [(form) (parameterize ([current-structured-context #f])
-              (compile-form n locals))]
+    [(form)
+     (cond
+       [(current-mdl-compile-debug?)
+        (define src (current-mdl-compile-source))
+        (define line (mdl-node-line n))
+        (define col (mdl-node-column n))
+        (define locs (current-mdl-executable-locations))
+        (when (and (hash? locs) (string? src) (exact-integer? line))
+          (define line-set
+            (hash-ref! locs src (lambda () (make-hasheq))))
+          (hash-set! line-set line #t))
+        (define compiled-form
+          (parameterize ([current-structured-context #f])
+            (compile-form n locals)))
+        `(begin
+           (mdl-debug-step! (mdl-source-loc ,src ,line ,col 'original))
+           ,compiled-form)]
+       [else
+        (parameterize ([current-structured-context #f])
+          (compile-form n locals))])]
     [else (unsupported n (format "unsupported MDL construct ~a" (mdl-node-kind n)))]))
 
 (define (compile-program nodes)
