@@ -234,6 +234,24 @@
       s
       (string-append (substring s 0 (min (string-length s) 8192)) "...")))
 
+(define (safe-type-name val)
+  (with-handlers ([exn:fail? (lambda (_e) 'UNKNOWN)])
+    (mdl-type-name val)))
+
+(define (safe-mpair-items pair max-items)
+  (let loop ([cur pair] [n 0] [seen '()] [acc '()])
+    (cond
+      [(null? cur) (values (reverse acc) #f #f)]
+      [(not (mpair? cur))
+       (values (reverse (cons (cons "tail" cur) acc)) #f #t)]
+      [(memq cur seen)
+       (values (reverse acc) #t #f)]
+      [(>= n max-items)
+       (values (reverse acc) #f #t)]
+      [else
+       (loop (mcdr cur) (+ n 1) (cons cur seen)
+             (cons (cons (number->string (+ n 1)) (mcar cur)) acc))])))
+
 ;; Strictly side-effect-free object formatting (never invokes EVALTYPE/APPLYTYPE/PRINTTYPE).
 (define (safe-format-value val [seen '()])
   (cond
@@ -248,15 +266,15 @@
     [(memq val seen) "#<CYCLE>"]
     [(mpair? val)
      (define next-seen (cons val seen))
-     (define elems (mdl-list->list val))
+     (define-values (items cycle? more?) (safe-mpair-items val 8))
      (define preview
-       (for/list ([e (in-list (take elems (min 8 (length elems))))])
-         (safe-format-value e next-seen)))
-     (define suffix (if (> (length elems) 8) " ..." ""))
+       (for/list ([item (in-list items)])
+         (safe-format-value (cdr item) next-seen)))
+     (define suffix (cond [cycle? " #<CYCLE>"] [more? " ..."] [else ""]))
      (bound-string (format "(~a~a)" (string-join preview " ") suffix))]
     [(mdl-form? val)
      (define next-seen (cons val seen))
-     (define elems (form-elements val))
+     (define elems (with-handlers ([exn:fail? (lambda (_e) '())]) (form-elements val)))
      (define preview
        (for/list ([e (in-list (take elems (min 8 (length elems))))])
          (safe-format-value e next-seen)))
@@ -267,7 +285,11 @@
     [(mdl-segment? val) "#<SEGMENT>"]
     [(mdl-function? val) "#<FUNCTION>"]
     [(mdl-macro? val) "#<MACRO>"]
-    [else (format "#<~a>" (mdl-type-name val))]))
+    [else (format "#<~a>" (safe-type-name val))]))
+
+(define (form-elements-raw val)
+  (with-handlers ([exn:fail? (lambda (_e) '())])
+    (mdl-list->list (with-handlers ([exn:fail? (lambda (_e) '())]) (form-elements val)))))
 
 (define (expandable? val)
   (or (mpair? val) (mdl-form? val) (mdl-array? val)))
@@ -364,11 +386,12 @@
                 (for/list ([pname (in-list payload)] [idx (in-naturals)])
                   (cons (number->string idx) pname))]
                [(list)
-                (for/list ([el (in-list (mdl-list->list payload))] [idx (in-naturals 1)])
-                  (cons (number->string idx) el))]
+                (define-values (items _cycle? _more?) (safe-mpair-items payload 10000))
+                items]
                [(form)
-                (for/list ([el (in-list (form-elements payload))] [idx (in-naturals 1)])
-                  (cons (number->string idx) el))]
+                (with-handlers ([exn:fail? (lambda (_e) '())])
+                  (for/list ([el (in-list (form-elements payload))] [idx (in-naturals 1)])
+                    (cons (number->string idx) el)))]
                [(array)
                 (for/list ([idx (in-range 1 (add1 (mdl-array-length payload)))])
                   (cons (number->string idx) (mdl-nth payload idx)))]
@@ -398,7 +421,7 @@
                           'value (safe-format-value v)
                           'type (if (mdl-unassigned-value? v)
                                     "UNASSIGNED"
-                                    (format "~a" (mdl-type-name v)))
+                                    (format "~a" (safe-type-name v)))
                           'variablesReference child-ref)])))
            (hasheq 'variables vars 'totalVariables total)])))))
 
@@ -433,16 +456,16 @@
                   (lambda (loaded-path)
                     (debug-on-file-loaded! ctrl loaded-path on-bp-changed))])
     (with-handlers ([mdl-debug-terminate-signal?
-                     (lambda (_t) (hasheq 'status "terminated" 'exitCode 0))]
-                    [exn:fail?
-                     (lambda (e)
-                       (trigger-stop! ctrl "exception"
-                                      (and (pair? (current-mdl-debug-frames))
-                                           (mdl-debug-frame-loc (car (current-mdl-debug-frames))))
-                                      (lambda (reason gen loc)
-                                        (when on-stopped
-                                          (on-stopped reason gen loc (exn-message e)))))
-                       (hasheq 'status "error" 'exitCode 1 'message (exn-message e)))])
+                     (lambda (_t) (hasheq 'status "terminated" 'exitCode 0))])
+      (with-handlers ([exn:fail?
+                       (lambda (e)
+                         (trigger-stop! ctrl "exception"
+                                        (and (pair? (current-mdl-debug-frames))
+                                             (mdl-debug-frame-loc (car (current-mdl-debug-frames))))
+                                        (lambda (reason gen loc)
+                                          (when on-stopped
+                                            (on-stopped reason gen loc (exn-message e)))))
+                         (hasheq 'status "error" 'exitCode 1 'message (exn-message e)))])
       (cond
         [(equal? mode "fload-loader")
          (define rel-entry
@@ -486,4 +509,4 @@
                (debug-on-file-loaded! ctrl canon-entry on-bp-changed)
                (for ([form (in-list compiled-forms)])
                  (eval form))
-               (hasheq 'status "ok" 'exitCode 0)))))]))))
+               (hasheq 'status "ok" 'exitCode 0)))))])))))
