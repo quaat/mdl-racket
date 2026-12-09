@@ -2084,13 +2084,15 @@
   ;; primitive exists already holds the ROOT atom. `internal` caches every
   ;; seeded atom by name; later REMOVE/INSERT on ROOT cannot change which
   ;; atom the runtime means.
-  (define internal (make-hash))
   (define entries (oblist-value-entries root))
   (for ([name (in-list historical-root-names)])
     (unless (hash-ref entries name #f)
       (hash-set! entries name (atom-value name root))))
-  (for ([(name atom) (in-hash entries)])
-    (hash-set! internal name atom))
+  ;; Immutable hash so concurrent/interrupted reads (mdl-root-atom) never
+  ;; acquire a mutable equal?-hash lock on Racket CS.
+  (define internal
+    (for/hash ([(name atom) (in-hash entries)])
+      (values name atom)))
   ;; Every name the runtime itself needs must be historical; a new one is
   ;; a deliberate inventory change backed by new reference evidence.
   (define (seed-root! name)
@@ -2818,7 +2820,8 @@
   (unless (mdl-oblist? oblist)
     (error 'mdl-lookup "expected an MDL OBLIST for PNAME ~a, got ~a"
            name oblist))
-  (hash-ref (oblist-value-entries oblist) name (lambda () (mdl-false '()))))
+  (parameterize-break #f
+    (hash-ref (oblist-value-entries oblist) name (lambda () (mdl-false '())))))
 
 (define (mdl-insert value oblist)
   (require-oblist 'mdl-insert oblist)
@@ -2832,10 +2835,11 @@
            value]
           [else (error 'mdl-insert "expected a STRING or uninterned ATOM")]))
   (define name (atom-value-pname atom))
-  (when (hash-has-key? (oblist-value-entries oblist) name)
-    (error 'mdl-insert "ATOM with PNAME ~a is already on this OBLIST" name))
-  (hash-set! (oblist-value-entries oblist) name atom)
-  (set-atom-value-oblist! atom oblist)
+  (parameterize-break #f
+    (when (hash-has-key? (oblist-value-entries oblist) name)
+      (error 'mdl-insert "ATOM with PNAME ~a is already on this OBLIST" name))
+    (hash-set! (oblist-value-entries oblist) name atom)
+    (set-atom-value-oblist! atom oblist))
   atom)
 
 (define (mdl-remove . args)
@@ -2851,9 +2855,10 @@
       [else (error 'mdl-remove "expected ATOM or STRING and OBLIST")]))
   (if (and atom (atom-value-oblist atom))
       (begin
-        (hash-remove! (oblist-value-entries (atom-value-oblist atom))
-                      (atom-value-pname atom))
-        (set-atom-value-oblist! atom #f)
+        (parameterize-break #f
+          (hash-remove! (oblist-value-entries (atom-value-oblist atom))
+                        (atom-value-pname atom))
+          (set-atom-value-oblist! atom #f))
         atom)
       (mdl-false '())))
 
@@ -2862,7 +2867,7 @@
 ;; OBLIST, sorted.
 (define (mdl-oblist-pnames oblist)
   (require-oblist 'mdl-oblist-pnames oblist)
-  (sort (hash-keys (oblist-value-entries oblist)) string<?))
+  (sort (parameterize-break #f (hash-keys (oblist-value-entries oblist))) string<?))
 
 (define (mdl-oblist-of atom)
   (require-atom 'mdl-oblist? atom)
