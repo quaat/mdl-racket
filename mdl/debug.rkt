@@ -12,10 +12,13 @@
          debug-stack-trace
          debug-scopes
          debug-variables
-         debug-run-file!)
+         debug-run-file!
+         safe-format-value/bounded
+         strip-lang-mdl-first-line)
 
 (define MAX-INSPECT-STRING-BYTES 65536)
 (define MAX-INSPECT-PAGE-ITEMS 100)
+(define MAX-INSPECT-DEPTH 16)
 
 (struct mdl-debug-terminate-signal () #:transparent)
 
@@ -228,11 +231,24 @@
   (when was-paused
     (semaphore-post (mdl-debug-controller-pause-sema ctrl))))
 
-(define (bound-string s)
+(define (bound-string/status s [max-bytes MAX-INSPECT-STRING-BYTES])
   (define bstr (string->bytes/utf-8 s))
-  (if (<= (bytes-length bstr) MAX-INSPECT-STRING-BYTES)
-      s
-      (string-append (substring s 0 (min (string-length s) 8192)) "...")))
+  (cond
+    [(<= (bytes-length bstr) max-bytes)
+     (values s #f)]
+    [(< max-bytes 3)
+     (values (substring "..." 0 (max 0 max-bytes)) #t)]
+    [else
+     (define budget (- max-bytes 3))
+     (let loop ([end (min (string-length s) budget)])
+       (define sub (substring s 0 end))
+       (if (<= (bytes-length (string->bytes/utf-8 sub)) budget)
+           (values (string-append sub "...") #t)
+           (loop (max 0 (quotient (* end 3) 4)))))]))
+
+(define (bound-string s)
+  (define-values (res _t) (bound-string/status s))
+  res)
 
 (define (safe-type-name val)
   (with-handlers ([exn:fail? (lambda (_e) 'UNKNOWN)])
@@ -253,39 +269,57 @@
              (cons (cons (number->string (+ n 1)) (mcar cur)) acc))])))
 
 ;; Strictly side-effect-free object formatting (never invokes EVALTYPE/APPLYTYPE/PRINTTYPE).
-(define (safe-format-value val [seen '()])
+;; Returns (values formatted-string truncated?).
+(define (safe-format-value/bounded val [seen '()] [depth 0] [max-bytes MAX-INSPECT-STRING-BYTES])
   (cond
-    [(mdl-unassigned-value? val) "#<UNASSIGNED>"]
-    [(string? val) (bound-string (format "~s" val))]
-    [(number? val) (format "~a" val)]
-    [(boolean? val) (if val "#t" "#f")]
-    [(mdl-false? val) "#FALSE (...)"]
-    [(mdl-atom? val) (mdl-atom-pname val)]
-    [(mdl-word? val) (format "#WORD ~a" (mdl-word-bits val))]
-    [(null? val) "()"]
-    [(memq val seen) "#<CYCLE>"]
+    [(>= depth MAX-INSPECT-DEPTH) (values "#<MAX-DEPTH>" #t)]
+    [(mdl-unassigned-value? val) (values "#<UNASSIGNED>" #f)]
+    [(mdl-string? val)
+     (bound-string/status (format "~s" (mdl-string-content val)) max-bytes)]
+    [(number? val) (values (format "~a" val) #f)]
+    [(boolean? val) (values (if val "#t" "#f") #f)]
+    [(mdl-false? val) (values "#FALSE (...)" #f)]
+    [(mdl-atom? val) (values (mdl-atom-pname val) #f)]
+    [(mdl-word? val) (values (format "#WORD ~a" (mdl-word-bits val)) #f)]
+    [(null? val) (values "()" #f)]
+    [(memq val seen) (values "#<CYCLE>" #f)]
     [(mpair? val)
      (define next-seen (cons val seen))
      (define-values (items cycle? more?) (safe-mpair-items val 8))
+     (define any-trunc? more?)
      (define preview
        (for/list ([item (in-list items)])
-         (safe-format-value (cdr item) next-seen)))
+         (define-values (s t?) (safe-format-value/bounded (cdr item) next-seen (+ depth 1) max-bytes))
+         (when t? (set! any-trunc? #t))
+         s))
      (define suffix (cond [cycle? " #<CYCLE>"] [more? " ..."] [else ""]))
-     (bound-string (format "(~a~a)" (string-join preview " ") suffix))]
+     (define-values (res str-trunc?)
+       (bound-string/status (format "(~a~a)" (string-join preview " ") suffix) max-bytes))
+     (values res (or any-trunc? str-trunc?))]
     [(mdl-form? val)
      (define next-seen (cons val seen))
      (define elems (with-handlers ([exn:fail? (lambda (_e) '())]) (form-elements val)))
+     (define more? (> (length elems) 8))
+     (define any-trunc? more?)
      (define preview
        (for/list ([e (in-list (take elems (min 8 (length elems))))])
-         (safe-format-value e next-seen)))
-     (define suffix (if (> (length elems) 8) " ..." ""))
-     (bound-string (format "<~a~a>" (string-join preview " ") suffix))]
+         (define-values (s t?) (safe-format-value/bounded e next-seen (+ depth 1) max-bytes))
+         (when t? (set! any-trunc? #t))
+         s))
+     (define suffix (if more? " ..." ""))
+     (define-values (res str-trunc?)
+       (bound-string/status (format "<~a~a>" (string-join preview " ") suffix) max-bytes))
+     (values res (or any-trunc? str-trunc?))]
     [(mdl-array? val)
-     (format "#<~a len=~a>" (mdl-array-kind val) (mdl-array-length val))]
-    [(mdl-segment? val) "#<SEGMENT>"]
-    [(mdl-function? val) "#<FUNCTION>"]
-    [(mdl-macro? val) "#<MACRO>"]
-    [else (format "#<~a>" (safe-type-name val))]))
+     (values (format "#<~a len=~a>" (mdl-array-kind val) (mdl-array-length val)) #f)]
+    [(mdl-segment? val) (values "#<SEGMENT>" #f)]
+    [(mdl-function? val) (values "#<FUNCTION>" #f)]
+    [(mdl-macro? val) (values "#<MACRO>" #f)]
+    [else (values (format "#<~a>" (safe-type-name val)) #f)]))
+
+(define (safe-format-value val [seen '()])
+  (define-values (s _t?) (safe-format-value/bounded val seen 0 MAX-INSPECT-STRING-BYTES))
+  s)
 
 (define (form-elements-raw val)
   (with-handlers ([exn:fail? (lambda (_e) '())])

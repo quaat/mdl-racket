@@ -11,7 +11,7 @@
          mdl-with-function-scope mdl-with-prog-activation
          mdl-return mdl-again mdl-go mdl-unwind
          mdl-eval mdl-make-form mdl-form? mdl-macro? mdl-function?
-         mdl-apply-form mdl-apply-computed mdl-apply-interpreted mdl-function-literal
+         mdl-apply-form mdl-apply-computed mdl-apply-interpreted mdl-apply-evaluated mdl-function-literal
          mdl-expand mdl-defmac! mdl-define-interpreted!
          mdl-apply mdl-list mdl-list->list
          mdl-emit-event!
@@ -42,7 +42,9 @@
          mdl-splice-uvector
          mdl-word mdl-word? mdl-word-bits mdl-chtype mdl-character
          mdl-truthy? mdl-atom mdl-find-atom mdl-atom? mdl-atom-pname mdl-oblist?
-         mdl-string-snapshot
+         mdl-string? mdl-string-content mdl-string-snapshot
+         mdl-register-min-arity! mdl-callable-min-arity
+         mdl-function-formals runtime-formal-specs
          current-mdl-atom-space make-mdl-atom-space mdl-root-atom
          mdl-oblist-pnames
          mdl-false mdl-false? mdl-false-payload
@@ -1979,6 +1981,13 @@
 
 ;; A host-provided SUBR bound by a host (the loader's FLOAD): TYPE SUBR, like
 ;; REP (ADR-0049, ADR-0060), never registered as a compiled FUNCTION.
+(define mdl-compiled-min-arities (make-weak-hasheq))
+(define (mdl-register-min-arity! proc n)
+  (hash-set! mdl-compiled-min-arities proc n)
+  proc)
+(define (mdl-callable-min-arity fn)
+  (hash-ref mdl-compiled-min-arities fn #f))
+
 (define (mdl-define-subr! name proc)
   (require-atom 'mdl-define-subr! name)
   (mdl-setg! name (mdl-subr (string->symbol (mdl-atom-pname name)) proc)))
