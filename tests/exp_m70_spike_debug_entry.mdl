@@ -1,0 +1,12 @@
+#lang mdl
+
+<DEFINE DOUBLE-IT (X)
+  <+ .X .X>>
+
+<DEFINE TEST-ALPHA ()
+  <PROG ((N <DOUBLE-IT 21>))
+    <PRINC .N>
+    <CRLF>
+    .N>>
+
+<TEST-ALPHA>
