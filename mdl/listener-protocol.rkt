@@ -239,34 +239,65 @@
     (write-frame! out write-sema
                   (hasheq 'id id 'ok #f 'error (hasheq 'code code 'message message))))
 
-  (define worker-thread #f)
-  (define worker-done-evt never-evt)
+  (define worker-req-ch (make-channel))
+  (define worker-done-ch (make-channel))
+  (define worker-busy? #f)
+  (define worker-thread
+    (thread
+     (lambda ()
+       (parameterize-break #f
+         (let loop ()
+           (define item (channel-get worker-req-ch))
+           (when item
+             (define id (car item))
+             (define thunk (cdr item))
+             ;; Drain any stray break queued after the previous evaluation finished
+             (with-handlers ([exn:break? (lambda (_e) (void))])
+               (parameterize-break #t (void)))
+             (define res
+               (with-handlers ([exn:break?
+                                (lambda (_e)
+                                  (hasheq 'status "interrupted"
+                                          'results '()
+                                          'error (hasheq 'stage "runtime"
+                                                         'code "INTERRUPTED"
+                                                         'message "Evaluation interrupted")))])
+                 (parameterize-break #t
+                   (parameterize ([current-output-port framed-stdout]
+                                  [current-error-port framed-stderr]
+                                  [current-input-port session-stdin])
+                     (thunk)))))
+             (channel-put worker-done-ch (cons id res))
+             (loop)))))))
+
+  (define (stop-worker!)
+    (when worker-busy?
+      (break-thread worker-thread))
+    (sync/timeout 0.2 (thread-dead-evt worker-thread))
+    (unless (thread-dead? worker-thread)
+      (sync/timeout 0.5 (channel-put-evt worker-req-ch #f)))
+    (sync/timeout 0.5 (thread-dead-evt worker-thread)))
 
   (define (run-in-worker! id thunk)
     (reset-input!)
     (set-box! current-req-box id)
+    (set! worker-busy? #t)
     (emit-state! "evaluating")
-    (define res-box (box #f))
-    (set! worker-thread
-          (thread
-           (lambda ()
-             (parameterize ([current-output-port framed-stdout]
-                            [current-error-port framed-stderr]
-                            [current-input-port session-stdin])
-               (set-box! res-box (thunk))))))
-    (set! worker-done-evt
-          (handle-evt worker-thread
-                      (lambda (_)
-                        (flush-stdout!)
-                        (flush-stderr!)
-                        (reset-input!)
-                        (define res (unbox res-box))
-                        (set! worker-thread #f)
-                        (set! worker-done-evt never-evt)
-                        (set-box! current-req-box #f)
-                        (reply-ok! id (or res (hasheq 'status "interrupted" 'results '())))
-                        (emit-state! "ready")
-                        'worker-done))))
+    (channel-put worker-req-ch (cons id thunk)))
+
+  (define worker-done-evt
+    (handle-evt worker-done-ch
+                (lambda (pair)
+                  (define id (car pair))
+                  (define res (cdr pair))
+                  (flush-stdout!)
+                  (flush-stderr!)
+                  (reset-input!)
+                  (set! worker-busy? #f)
+                  (set-box! current-req-box #f)
+                  (reply-ok! id (or res (hasheq 'status "interrupted" 'results '())))
+                  (emit-state! "ready")
+                  'worker-done)))
 
   (define (dispatch! msg)
     (define id (hash-ref msg 'id ""))
@@ -294,7 +325,7 @@
        (define line-offset (if (and (exact-integer? start-line) (> start-line 1)) (- start-line 1) 0))
        (define col-offset (if (and (exact-integer? start-col) (> start-col 1)) (- start-col 1) 0))
        (cond
-         [worker-thread
+         [worker-busy?
           (reply-err! id "BUSY" "An evaluation is already in progress")]
          [(not (string? src))
           (reply-err! id "INVALID_PARAMS" "evaluate requires a string 'source' field")]
@@ -308,24 +339,24 @@
       [(equal? op "load")
        (define rel-path (hash-ref msg 'path #f))
        (cond
-         [worker-thread
+         [worker-busy?
           (reply-err! id "BUSY" "An evaluation is already in progress")]
          [(not (string? rel-path))
           (reply-err! id "INVALID_PARAMS" "load requires a string 'path' field")]
          [else
           (run-in-worker! id (lambda () (mdl-listener-load! session rel-path)))])]
       [(equal? op "interrupt")
-       (when worker-thread
+       (when worker-busy?
          (emit-state! "interrupting")
          (break-thread worker-thread))
-       (reply-ok! id (hasheq 'interrupted (if worker-thread #t #f)))]
+       (reply-ok! id (hasheq 'interrupted (if worker-busy? #t #f)))]
       [(equal? op "inputResponse")
        (define active-req (unbox current-req-box))
        (define req-id (hash-ref msg 'requestId #f))
        (define data (hash-ref msg 'data ""))
        (define eof? (and (hash-ref msg 'eof #f) #t))
        (cond
-         [(not worker-thread)
+         [(not worker-busy?)
           (reply-err! id "NOT_WAITING_FOR_INPUT" "No active evaluation to receive input")]
          [(and req-id (not (equal? req-id active-req)))
           (reply-err! id "STALE_REQUEST_ID" "inputResponse requestId does not match active evaluation")]
@@ -338,9 +369,7 @@
               (reply-err! id "INPUT_BUFFER_FULL"
                           (format "Pending input exceeds ~a-byte limit" MAX-PENDING-INPUT-BYTES)))])]
       [(equal? op "shutdown")
-       (when worker-thread
-         (break-thread worker-thread)
-         (sync/timeout 1.0 worker-thread))
+       (stop-worker!)
        (mdl-listener-close! session)
        (reply-ok! id (hasheq 'stopped #t))
        (emit-state! "stopped")
@@ -350,7 +379,7 @@
     (not (equal? op "shutdown")))
 
   (let loop ()
-    (define chosen (sync worker-done-evt in))
+    (define chosen (sync (if worker-busy? worker-done-evt never-evt) in))
     (cond
       [(eq? chosen 'worker-done)
        (loop)]
@@ -358,11 +387,11 @@
        (define frame (read-frame in))
        (cond
          [(eq? frame 'eof)
-          (when worker-thread (break-thread worker-thread))
+          (stop-worker!)
           (mdl-listener-close! session)]
          [(eq? (car frame) 'fatal-error)
           (reply-err! "" (cadr frame) (caddr frame))
-          (when worker-thread (break-thread worker-thread))
+          (stop-worker!)
           (mdl-listener-close! session)]
          [(eq? (car frame) 'error)
           (reply-err! "" (cadr frame) (caddr frame))
