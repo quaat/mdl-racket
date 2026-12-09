@@ -74,4 +74,6 @@ raco test mdl/runtime/core.rkt \
   tests/game_sources_verify_test.rkt tests/game_sources_fetch_test.rkt \
   tests/session_output_port_test.rkt \
   tests/readme_examples_test.rkt \
+  tests/test_native_testing_test.rkt \
+  tests/test_native_testing_protocol_test.rkt \
   tests/m4_scenario_runner.rkt

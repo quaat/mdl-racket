@@ -297,8 +297,9 @@
         ,decl-expr)
       `(let ([definition-decl ,decl-expr])
          (mdl-define! ,(atom-ref fn-name)
-     (lambda mdl-given-args
-       (mdl-with-function-scope
+     (mdl-register-min-arity!
+      (lambda mdl-given-args
+        (mdl-with-function-scope
         ,(atom-ref fn-name)
         (lambda ()
          ,(if has-activation?
@@ -315,6 +316,7 @@
                 #f
                 (lambda () ,(compile-sequence body names))
                 definition-decl)))))
+       ,(length (filter (lambda (s) (eq? (first s) 'required)) specs)))
          ',(for/list ([spec (in-list specs)])
              (if (and (eq? (first spec) 'rest)
                       (eq? (third spec) 'args))
