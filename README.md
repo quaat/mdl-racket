@@ -483,7 +483,7 @@ MDL-Racket provides host-facing protocol entry points for IDE and tooling integr
 - **Capability reporting (`racket -l mdl/capabilities`)**: emits JSON describing `packageVersion`, `racketVersion`, `racketVm`, `persistentSession`, `protocolVersions`, `supportedLoadModes`, `debugSupported`, `debugProtocolVersions`, and bounded protocol limits.
 - **Persistent interactive listener (`racket -l mdl/listener`)**: evaluates MDL forms in a persistent session preserving ATOM identities, OBLISTs, global bindings, functions/macros, channels, and incremental read-time evaluation (`%`), with `PRIN1` result printing, evaluation interruption, and request-correlated `READSTRING` input. `#lang mdl` modules themselves remain non-printing, and DrRacket's interactions window for `#lang mdl` files remains disabled (ADR-0067).
 - **Native source-level debugger (`racket -l mdl/debug-protocol`)**: supports `#lang mdl` and historical `FLOAD` programs with line breakpoints, `stepIn`/`stepOver`/`stepOut`, `pause`/`continue`, and dynamic activation-frame inspection (`Locals`, `Globals`, `OBLISTs`).
-- **Using a local checkout without modifying your package registry**: pass `-S /path/to/mdl-racket` before `-l mdl/capabilities`, `-l mdl/listener`, or `-l mdl/debug-protocol` (or install as a linked package with `raco pkg install --auto --link .`).
+- **Using a local checkout without modifying your package registry**: pass `-S /path/to/mdl-racket` before `-l mdl/capabilities`, `-l mdl/listener`, or `-l mdl/debug-protocol` (or install as a local package with `raco pkg install --auto`).
 
 ## Project status and limitations
 
