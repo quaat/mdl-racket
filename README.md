@@ -481,9 +481,10 @@ release work ([#214](https://github.com/quaat/mdl-racket/issues/214)).
 MDL-Racket provides host-facing protocol entry points for IDE and tooling integration (used by `quaat/mdl-vscode` `v0.7.1+`):
 
 - **Capability reporting (`racket -l mdl/capabilities`)**: emits JSON describing `packageVersion`, `racketVersion`, `racketVm`, `persistentSession`, `protocolVersions`, `supportedLoadModes`, `debugSupported`, `debugProtocolVersions`, and bounded protocol limits.
-- **Persistent interactive listener (`racket -l mdl/listener`)**: evaluates MDL forms in a persistent session preserving ATOM identities, OBLISTs, global bindings, functions/macros, channels, and incremental read-time evaluation (`%`), with `PRIN1` result printing, evaluation interruption, and request-correlated `READSTRING` input. `#lang mdl` modules themselves remain non-printing, and DrRacket's interactions window for `#lang mdl` files remains disabled (ADR-0067).
+- **Persistent interactive listener (`racket -l mdl/listener-protocol -- ROOT`, library API `mdl/listener`)**: a framed JSON stdio protocol for editors and tools that evaluates MDL forms in a persistent session preserving ATOM identities, OBLISTs, global bindings, functions/macros, channels, and incremental read-time evaluation (`%`), with `PRIN1` result printing, evaluation interruption, and request-correlated `READSTRING` input. `#lang mdl` modules themselves remain non-printing, and DrRacket's interactions window for `#lang mdl` files remains disabled (ADR-0067).
 - **Native source-level debugger (`racket -l mdl/debug-protocol`)**: supports `#lang mdl` and historical `FLOAD` programs with line breakpoints, `stepIn`/`stepOver`/`stepOut`, `pause`/`continue`, and dynamic activation-frame inspection (`Locals`, `Globals`, `OBLISTs`).
-- **Using a local checkout without modifying your package registry**: pass `-S /path/to/mdl-racket` before `-l mdl/capabilities`, `-l mdl/listener`, or `-l mdl/debug-protocol` (or install as a local package with `raco pkg install --auto`).
+- **Using a local checkout without modifying your package registry**: pass `-S /path/to/mdl-racket` before `-l mdl/capabilities`, `-l mdl/listener-protocol`, or `-l mdl/debug-protocol` (or install as a local package with `raco pkg install --auto`).
+- **Editor-driven listeners**: the listener protocol is what the VS Code extension's *MDL Listener* and the standalone `mdl-repl` terminal REPL of [`quaat/mdl-vscode`](https://github.com/quaat/mdl-vscode) use; GNU Emacs runs `mdl-repl` in a `comint` buffer (`M-x mdl-repl`). These are interactive MDL listeners in the historical sense (persistent globals, `DEFINE`, `FLOAD`-mode loading). DrRacket is a different front end: it runs `#lang mdl` modules but does not offer MDL interaction in its interactions window.
 
 ## Project status and limitations
 
@@ -508,8 +509,10 @@ Known limitations, in brief:
   read-only against an allowlist, and MDL code cannot write files.
 - A `#lang mdl` file runs like a loaded file and prints only its explicit
   output; typing into DrRacket's interactions window for such a file is
-  refused (ADR-0067). Interactive evaluation is provided via the persistent
-  listener (`mdl/listener`), not DrRacket's `#%top-interaction`. Printing a
+  refused (ADR-0067). Interactive evaluation is provided by editor-driven
+  listeners over `mdl/listener-protocol` (VS Code, `mdl-repl`, Emacs), not by
+  DrRacket's `#%top-interaction`; loading a `#lang mdl` module into such a
+  persistent listener is refused (`UNSUPPORTED_MODE`). Printing a
   VECTOR with `PRIN1` is not yet supported.
 - Historical nested `LISTEN`, `FRAME`/`ERRET` error-frame recovery, interrupts,
   coroutines, locatives, explicit `EVAL` environments, and some property and
