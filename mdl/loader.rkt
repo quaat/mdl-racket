@@ -18,7 +18,8 @@
          mdl-session-outcome-mdl-errors
          mdl-session-open-records mdl-open-record? mdl-open-record-mode
          mdl-open-record-file-spec mdl-open-record-status
-         mdl-read-only-file mdl-read-only-file? mdl-session-file-channels)
+         mdl-read-only-file mdl-read-only-file? mdl-session-file-channels
+         mdl-session-call-in-session)
 
 ;; input-port/output-port: the explicit host ports given to make-mdl-session
 ;; (#f when omitted); the host top-level loop requires both (ADR-0050).
@@ -38,6 +39,11 @@
                  [current-mdl-read-values (mdl-session-read-values session)]
                  [current-mdl-function-name #f])
     (thunk)))
+
+(define (mdl-session-call-in-session session thunk)
+  (unless (mdl-session? session)
+    (raise-argument-error 'mdl-session-call-in-session "mdl-session?" session))
+  (call-in-session session thunk))
 
 (define (relative-name session path)
   (path->string (find-relative-path (mdl-session-root session) path)))
