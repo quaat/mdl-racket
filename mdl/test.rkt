@@ -45,7 +45,8 @@
        (not (eq? (car (explode-path rel)) 'up))))
 
 (define (extract-mdl-string v)
-  (and (mdl-string? v) (mdl-string-content v)))
+  (and (mdl-string? v)
+       (mdl-string-snapshot 'mdl-test v "expected MDL STRING")))
 
 (define (resolve-callable fn-or-atom)
   (define target

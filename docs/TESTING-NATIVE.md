@@ -56,6 +56,11 @@ Each selected test execution runs in a fresh `racket -S <repo> -l mdl/test-proto
 
 **Limitation**: Fresh-process isolation prevents in-memory state leakage across tests, but does **not** sandbox external filesystem, network, or subprocess side effects performed by user code. Test suites should follow a registration-only top-level convention.
 
+### Residual Limitations (Rendering & Protocol Bounds)
+
+- Bounded result representations (`safe-format-value/bounded`, `MAX-ERROR-MESSAGE-BYTES`, `MAX-OUTPUT-BYTES`) prevent unbounded serialized frames, but are **not** complete OS/memory isolation: deeply nested or large intermediate values constructed by user MDL code before assertion/printing still consume guest heap/stack until the process finishes or is terminated.
+- `mdl/test-protocol.rkt` enforces per-frame (`MAX-FRAME-BYTES`, `MAX-REQUEST-BYTES`, `MAX-HEADER-BYTES`) and per-run output (`MAX-OUTPUT-BYTES`, `MAX-OUTPUT-EVENTS`) limits; host orchestrators must enforce aggregate multi-test/suite budgets and wall-clock timeouts.
+
 ## 6. Stdio Framing Protocol (`1.0`)
 
 `mdl/test-protocol.rkt` communicates over stdin/stdout using `Content-Length: <bytes>\r\n\r\n<utf8-json>` frames:

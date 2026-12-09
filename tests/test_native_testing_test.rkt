@@ -364,3 +364,47 @@
     (lambda ()
       (delete-directory/files tmp #:must-exist? #f)
       (delete-directory/files other-dir #:must-exist? #f))))
+
+(test-case "10. Registered test name uses immutable mdl-string-snapshot (immune to post-registration mutation)"
+  (define tmp (make-temp-dir "mdl-m71-snap-"))
+  (dynamic-wind
+    void
+    (lambda ()
+      ;; Mutable STRING registered then mutated: registered identity must stay "AAAA"
+      (define mut-file (build-path tmp "mut_name.mdl"))
+      (write-file-text
+       mut-file
+       (string-append
+        "#lang mdl\n"
+        "<SETG S <ISTRING 4 !\\A>>\n"
+        "<DEFINE T-MUT () <TEST-ASSERT-EQ 1 1>>\n"
+        "<DEFINE T-MUT2 () <TEST-ASSERT-EQ 2 2>>\n"
+        "<TEST-REGISTER ,S ,T-MUT>\n"
+        "<PUT ,S 1 !\\X>\n"
+        "<TEST-REGISTER ,S ,T-MUT2>\n"
+        "<TEST-REGISTER <REST ,S 1> ,T-MUT2>\n"))
+      (define s1 (make-mdl-test-session tmp))
+      (check-equal? (hash-ref (mdl-test-load-file! s1 mut-file) 'status) "ok")
+      (define names (map (lambda (t) (hash-ref t 'name)) (mdl-test-session-tests s1)))
+      (check-equal? names '("AAAA" "XAAA" "AAA"))
+      (check-equal? (hash-ref (mdl-test-run-selected! s1 "AAAA") 'status) "passed")
+      (check-equal? (hash-ref (mdl-test-run-selected! s1 "XAAA") 'status) "passed")
+      (check-equal? (hash-ref (mdl-test-run-selected! s1 "AAA") 'status) "passed")
+      (check-equal? (hash-ref (mdl-test-run-selected! s1 "missing-name") 'status) "missing")
+
+      ;; Duplicate-name check catches immutable "AAAA" even after original mutable string changed
+      (define dup-mut-file (build-path tmp "dup_mut.mdl"))
+      (write-file-text
+       dup-mut-file
+       (string-append
+        "#lang mdl\n"
+        "<SETG S <ISTRING 4 !\\A>>\n"
+        "<DEFINE T-A () T>\n"
+        "<TEST-REGISTER ,S ,T-A>\n"
+        "<PUT ,S 1 !\\X>\n"
+        "<TEST-REGISTER \"AAAA\" ,T-A>\n"))
+      (define s2 (make-mdl-test-session tmp))
+      (define r2 (mdl-test-load-file! s2 dup-mut-file))
+      (check-equal? (hash-ref r2 'status) "load-error")
+      (check-true (string-contains? (hash-ref r2 'message) "duplicate test name")))
+    (lambda () (delete-directory/files tmp #:must-exist? #f))))
