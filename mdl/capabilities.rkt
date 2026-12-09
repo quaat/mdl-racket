@@ -21,6 +21,8 @@
           'interruptSupported #t
           'programInputSupported #t
           'requestCorrelatedInput #t
+          'debugSupported #t
+          'debugProtocolVersions (list "1.0")
           'limits (hasheq 'maxHeaderBytes 16384
                           'maxRequestBytes 1048576
                           'maxFrameBytes 4194304

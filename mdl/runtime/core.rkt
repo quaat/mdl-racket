@@ -47,7 +47,63 @@
          mdl-oblist-pnames
          mdl-false mdl-false? mdl-false-payload
          mdl-value->prin1-string mdl-type-name
+         (struct-out mdl-source-loc)
+         (struct-out mdl-debug-frame)
+         current-mdl-debug-hook current-mdl-debug-frames
+         mdl-debug-step! mdl-with-debug-frame
+         mdl-debug-locals-snapshot mdl-debug-globals-snapshot
+         mdl-debug-oblists-snapshot mdl-unassigned-value?
          decl-match-max-depth)
+
+(struct mdl-source-loc (source line column attribution) #:transparent)
+(struct mdl-debug-frame (id kind name [loc #:mutable] locals-depth) #:transparent)
+(define current-mdl-debug-hook (make-parameter #f))
+(define current-mdl-debug-frames (make-parameter '()))
+(define next-debug-frame-id (box 0))
+
+(define (alloc-debug-frame-id!)
+  (define next (+ (unbox next-debug-frame-id) 1))
+  (set-box! next-debug-frame-id next)
+  next)
+
+(define (mdl-debug-step! loc)
+  (define hook (current-mdl-debug-hook))
+  (when hook
+    (define frames (current-mdl-debug-frames))
+    (when (and (pair? frames) loc (mdl-source-loc-source loc))
+      (set-mdl-debug-frame-loc! (car frames) loc))
+    (hook 'step loc)))
+
+(define (mdl-with-debug-frame kind name loc thunk)
+  (define hook (current-mdl-debug-hook))
+  (if (not hook)
+      (thunk)
+      (let* ([cur-frames (current-mdl-debug-frames)]
+             [inherited-loc (or loc (and (pair? cur-frames) (mdl-debug-frame-loc (car cur-frames))))]
+             [frame (mdl-debug-frame (alloc-debug-frame-id!)
+                                     kind
+                                     name
+                                     inherited-loc
+                                     (length (current-mdl-locals)))])
+        (parameterize ([current-mdl-debug-frames (cons frame cur-frames)])
+          (thunk)))))
+
+(define (mdl-debug-locals-snapshot)
+  (current-mdl-locals))
+
+(define (mdl-debug-globals-snapshot)
+  (current-mdl-globals))
+
+(define (mdl-debug-oblists-snapshot)
+  (define sp (current-mdl-atom-space))
+  (if (atom-space? sp)
+      (cons (cons "ROOT" (mdl-oblist-pnames (atom-space-root sp)))
+            (for/list ([(name ob) (in-hash (atom-space-named sp))])
+              (cons name (mdl-oblist-pnames ob))))
+      '()))
+
+(define (mdl-unassigned-value? v)
+  (eq? v unassigned))
 
 (struct mdl-false-value (payload) #:transparent)
 (define empty-mdl-false (mdl-false-value '()))
@@ -829,7 +885,15 @@
     (unless (null? remaining)
       (error 'mdl-bind-function-formals
              "TOO-MANY-ARGUMENTS-SUPPLIED for ~a" (mdl-atom-pname fn)))
-    (check-result! decl (thunk))))
+    (define fn-name
+      (cond
+        [(mdl-atom? fn) (mdl-atom-pname fn)]
+        [(mdl-atom? (current-mdl-function-name)) (mdl-atom-pname (current-mdl-function-name))]
+        [else "<FUNCTION>"]))
+    (mdl-with-debug-frame
+     'function fn-name #f
+     (lambda ()
+       (check-result! decl (thunk))))))
 
 ;; A DEFINE with an activation formal (a leading ATOM or a "NAME"/"ACT"
 ;; marker) creates a live activation for its own invocation. Explicit
@@ -924,18 +988,23 @@
                      (loop (cdr value) last)
                      (loop (add1 i) value))])))
           (define (run)
-            (mdl-with-aux-bindings
-             specs
+            (mdl-with-debug-frame
+             (if repeat? 'repeat 'prog)
+             (and (mdl-atom? name) (mdl-atom-pname name))
+             #f
              (lambda ()
-               (let outer ()
-                 (define result
-                   (let/ec restart
-                     (set-mdl-activation-restart! frame restart)
-                     (run-items)))
-                 (if (or repeat? (eq? result restart-token))
-                     (outer)
-                     (check-result! decl result))))
-             decl))
+               (mdl-with-aux-bindings
+                specs
+                (lambda ()
+                  (let outer ()
+                    (define result
+                      (let/ec restart
+                        (set-mdl-activation-restart! frame restart)
+                        (run-items)))
+                    (if (or repeat? (eq? result restart-token))
+                        (outer)
+                        (check-result! decl result))))
+                decl))))
           (if name
               (mdl-with-bindings (list (cons name frame)) run)
               (run))))
@@ -1550,7 +1619,10 @@
 (define (mdl-eval value)
   (cond
     [(mdl-segment? value) (mdl-segment-standalone-error)]
-    [(mdl-form? value) (mdl-eval-form value)]
+    [(mdl-form? value)
+     (when (current-mdl-debug-hook)
+       (mdl-debug-step! (mdl-source-loc #f #f #f 'dynamic)))
+     (mdl-eval-form value)]
     [(or (null? value) (mpair? value))
      (build-eval-list (mdl-list->list value))]
     [(and (mdl-array? value) (eq? (mdl-array-kind value) 'VECTOR))
