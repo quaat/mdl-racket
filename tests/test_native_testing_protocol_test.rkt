@@ -263,3 +263,86 @@
   (define res-frame (cadr f2))
   (check-equal? (hash-ref res-frame 'event) "testResult")
   (check-equal? (hash-ref res-frame 'status) "load-error"))
+
+(test-case "8. Incremental header bound, incomplete header EOF, invalid UTF-8, and output event cap (F-02)"
+  ;; Unterminated oversized header
+  (define big-hdr (make-bytes (+ MAX-HEADER-BYTES 64) (char->integer #\X)))
+  (define-values (c1 f1) (run-protocol-in-process big-hdr))
+  (check-equal? c1 1)
+  (check-equal? (hash-ref (cadr f1) 'code) "HEADER_TOO_LARGE")
+
+  ;; Incomplete header at EOF
+  (define-values (c2 f2) (run-protocol-in-process #"Content-Length: 5\r\n"))
+  (check-equal? c2 1)
+  (check-equal? (hash-ref (cadr f2) 'code) "UNEXPECTED_EOF")
+
+  ;; Invalid UTF-8 payload
+  (define bad-utf8 #"\xFF\xFE\xFD")
+  (define bad-frame
+    (bytes-append (string->bytes/utf-8 (format "Content-Length: ~a\r\n\r\n" (bytes-length bad-utf8)))
+                  bad-utf8))
+  (define-values (c3 f3) (run-protocol-in-process bad-frame))
+  (check-equal? c3 1)
+  (check-equal? (hash-ref (cadr f3) 'code) "INVALID_FRAME")
+
+  ;; Output event count cap
+  (define u-out (open-output-bytes))
+  (define u-sema (make-semaphore 1))
+  (define u-total (box 0))
+  (define u-trunc (box #f))
+  (define u-ev (box 0))
+  (define u-port (make-bounded-output-port u-out u-sema "stdout" (box "r-ev")
+                                          u-total u-trunc (make-semaphore 1) u-ev))
+  (for ([_i (in-range (+ MAX-OUTPUT-EVENTS 50))])
+    (write-bytes #"a" u-port)
+    (flush-output u-port))
+  (close-output-port u-port)
+  (check-true (unbox u-trunc))
+  (check-equal? (unbox u-ev) MAX-OUTPUT-EVENTS))
+
+(test-case "9. Init QUIT emits no testStarted; CRLF reader error forwards exact line/column (F-01, F-04)"
+  (define tmp (make-temporary-file "mdl-m71-proto-init-~a" 'directory))
+  (dynamic-wind
+    void
+    (lambda ()
+      (for ([mode (in-list '("fload-loader" "lang-mdl"))])
+        (define f (build-path tmp (string-append "q_" mode ".mdl")))
+        (call-with-output-file f #:exists 'replace
+          (lambda (out)
+            (write-string
+             (string-append
+              (if (equal? mode "lang-mdl") "#lang mdl\n" "")
+              "<DEFINE T-Q () <TEST-ASSERT T>>\n"
+              "<TEST-REGISTER \"q\" ,T-Q>\n"
+              "<QUIT>\n")
+             out)))
+        (define req
+          (encode-frame (hasheq 'requestId (string-append "req-" mode)
+                                'op "runTest"
+                                'mode mode
+                                'rootDir (path->string tmp)
+                                'entryFile (path->string f)
+                                'testName "q")))
+        (define-values (c frs) (run-protocol-in-process req))
+        (check-equal? c 0)
+        (check-false (ormap (lambda (fr) (equal? (hash-ref fr 'event) "testStarted")) frs))
+        (define tr (car (filter (lambda (fr) (equal? (hash-ref fr 'event) "testResult")) frs)))
+        (check-equal? (hash-ref tr 'status) "quit"))
+
+      ;; CRLF reader error forwards exact line and column
+      (define err-f (build-path tmp "crlf_err.mdl"))
+      (call-with-output-file err-f #:exists 'replace
+        (lambda (out)
+          (write-string "#lang mdl\r\n\r\n   )\r\n" out)))
+      (define req-err
+        (encode-frame (hasheq 'requestId "req-crlf"
+                              'op "listTests"
+                              'rootDir (path->string tmp)
+                              'entryFile (path->string err-f))))
+      (define-values (ce fre) (run-protocol-in-process req-err))
+      (check-equal? ce 0)
+      (define ef (cadr fre))
+      (check-equal? (hash-ref ef 'code) "LOAD_ERROR")
+      (check-equal? (hash-ref ef 'line) 3)
+      (check-equal? (hash-ref ef 'column) 4))
+    (lambda () (delete-directory/files tmp #:must-exist? #f))))

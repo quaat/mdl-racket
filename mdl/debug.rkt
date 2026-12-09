@@ -13,12 +13,15 @@
          debug-scopes
          debug-variables
          debug-run-file!
+         bound-string/status
          safe-format-value/bounded
-         strip-lang-mdl-first-line)
+         strip-lang-mdl-first-line
+         mdl-session-eval-lang-mdl!)
 
 (define MAX-INSPECT-STRING-BYTES 65536)
 (define MAX-INSPECT-PAGE-ITEMS 100)
 (define MAX-INSPECT-DEPTH 16)
+(define MAX-INSPECT-NODES 128)
 
 (struct mdl-debug-terminate-signal () #:transparent)
 
@@ -268,54 +271,104 @@
        (loop (mcdr cur) (+ n 1) (cons cur seen)
              (cons (cons (number->string (+ n 1)) (mcar cur)) acc))])))
 
+(struct fmt-budget ([bytes-left #:mutable] [nodes-left #:mutable] [truncated? #:mutable]) #:transparent)
+
+(define (fmt-consume-bytes! budget str)
+  (define len (bytes-length (string->bytes/utf-8 str)))
+  (set-fmt-budget-bytes-left! budget (max 0 (- (fmt-budget-bytes-left budget) len)))
+  str)
+
+(define (fmt-bound-text! budget s [pre-truncated? #f])
+  (define avail (max 0 (fmt-budget-bytes-left budget)))
+  (define-values (res t?) (bound-string/status s avail))
+  (when (or pre-truncated? t?)
+    (set-fmt-budget-truncated?! budget #t))
+  (fmt-consume-bytes! budget res))
+
 ;; Strictly side-effect-free object formatting (never invokes EVALTYPE/APPLYTYPE/PRINTTYPE).
+;; Uses a shared rendering budget across bytes, visited nodes, and recursion depth.
 ;; Returns (values formatted-string truncated?).
-(define (safe-format-value/bounded val [seen '()] [depth 0] [max-bytes MAX-INSPECT-STRING-BYTES])
+(define (safe-format-value/bounded val [seen '()] [depth 0]
+                                   [max-bytes MAX-INSPECT-STRING-BYTES]
+                                   [max-nodes MAX-INSPECT-NODES])
+  (define budget (fmt-budget max-bytes max-nodes #f))
+  (define raw (safe-format-with-budget val seen depth budget))
+  (define-values (str str-trunc?) (bound-string/status raw max-bytes))
+  (values str (or (fmt-budget-truncated? budget) str-trunc?)))
+
+(define (safe-format-with-budget val seen depth budget)
   (cond
-    [(>= depth MAX-INSPECT-DEPTH) (values "#<MAX-DEPTH>" #t)]
-    [(mdl-unassigned-value? val) (values "#<UNASSIGNED>" #f)]
-    [(mdl-string? val)
-     (bound-string/status (format "~s" (mdl-string-content val)) max-bytes)]
-    [(number? val) (values (format "~a" val) #f)]
-    [(boolean? val) (values (if val "#t" "#f") #f)]
-    [(mdl-false? val) (values "#FALSE (...)" #f)]
-    [(mdl-atom? val) (values (mdl-atom-pname val) #f)]
-    [(mdl-word? val) (values (format "#WORD ~a" (mdl-word-bits val)) #f)]
-    [(null? val) (values "()" #f)]
-    [(memq val seen) (values "#<CYCLE>" #f)]
-    [(mpair? val)
-     (define next-seen (cons val seen))
-     (define-values (items cycle? more?) (safe-mpair-items val 8))
-     (define any-trunc? more?)
-     (define preview
-       (for/list ([item (in-list items)])
-         (define-values (s t?) (safe-format-value/bounded (cdr item) next-seen (+ depth 1) max-bytes))
-         (when t? (set! any-trunc? #t))
-         s))
-     (define suffix (cond [cycle? " #<CYCLE>"] [more? " ..."] [else ""]))
-     (define-values (res str-trunc?)
-       (bound-string/status (format "(~a~a)" (string-join preview " ") suffix) max-bytes))
-     (values res (or any-trunc? str-trunc?))]
-    [(mdl-form? val)
-     (define next-seen (cons val seen))
-     (define elems (with-handlers ([exn:fail? (lambda (_e) '())]) (form-elements val)))
-     (define more? (> (length elems) 8))
-     (define any-trunc? more?)
-     (define preview
-       (for/list ([e (in-list (take elems (min 8 (length elems))))])
-         (define-values (s t?) (safe-format-value/bounded e next-seen (+ depth 1) max-bytes))
-         (when t? (set! any-trunc? #t))
-         s))
-     (define suffix (if more? " ..." ""))
-     (define-values (res str-trunc?)
-       (bound-string/status (format "<~a~a>" (string-join preview " ") suffix) max-bytes))
-     (values res (or any-trunc? str-trunc?))]
-    [(mdl-array? val)
-     (values (format "#<~a len=~a>" (mdl-array-kind val) (mdl-array-length val)) #f)]
-    [(mdl-segment? val) (values "#<SEGMENT>" #f)]
-    [(mdl-function? val) (values "#<FUNCTION>" #f)]
-    [(mdl-macro? val) (values "#<MACRO>" #f)]
-    [else (values (format "#<~a>" (safe-type-name val)) #f)]))
+    [(>= depth MAX-INSPECT-DEPTH)
+     (set-fmt-budget-truncated?! budget #t)
+     (fmt-consume-bytes! budget "#<MAX-DEPTH>")]
+    [(<= (fmt-budget-nodes-left budget) 0)
+     (set-fmt-budget-truncated?! budget #t)
+     "#<MAX-NODES>"]
+    [(<= (fmt-budget-bytes-left budget) 0)
+     (set-fmt-budget-truncated?! budget #t)
+     "..."]
+    [else
+     (set-fmt-budget-nodes-left! budget (- (fmt-budget-nodes-left budget) 1))
+     (cond
+       [(mdl-unassigned-value? val) (fmt-consume-bytes! budget "#<UNASSIGNED>")]
+       [(mdl-string? val)
+        (define raw (mdl-string-content val))
+        (define avail (max 0 (fmt-budget-bytes-left budget)))
+        ;; Slice before format "~s" so huge strings never allocate full escaped copies.
+        (define-values (slice pre-trunc?)
+          (if (> (string-length raw) avail)
+              (values (substring raw 0 avail) #t)
+              (values raw #f)))
+        (fmt-bound-text! budget (format "~s" slice) pre-trunc?)]
+       [(number? val) (fmt-bound-text! budget (format "~a" val))]
+       [(boolean? val) (fmt-consume-bytes! budget (if val "#t" "#f"))]
+       [(mdl-false? val) (fmt-consume-bytes! budget "#FALSE (...)")]
+       [(mdl-atom? val)
+        (fmt-bound-text! budget (mdl-atom-pname val))]
+       [(mdl-word? val) (fmt-bound-text! budget (format "#WORD ~a" (mdl-word-bits val)))]
+       [(null? val) (fmt-consume-bytes! budget "()")]
+       [(memq val seen) (fmt-consume-bytes! budget "#<CYCLE>")]
+       [(mpair? val)
+        (define next-seen (cons val seen))
+        (define-values (items cycle? more?) (safe-mpair-items val 8))
+        (when more? (set-fmt-budget-truncated?! budget #t))
+        (define preview
+          (let loop ([rest items] [acc '()])
+            (cond
+              [(null? rest) (reverse acc)]
+              [(or (<= (fmt-budget-bytes-left budget) 0)
+                   (<= (fmt-budget-nodes-left budget) 0))
+               (set-fmt-budget-truncated?! budget #t)
+               (reverse (cons "..." acc))]
+              [else
+               (define s (safe-format-with-budget (cdr (car rest)) next-seen (+ depth 1) budget))
+               (loop (cdr rest) (cons s acc))])))
+        (define suffix (cond [cycle? " #<CYCLE>"] [more? " ..."] [else ""]))
+        (format "(~a~a)" (string-join preview " ") suffix)]
+       [(mdl-form? val)
+        (define next-seen (cons val seen))
+        (define elems (with-handlers ([exn:fail? (lambda (_e) '())]) (form-elements val)))
+        (define more? (> (length elems) 8))
+        (when more? (set-fmt-budget-truncated?! budget #t))
+        (define preview
+          (let loop ([rest (take elems (min 8 (length elems)))] [acc '()])
+            (cond
+              [(null? rest) (reverse acc)]
+              [(or (<= (fmt-budget-bytes-left budget) 0)
+                   (<= (fmt-budget-nodes-left budget) 0))
+               (set-fmt-budget-truncated?! budget #t)
+               (reverse (cons "..." acc))]
+              [else
+               (define s (safe-format-with-budget (car rest) next-seen (+ depth 1) budget))
+               (loop (cdr rest) (cons s acc))])))
+        (define suffix (if more? " ..." ""))
+        (format "<~a~a>" (string-join preview " ") suffix)]
+       [(mdl-array? val)
+        (fmt-bound-text! budget (format "#<~a len=~a>" (mdl-array-kind val) (mdl-array-length val)))]
+       [(mdl-segment? val) (fmt-consume-bytes! budget "#<SEGMENT>")]
+       [(mdl-function? val) (fmt-consume-bytes! budget "#<FUNCTION>")]
+       [(mdl-macro? val) (fmt-consume-bytes! budget "#<MACRO>")]
+       [else (fmt-bound-text! budget (format "#<~a>" (safe-type-name val)))])]))
 
 (define (safe-format-value val [seen '()])
   (define-values (s _t?) (safe-format-value/bounded val seen 0 MAX-INSPECT-STRING-BYTES))
@@ -470,6 +523,31 @@
       (if idx (substring text idx) "")
       text))
 
+(define (mdl-session-eval-lang-mdl! session canon-entry [raw-text #f]
+                                     #:on-before-eval [on-before-eval #f])
+  (define text (or raw-text (file->string canon-entry)))
+  (define source-text (strip-lang-mdl-first-line text))
+  (mdl-session-call-in-session
+   session
+   (lambda ()
+     (define (read-eval percent-node)
+       (define value (eval (compile-expression (mdl-node-value percent-node))))
+       (mdl-node 'read-value (mdl-register-read-value! value)
+                 (mdl-node-line percent-node) (mdl-node-column percent-node)))
+     (define next-node
+       (make-mdl-node-reader source-text #:source canon-entry #:read-eval read-eval))
+     (define nodes
+       (let loop ([acc '()])
+         (define n (next-node))
+         (if (or (not n) (eof-object? n)) (reverse acc) (loop (cons n acc)))))
+     (define compiled-forms
+       (parameterize ([current-mdl-compile-source canon-entry])
+         (compile-program nodes)))
+     (when on-before-eval
+       (on-before-eval))
+     (for ([form (in-list compiled-forms)])
+       (eval form)))))
+
 (define (debug-run-file! ctrl mode root-dir entry-file
                          #:output-port [output-port (current-output-port)]
                          #:input-port [input-port (current-input-port)]
@@ -519,28 +597,10 @@
                (hasheq 'status "error" 'exitCode 1 'message msg))
              (hasheq 'status "ok" 'exitCode 0))]
         [else
-         (define raw-text (file->string canon-entry))
-         (define source-text (strip-lang-mdl-first-line raw-text))
-         (mdl-session-call-in-session
-          session
+         (mdl-with-debug-frame
+          'top-level "<program>" (mdl-source-loc canon-entry 1 1 'original)
           (lambda ()
-            (mdl-with-debug-frame
-             'top-level "<program>" (mdl-source-loc canon-entry 1 1 'original)
-             (lambda ()
-               (define (read-eval percent-node)
-                 (define value (eval (compile-expression (mdl-node-value percent-node))))
-                 (mdl-node 'read-value (mdl-register-read-value! value)
-                           (mdl-node-line percent-node) (mdl-node-column percent-node)))
-               (define next-node
-                 (make-mdl-node-reader source-text #:source canon-entry #:read-eval read-eval))
-               (define nodes
-                 (let loop ([acc '()])
-                   (define n (next-node))
-                   (if (or (not n) (eof-object? n)) (reverse acc) (loop (cons n acc)))))
-               (define compiled-forms
-                 (parameterize ([current-mdl-compile-source canon-entry])
-                   (compile-program nodes)))
-               (debug-on-file-loaded! ctrl canon-entry on-bp-changed)
-               (for ([form (in-list compiled-forms)])
-                 (eval form))
-               (hasheq 'status "ok" 'exitCode 0)))))])))))
+            (mdl-session-eval-lang-mdl!
+             session canon-entry
+             #:on-before-eval (lambda () (debug-on-file-loaded! ctrl canon-entry on-bp-changed)))
+            (hasheq 'status "ok" 'exitCode 0)))])))))

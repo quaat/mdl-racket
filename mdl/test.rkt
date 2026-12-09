@@ -3,7 +3,10 @@
 (require racket/file racket/path racket/string
          "parser.rkt" "compiler.rkt" "loader.rkt" "debug.rkt" "runtime/core.rkt")
 
-(provide make-mdl-test-session
+(provide MAX-REGISTERED-TESTS
+         MAX-TEST-NAME-BYTES
+         MAX-ERROR-MESSAGE-BYTES
+         make-mdl-test-session
          mdl-test-session?
          mdl-test-session-core
          mdl-test-session-root
@@ -15,12 +18,19 @@
          (struct-out exn:fail:mdl-test-skip))
 
 (define MAX-ASSERT-VALUE-BYTES 4096)
+(define MAX-ERROR-MESSAGE-BYTES 4096)
+(define MAX-REGISTERED-TESTS 4096)
+(define MAX-TEST-NAME-BYTES 256)
+
+(define (bound-msg msg)
+  (define-values (s _t) (bound-string/status msg MAX-ERROR-MESSAGE-BYTES))
+  s)
 
 (struct exn:fail:mdl-test-registration exn:fail () #:transparent)
 (struct exn:fail:mdl-test-assertion exn:fail (expected actual expected-truncated? actual-truncated?) #:transparent)
 (struct exn:fail:mdl-test-skip exn:fail () #:transparent)
 
-(struct mdl-test-registry (by-name ordered) #:mutable #:transparent)
+(struct mdl-test-registry (by-name ordered-rev count) #:mutable #:transparent)
 (struct mdl-test-session (core root registry [closed? #:mutable]) #:transparent)
 
 (define (canonical-path p)
@@ -96,18 +106,27 @@
           (raise (exn:fail:mdl-test-registration
                   "TEST-REGISTER: expected non-empty MDL STRING test name"
                   (current-continuation-marks))))
+        (when (> (bytes-length (string->bytes/utf-8 name-str)) MAX-TEST-NAME-BYTES)
+          (raise (exn:fail:mdl-test-registration
+                  (format "TEST-REGISTER: test name exceeds ~a-byte limit" MAX-TEST-NAME-BYTES)
+                  (current-continuation-marks))))
         (define by-name (mdl-test-registry-by-name registry))
         (when (hash-has-key? by-name name-str)
           (raise (exn:fail:mdl-test-registration
-                  (format "TEST-REGISTER: duplicate test name '~a'" name-str)
+                  (bound-msg (format "TEST-REGISTER: duplicate test name '~a'" name-str))
+                  (current-continuation-marks))))
+        (define idx (mdl-test-registry-count registry))
+        (when (>= idx MAX-REGISTERED-TESTS)
+          (raise (exn:fail:mdl-test-registration
+                  (format "TEST-REGISTER: registered test count exceeds ~a limit" MAX-REGISTERED-TESTS)
                   (current-continuation-marks))))
         (define fn-val (resolve-callable fn-arg))
-        (define idx (length (mdl-test-registry-ordered registry)))
         (define entry (hasheq 'name name-str 'fn fn-val 'registrationIndex idx))
         (hash-set! by-name name-str entry)
-        (set-mdl-test-registry-ordered!
+        (set-mdl-test-registry-ordered-rev!
          registry
-         (append (mdl-test-registry-ordered registry) (list entry)))
+         (cons entry (mdl-test-registry-ordered-rev registry)))
+        (set-mdl-test-registry-count! registry (+ idx 1))
         (mdl-session-atom core "T")))
 
      (bind-subr!
@@ -117,9 +136,10 @@
           (error 'TEST-ASSERT "expected 1 or 2 arguments, got ~a" (length args)))
         (define cond-val (car args))
         (define msg-str
-          (if (null? (cdr args))
-              "Assertion failed"
-              (or (extract-mdl-string (cadr args)) "Assertion failed")))
+          (bound-msg
+           (if (null? (cdr args))
+               "Assertion failed"
+               (or (extract-mdl-string (cadr args)) "Assertion failed"))))
         (if (mdl-truthy? cond-val)
             (mdl-session-atom core "T")
             (let-values ([(act-str act-trunc?)
@@ -148,7 +168,7 @@
                                           [(act-str act-trunc?)
                                            (safe-format-value/bounded actual-val '() 0 MAX-ASSERT-VALUE-BYTES)])
                                (raise (exn:fail:mdl-test-assertion
-                                       (format "TEST-ASSERT-EQ comparison error: ~a" (exn-message e))
+                                       (bound-msg (format "TEST-ASSERT-EQ comparison error: ~a" (exn-message e)))
                                        (current-continuation-marks)
                                        exp-str
                                        act-str
@@ -162,7 +182,7 @@
                          [(act-str act-trunc?)
                           (safe-format-value/bounded actual-val '() 0 MAX-ASSERT-VALUE-BYTES)])
               (raise (exn:fail:mdl-test-assertion
-                      (or custom-msg (format "Expected ~a, got ~a" exp-str act-str))
+                      (bound-msg (or custom-msg (format "Expected ~a, got ~a" exp-str act-str)))
                       (current-continuation-marks)
                       exp-str
                       act-str
@@ -175,9 +195,10 @@
         (when (> (length args) 1)
           (error 'TEST-SKIP "expected 0 or 1 arguments, got ~a" (length args)))
         (define reason
-          (if (null? args)
-              "Test skipped"
-              (or (extract-mdl-string (car args)) "Test skipped")))
+          (bound-msg
+           (if (null? args)
+               "Test skipped"
+               (or (extract-mdl-string (car args)) "Test skipped"))))
         (raise (exn:fail:mdl-test-skip reason (current-continuation-marks))))))))
 
 (define (make-mdl-test-session root-dir
@@ -187,12 +208,12 @@
   (define core (make-mdl-session canon-root
                                  #:output-port output-port
                                  #:input-port input-port))
-  (define registry (mdl-test-registry (make-hash) '()))
+  (define registry (mdl-test-registry (make-hash) '() 0))
   (install-test-primitives! core registry)
   (mdl-test-session core canon-root registry #f))
 
 (define (mdl-test-session-tests session)
-  (for/list ([entry (in-list (mdl-test-registry-ordered (mdl-test-session-registry session)))])
+  (for/list ([entry (in-list (reverse (mdl-test-registry-ordered-rev (mdl-test-session-registry session))))])
     (hasheq 'name (hash-ref entry 'name)
             'registrationIndex (hash-ref entry 'registrationIndex))))
 
@@ -204,10 +225,12 @@
 (define (mdl-test-load-file! session entry-file [requested-mode #f])
   (define core (mdl-test-session-core session))
   (define canon-root (mdl-test-session-root session))
-  (define canon-entry (canonical-path entry-file))
+  (define entry-path (if (string? entry-file) (string->path entry-file) entry-file))
+  (define anchored-entry (if (relative-path? entry-path) (build-path canon-root entry-path) entry-path))
+  (define canon-entry (canonical-path anchored-entry))
   (unless (path-within-root? canon-root canon-entry)
     (raise (exn:fail:mdl-test-registration
-            (format "Test file '~a' is outside project root '~a'" canon-entry canon-root)
+            (bound-msg (format "Test file '~a' is outside project root '~a'" canon-entry canon-root))
             (current-continuation-marks))))
   (define raw-text (file->string canon-entry))
   (define mode (or requested-mode (detect-test-mode raw-text)))
@@ -221,53 +244,42 @@
                        (hasheq 'status "quit" 'message "Test file called QUIT during initialization"))]
                     [exn:fail:mdl-test-registration?
                      (lambda (e)
-                       (hasheq 'status "load-error" 'message (exn-message e)))]
+                       (hasheq 'status "load-error" 'message (bound-msg (exn-message e))))]
                     [exn:fail:mdl-load?
                      (lambda (e)
-                       (hasheq 'status "load-error" 'message (exn-message e)))]
+                       (hasheq 'status "load-error" 'message (bound-msg (exn-message e))))]
                     [exn:fail:mdl-reader?
                      (lambda (e)
                        (hasheq 'status "load-error"
-                               'message (exn-message e)
+                               'message (bound-msg (exn-message e))
                                'line (exn:fail:mdl-reader-line e)
                                'column (exn:fail:mdl-reader-column e)))]
                     [exn:fail?
                      (lambda (e)
-                       (hasheq 'status "load-error" 'message (exn-message e)))])
+                       (hasheq 'status "load-error" 'message (bound-msg (exn-message e))))])
       (cond
         [(equal? mode "fload-loader")
          (define rel (path->string (find-relative-path (string->path canon-root) (string->path canon-entry))))
          (define res (mdl-session-load! core rel))
-         (if (equal? (hash-ref res 'status "FAIL") "FAIL")
-             (let* ([fail (hash-ref res 'failure #f)]
-                    [msg (if (hash? fail)
-                             (format "~a" (hash-ref fail 'exception "FLOAD failed"))
-                             "FLOAD failed")])
-               (hasheq 'status "load-error" 'message msg))
-             (hasheq 'status "ok"))]
+         (define status-str (hash-ref res 'status "FAIL"))
+         (cond
+           [(equal? status-str "PASS")
+            (hasheq 'status "ok")]
+           [(equal? status-str "QUIT")
+            (hasheq 'status "quit" 'message "Test file called QUIT during initialization")]
+           [else
+            (let* ([fail (hash-ref res 'failure #f)]
+                   [raw-msg
+                    (cond
+                      [(hash? fail) (format "~a" (hash-ref fail 'exception "FLOAD failed"))]
+                      [(equal? status-str "PARTIAL") "FLOAD ended with PARTIAL status"]
+                      [else (format "FLOAD failed with status ~a" status-str)])])
+              (hasheq 'status "load-error" 'message (bound-msg raw-msg)))])]
         [(equal? mode "lang-mdl")
-         (mdl-session-call-in-session
-          core
-          (lambda ()
-            (define source-text (strip-lang-mdl-first-line raw-text))
-            (define (read-eval percent-node)
-              (define value (eval (compile-expression (mdl-node-value percent-node))))
-              (mdl-node 'read-value (mdl-register-read-value! value)
-                        (mdl-node-line percent-node) (mdl-node-column percent-node)))
-            (define next-node
-              (make-mdl-node-reader source-text #:source canon-entry #:read-eval read-eval))
-            (define nodes
-              (let loop ([acc '()])
-                (define n (next-node))
-                (if (or (not n) (eof-object? n)) (reverse acc) (loop (cons n acc)))))
-            (define compiled-forms
-              (parameterize ([current-mdl-compile-source canon-entry])
-                (compile-program nodes)))
-            (for ([form (in-list compiled-forms)])
-              (eval form))
-            (hasheq 'status "ok")))]
+         (mdl-session-eval-lang-mdl! core canon-entry raw-text)
+         (hasheq 'status "ok")]
         [else
-         (hasheq 'status "load-error" 'message (format "Unsupported test mode '~a'" mode))])))
+         (hasheq 'status "load-error" 'message (bound-msg (format "Unsupported test mode '~a'" mode)))])))
   (define init-ms (inexact->exact (round (- (current-inexact-milliseconds) t0))))
   (hash-set (hash-set load-outcome 'initDurationMs init-ms) 'source canon-entry))
 
@@ -279,7 +291,7 @@
      (hasheq 'status "missing"
              'name test-name
              'durationMs 0
-             'message (format "Test '~a' was not registered" test-name))]
+             'message (bound-msg (format "Test '~a' was not registered" test-name)))]
     [else
      (define entry (hash-ref by-name test-name))
      (define fn-val (hash-ref entry 'fn))
@@ -310,7 +322,7 @@
                         (lambda (e)
                           (define mdl-errors-after (length (mdl-session-mdl-errors core)))
                           (define status (if (> mdl-errors-after mdl-errors-before) "mdl-error" "host-error"))
-                          (hasheq 'status status 'message (exn-message e)))])
+                          (hasheq 'status status 'message (bound-msg (exn-message e))))])
          (mdl-session-call-in-session
           core
           (lambda ()

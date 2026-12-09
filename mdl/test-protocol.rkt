@@ -8,6 +8,7 @@
          MAX-REQUEST-BYTES
          MAX-FRAME-BYTES
          MAX-OUTPUT-BYTES
+         MAX-OUTPUT-EVENTS
          make-bounded-output-port
          run-test-protocol!)
 
@@ -16,9 +17,28 @@
 (define MAX-REQUEST-BYTES (* 1024 1024))
 (define MAX-FRAME-BYTES (* 4 1024 1024))
 (define MAX-OUTPUT-BYTES 262144)
+(define MAX-OUTPUT-EVENTS 4096)
+
+(struct exn:mdl-protocol-frame-too-large (message) #:transparent)
 
 (define (write-frame! out sema obj)
   (define payload (jsexpr->bytes obj))
+  (when (> (bytes-length payload) MAX-FRAME-BYTES)
+    (define msg (format "Outbound frame ~a bytes exceeds ~a limit"
+                        (bytes-length payload) MAX-FRAME-BYTES))
+    (define err-payload
+      (jsexpr->bytes
+       (hasheq 'event "error"
+               'code "FRAME_TOO_LARGE"
+               'message msg)))
+    (define err-hdr (string->bytes/utf-8 (format "Content-Length: ~a\r\n\r\n" (bytes-length err-payload))))
+    (parameterize-break #f
+      (call-with-semaphore sema
+        (lambda ()
+          (write-bytes err-hdr out)
+          (write-bytes err-payload out)
+          (flush-output out))))
+    (raise (exn:mdl-protocol-frame-too-large msg)))
   (define header (string->bytes/utf-8 (format "Content-Length: ~a\r\n\r\n" (bytes-length payload))))
   (parameterize-break #f
     (call-with-semaphore sema
@@ -27,27 +47,56 @@
         (write-bytes payload out)
         (flush-output out)))))
 
+(define (read-bounded-header-line in remaining-bytes)
+  ;; Read one header line byte-by-byte without ever buffering beyond remaining-bytes.
+  ;; Returns (values status line-bytes consumed-bytes), where status is 'ok, 'eof, or 'too-large.
+  (let loop ([acc '()] [n 0] [saw-cr? #f])
+    (define b (read-byte in))
+    (cond
+      [(eof-object? b)
+       (if (zero? n)
+           (values 'eof #"" 0)
+           (values 'incomplete-eof (list->bytes (reverse acc)) n))]
+      [else
+       (define next-n (+ n 1))
+       (cond
+         [(> next-n remaining-bytes)
+          (values 'too-large #"" next-n)]
+         [(= b 10) ; #\newline
+          (define trimmed (if (and saw-cr? (pair? acc)) (cdr acc) acc))
+          (values 'ok (list->bytes (reverse trimmed)) next-n)]
+         [else
+          (loop (cons b acc) next-n (= b 13))])])))
+
 (define (read-headers in)
   (let loop ([content-len #f] [header-bytes 0])
-    (define line-bytes (read-bytes-line in 'any))
+    (define-values (st line-bytes consumed)
+      (read-bounded-header-line in (- MAX-HEADER-BYTES header-bytes)))
+    (define next-total (+ header-bytes consumed))
     (cond
-      [(eof-object? line-bytes) 'eof]
+      [(eq? st 'too-large)
+       (list 'fatal-error "HEADER_TOO_LARGE"
+             (format "Frame header exceeds ~a-byte limit" MAX-HEADER-BYTES))]
+      [(eq? st 'incomplete-eof)
+       (list 'fatal-error "UNEXPECTED_EOF" "Unexpected EOF while reading frame header")]
+      [(eq? st 'eof)
+       (if (zero? header-bytes)
+           'eof
+           (list 'fatal-error "UNEXPECTED_EOF" "Unexpected EOF while reading frame header"))]
+      [(zero? (bytes-length line-bytes))
+       content-len]
       [else
-       (define next-total (+ header-bytes (bytes-length line-bytes) 2))
-       (cond
-         [(> next-total MAX-HEADER-BYTES)
-          (list 'fatal-error "HEADER_TOO_LARGE"
-                (format "Frame header exceeds ~a-byte limit" MAX-HEADER-BYTES))]
-         [(zero? (bytes-length line-bytes))
-          content-len]
-         [else
-          (define line (bytes->string/utf-8 line-bytes #\uFFFD))
-          (define m (regexp-match #px"^Content-Length:\\s*([0-9]+)\\s*$" line))
-          (if m
-              (if content-len
-                  (list 'fatal-error "INVALID_FRAME" "Duplicate Content-Length header")
-                  (loop (string->number (cadr m)) next-total))
-              (loop content-len next-total))])])))
+       (define line
+         (with-handlers ([exn:fail? (lambda (_e) #f)])
+           (bytes->string/utf-8 line-bytes)))
+       (if (not line)
+           (list 'fatal-error "INVALID_FRAME" "Invalid UTF-8 in frame header")
+           (let ([m (regexp-match #px"^Content-Length:\\s*([0-9]+)\\s*$" line)])
+             (if m
+                 (if content-len
+                     (list 'fatal-error "INVALID_FRAME" "Duplicate Content-Length header")
+                     (loop (string->number (cadr m)) next-total))
+                 (loop content-len next-total))))])))
 
 (define (read-frame in)
   (define hdr (read-headers in))
@@ -69,6 +118,8 @@
          (with-handlers ([exn:fail?
                           (lambda (e)
                             (list 'fatal-error "INVALID_FRAME" (exn-message e)))])
+           ;; Validate strict UTF-8 before JSON parsing
+           (bytes->string/utf-8 body)
            (define parsed (bytes->jsexpr body))
            (if (hash? parsed)
                (list 'ok parsed)
@@ -101,7 +152,8 @@
 
 (define (make-bounded-output-port protocol-out write-sema stream-name req-id-box
                                   total-bytes-box truncated?-box
-                                  [state-sema (make-semaphore 1)])
+                                  [state-sema (make-semaphore 1)]
+                                  [event-count-box (box 0)])
   (define pending #"")
   (define (emit-text! bstr)
     (when (> (bytes-length bstr) 0)
@@ -109,12 +161,14 @@
       (call-with-semaphore state-sema
         (lambda ()
           (define used (unbox total-bytes-box))
+          (define evs (unbox event-count-box))
           (define remaining (max 0 (- MAX-OUTPUT-BYTES used)))
           (cond
-            [(<= remaining 0)
+            [(or (<= remaining 0) (>= evs MAX-OUTPUT-EVENTS))
              (set-box! truncated?-box #t)]
             [(<= (bytes-length bstr) remaining)
              (set-box! total-bytes-box (+ used (bytes-length bstr)))
+             (set-box! event-count-box (+ evs 1))
              (set! frame-to-send
                    (hasheq 'event "output"
                            'requestId (unbox req-id-box)
@@ -126,6 +180,7 @@
              (set-box! total-bytes-box MAX-OUTPUT-BYTES)
              (set-box! truncated?-box #t)
              (when (> (bytes-length safe) 0)
+               (set-box! event-count-box (+ evs 1))
                (set! frame-to-send
                      (hasheq 'event "output"
                              'requestId (unbox req-id-box)
@@ -155,6 +210,10 @@
 
 (define (run-test-protocol! [protocol-in (current-input-port)]
                             [protocol-out (current-output-port)])
+  (with-handlers ([exn:mdl-protocol-frame-too-large? (lambda (_e) 1)])
+    (run-test-protocol-inner! protocol-in protocol-out)))
+
+(define (run-test-protocol-inner! protocol-in protocol-out)
   (define write-sema (make-semaphore 1))
   (define req-id-box (box #f))
   (define total-out-bytes (box 0))
@@ -214,12 +273,13 @@
         1]
        [else
         (define state-sema (make-semaphore 1))
+        (define event-count-box (box 0))
         (define stdout-capture
           (make-bounded-output-port protocol-out write-sema "stdout" req-id-box
-                                    total-out-bytes out-truncated? state-sema))
+                                    total-out-bytes out-truncated? state-sema event-count-box))
         (define stderr-capture
           (make-bounded-output-port protocol-out write-sema "stderr" req-id-box
-                                    total-out-bytes out-truncated? state-sema))
+                                    total-out-bytes out-truncated? state-sema event-count-box))
         (define-values (session load-res)
           (parameterize ([current-output-port stdout-capture]
                          [current-error-port stderr-capture])

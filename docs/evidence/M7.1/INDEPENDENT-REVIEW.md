@@ -28,3 +28,12 @@
 8. **Fresh-process isolation & resource cleanup**: **PASS** — fresh process per test execution verified.
 9. **Capability & documentation accuracy**: **PASS** — `mdl/capabilities.rkt` and `docs/TESTING-NATIVE.md` match implementation.
 10. **Release-qualification preservation**: **PASS** — additive modules leave `v0.1.0` / `m4-accepted` semantics intact.
+
+## F-01–F-06 Hardening Review
+
+- **Reviewer**: `M7.1 Hardening Reviewer` (read-only `research` subagent)
+- **Scope**: F-01 (`fload-loader` PASS/QUIT/PARTIAL/FAIL), F-02 (incremental header bounds, EOF header detection, strict UTF-8, outbound `MAX-FRAME-BYTES`, `MAX-REGISTERED-TESTS`, `MAX-TEST-NAME-BYTES`, `MAX-ERROR-MESSAGE-BYTES`, `MAX-OUTPUT-EVENTS`, O(1) registry), F-03 (shared byte/node/depth budget in `safe-format-value/bounded`), F-04 (source attribution & LF/CRLF coordinates), F-05 (shared `mdl-session-eval-lang-mdl!` & root-relative paths), F-06 (`mdl-false?` payload FALSE).
+- **Findings & Dispositions (0 Critical, 0 High, 1 Medium, 2 Low)**:
+  1. **[Medium]** `mdl/test.rkt` (`TEST-ASSERT-EQ` comparison error, `missing`, and `mdl-error`/`host-error` messages) omitted `bound-msg`: **Fixed & Verified** (wrapped all three with `bound-msg`).
+  2. **[Low]** `write-frame!` raised `exn:fail?` uncaught on outbound `FRAME_TOO_LARGE`: **Fixed & Verified** (dedicated `exn:mdl-protocol-frame-too-large` caught at top level of `run-test-protocol!` returning exit code `1`).
+  3. **[Low]** `docs/TESTING-NATIVE.md` `source` vs `source.file` wording: **Fixed & Verified** (clarified `source` string vs `source.file` object).

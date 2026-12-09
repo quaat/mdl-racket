@@ -42,7 +42,7 @@
          mdl-splice-uvector
          mdl-word mdl-word? mdl-word-bits mdl-chtype mdl-character
          mdl-truthy? mdl-atom mdl-find-atom mdl-atom? mdl-atom-pname mdl-oblist?
-         mdl-string? mdl-string-content mdl-string-snapshot
+         mdl-string mdl-string? mdl-string-content mdl-string-snapshot
          mdl-register-min-arity! mdl-callable-min-arity
          mdl-function-formals runtime-formal-specs
          current-mdl-atom-space make-mdl-atom-space mdl-root-atom
