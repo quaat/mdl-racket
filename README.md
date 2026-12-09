@@ -467,13 +467,23 @@ Only configurations with recorded evidence are listed.
 | Configuration | Evidence | Status |
 |---|---|---|
 | Linux x86_64, Racket 7.9 BC | full local M4 acceptance gate; manual DrRacket checks | verified |
-| Linux x86_64, Racket 8.10 BC (`racket/racket:8.10-bc` container) | hosted CI: smoke tests and conformance on every push; native reference scenarios on pull requests | verified (CI) |
-| Linux x86_64, Racket 9.3 CS (`racket/racket:9.3` container, pinned by digest) | hosted CI: smoke tests on every push ([#181](https://github.com/quaat/mdl-racket/issues/181) fixed); pinned-source tests and `make m4-check` (all four M4 terms PASS) on pull requests ([#230](https://github.com/quaat/mdl-racket/pull/230)). Not run on CS: the per-turn scenario runs (`make m4-scenarios-per-prefix`), DrRacket, a local machine | verified (CI) |
-| Other Racket CS versions | none | not tested |
-| macOS, Windows | none | not tested |
+| Linux x86_64, Racket 8.10 BC (`racket/racket:8.10-bc` container) | hosted CI: smoke tests and conformance on every push; native reference scenarios on pull requests; `mdl-vscode` runtime/listener/debugger CI | verified (CI) |
+| Linux x86_64, Racket 8.14 CS | `mdl-vscode` hosted CI & release gates (`real-runtime`, `real-listener`, `real-debugger`, `package-and-verify`) | verified (CI) |
+| Linux x86_64, Racket 9.3 CS (`racket/racket:9.3` container, pinned by digest) | hosted CI: smoke tests on every push ([#181](https://github.com/quaat/mdl-racket/issues/181) fixed); pinned-source tests and `make m4-check` (all four M4 terms PASS) on pull requests ([#230](https://github.com/quaat/mdl-racket/pull/230)). Not run on CS: the per-turn scenario runs (`make m4-scenarios-per-prefix`), DrRacket | verified (CI) |
+| Windows x86_64, Racket 8.14 CS | `mdl-vscode` hosted CI & release gates (`real-runtime`, `real-listener`, `real-debugger`) | verified (CI) |
+| macOS | not run in hosted CI (runner queue timeouts) | not verified |
 
 Which configurations the v0.1.0 release requires is decided in the
 release work ([#214](https://github.com/quaat/mdl-racket/issues/214)).
+
+## Interactive Listener, Native Debugger, and Capabilities
+
+MDL-Racket provides host-facing protocol entry points for IDE and tooling integration (used by `quaat/mdl-vscode` `v0.7.1+`):
+
+- **Capability reporting (`racket -l mdl/capabilities`)**: emits JSON describing `packageVersion`, `racketVersion`, `racketVm`, `persistentSession`, `protocolVersions`, `supportedLoadModes`, `debugSupported`, `debugProtocolVersions`, and bounded protocol limits.
+- **Persistent interactive listener (`racket -l mdl/listener`)**: evaluates MDL forms in a persistent session preserving ATOM identities, OBLISTs, global bindings, functions/macros, channels, and incremental read-time evaluation (`%`), with `PRIN1` result printing, evaluation interruption, and request-correlated `READSTRING` input. `#lang mdl` modules themselves remain non-printing, and DrRacket's interactions window for `#lang mdl` files remains disabled (ADR-0067).
+- **Native source-level debugger (`racket -l mdl/debug-protocol`)**: supports `#lang mdl` and historical `FLOAD` programs with line breakpoints, `stepIn`/`stepOver`/`stepOut`, `pause`/`continue`, and dynamic activation-frame inspection (`Locals`, `Globals`, `OBLISTs`).
+- **Using a local checkout without modifying your package registry**: pass `-S /path/to/mdl-racket` before `-l mdl/capabilities`, `-l mdl/listener`, or `-l mdl/debug-protocol` (or install as a linked package with `raco pkg install --auto --link .`).
 
 ## Project status and limitations
 
@@ -496,12 +506,15 @@ Known limitations, in brief:
 
 - No historical `SAVE`/`RESTORE` continuations (#204); MDL `OPEN` is
   read-only against an allowlist, and MDL code cannot write files.
-- No interactive MDL listener. A `#lang mdl` file runs like a loaded file
-  and prints only its explicit output; typing into DrRacket's interactions
-  window for such a file is refused (ADR-0067). Printing a VECTOR with
-  `PRIN1` is not yet supported.
-- Interrupts, coroutines, locatives, explicit `EVAL` environments and some
-  property and association semantics are incomplete (#177).
+- A `#lang mdl` file runs like a loaded file and prints only its explicit
+  output; typing into DrRacket's interactions window for such a file is
+  refused (ADR-0067). Interactive evaluation is provided via the persistent
+  listener (`mdl/listener`), not DrRacket's `#%top-interaction`. Printing a
+  VECTOR with `PRIN1` is not yet supported.
+- Historical nested `LISTEN`, `FRAME`/`ERRET` error-frame recovery, interrupts,
+  coroutines, locatives, explicit `EVAL` environments, and some property and
+  association semantics are incomplete (#177).
+- Native MDL testing framework support is not yet part of `mdl-racket` `main`.
 - The 36 gated gameplay branches are a minimum contract, not exhaustive
   coverage; other paths through the game are not gated (#215).
 - **Security model: local, single-user use only.** Never expose the runtime
