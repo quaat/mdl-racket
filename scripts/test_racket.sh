@@ -76,4 +76,5 @@ raco test mdl/runtime/core.rkt \
   tests/readme_examples_test.rkt \
   tests/test_native_testing_test.rkt \
   tests/test_native_testing_protocol_test.rkt \
+  tests/allocation_guard_test.rkt \
   tests/m4_scenario_runner.rkt
