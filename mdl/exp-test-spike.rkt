@@ -96,7 +96,8 @@
 (define (run-exp-spike-file! file-path
                              #:test-name [test-name #f]
                              #:request-id [req-id "req-1"]
-                             #:check-globals [check-globals '()])
+                             #:check-globals [check-globals '()]
+                             #:on-test-started [on-test-started #f])
   (define canon (path->string (simplify-path (path->complete-path file-path) #f)))
   (define root-dir (path-only canon))
   (define captured-out (open-output-string))
@@ -128,6 +129,8 @@
              'capturedStdout (get-output-string captured-out))]
     [else
      (define fn-val (hash-ref registry test-name))
+     (when on-test-started
+       (on-test-started test-name))
      (define t0 (current-inexact-milliseconds))
      (define outcome
        (with-handlers ([exn:fail:mdl-test-assertion?
@@ -189,5 +192,11 @@
     (run-exp-spike-file! file-path
                          #:test-name (if mode-list? #f target-test)
                          #:request-id req-id
-                         #:check-globals check-globals))
+                         #:check-globals check-globals
+                         #:on-test-started
+                         (lambda (tid)
+                           (write-framed-json! protocol-out
+                                               (hasheq 'event "testStarted"
+                                                       'requestId req-id
+                                                       'testId tid)))))
   (write-framed-json! protocol-out result))

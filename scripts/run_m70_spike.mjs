@@ -16,7 +16,7 @@ const RUNTIME_PKG =
 
 const { FrameParser, MdlDebugClient } = await import(RUNTIME_PKG);
 
-function runSpikeProcess(args, timeoutMs = 15_000) {
+function runSpikeProcess(args, { overallTimeoutMs = 15_000, bodyTimeoutMs = null } = {}) {
   return new Promise((resolve, reject) => {
     const t0 = performance.now();
     const child = spawn("racket", ["-S", EXP_ROOT, "-l", "mdl/exp-test-spike", "--", ...args], {
@@ -25,8 +25,20 @@ function runSpikeProcess(args, timeoutMs = 15_000) {
     });
     const frames = [];
     const frameErrors = [];
+    let bodyTimedOut = false;
+    let bodyStartedAt = null;
+    let bodyTimer = null;
     const parser = new FrameParser(
-      (f) => frames.push(f),
+      (f) => {
+        frames.push(f);
+        if (f.event === "testStarted" && bodyTimeoutMs !== null && !bodyTimer) {
+          bodyStartedAt = performance.now();
+          bodyTimer = setTimeout(() => {
+            bodyTimedOut = true;
+            child.kill("SIGKILL");
+          }, bodyTimeoutMs);
+        }
+      },
       (err) => frameErrors.push(err)
     );
     let stderr = "";
@@ -38,14 +50,27 @@ function runSpikeProcess(args, timeoutMs = 15_000) {
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
-    }, timeoutMs);
-    child.once("exit", (code, signal) => {
+    }, overallTimeoutMs);
+    child.once("close", (code, signal) => {
       clearTimeout(timer);
+      if (bodyTimer) clearTimeout(bodyTimer);
       const elapsedMs = performance.now() - t0;
-      resolve({ code, signal, timedOut, elapsedMs, frames, frameErrors, stderr });
+      const bodyElapsedMs = bodyStartedAt === null ? null : performance.now() - bodyStartedAt;
+      resolve({
+        code,
+        signal,
+        timedOut,
+        bodyTimedOut,
+        elapsedMs,
+        bodyElapsedMs,
+        frames,
+        frameErrors,
+        stderr,
+      });
     });
     child.once("error", (err) => {
       clearTimeout(timer);
+      if (bodyTimer) clearTimeout(bodyTimer);
       reject(err);
     });
   });
@@ -86,9 +111,10 @@ console.log("E1 PASS: registered", e1.frames[0].tests.length, "tests with sentin
 const e2 = await runSpikeProcess(["--test", "TEST-ALPHA", "--req-id", "e2-alpha", "--check-globals", "SENTINEL-ALPHA,SENTINEL-BETA", FIXTURE]);
 assert.equal(e2.code, 0);
 assert.equal(e2.frameErrors.length, 0);
-assert.equal(e2.frames.length, 1);
-const f2 = e2.frames[0];
-assert.equal(f2.event, "testResult");
+const f2Start = e2.frames.find((f) => f.event === "testStarted");
+const f2 = e2.frames.find((f) => f.event === "testResult");
+assert.ok(f2Start && f2, "Expected testStarted and testResult frames");
+assert.equal(e2.frames.filter((f) => f.event === "testResult").length, 1);
 assert.equal(f2.requestId, "e2-alpha");
 assert.equal(f2.testId, "TEST-ALPHA");
 assert.equal(f2.status, "passed");
@@ -99,23 +125,32 @@ console.log("E2/E4 PASS: TEST-ALPHA executed once (sentinels 1/0), spoofed stdou
 
 // E3: Failed assertion, host error, and continued orchestration
 const e3Fail = await runSpikeProcess(["--test", "TEST-FAIL-ASSERT", "--req-id", "e3-fail", FIXTURE]);
-assert.equal(e3Fail.frames[0].status, "failed");
-assert.equal(e3Fail.frames[0].expected, "5");
-assert.equal(e3Fail.frames[0].actual, "4");
+const f3Fail = e3Fail.frames.find((f) => f.event === "testResult");
+assert.equal(f3Fail.status, "failed");
+assert.equal(f3Fail.expected, "5");
+assert.equal(f3Fail.actual, "4");
 const e3Err = await runSpikeProcess(["--test", "TEST-HOST-ERR", "--req-id", "e3-err", FIXTURE]);
-assert.equal(e3Err.frames[0].status, "error");
+const f3Err = e3Err.frames.find((f) => f.event === "testResult");
+assert.equal(f3Err.status, "error");
 const e3Cont = await runSpikeProcess(["--test", "TEST-BETA", "--req-id", "e3-cont", FIXTURE]);
-assert.equal(e3Cont.frames[0].status, "passed");
+const f3Cont = e3Cont.frames.find((f) => f.event === "testResult");
+assert.equal(f3Cont.status, "passed");
 console.log("E3 PASS: assertion failure, host error, and continued orchestration verified");
 
-// E5: Fresh-process isolation + bounded termination of hang
+// E5: Fresh-process isolation + bounded termination of hang AFTER testStarted
 const e5Mut = await runSpikeProcess(["--test", "TEST-MUTATE-GLOBAL", "--req-id", "e5-mut", FIXTURE]);
-assert.equal(e5Mut.frames[0].status, "passed");
+assert.equal(e5Mut.frames.find((f) => f.event === "testResult").status, "passed");
 const e5Check = await runSpikeProcess(["--test", "TEST-CHECK-CLEAN-GLOBAL", "--req-id", "e5-clean", FIXTURE]);
-assert.equal(e5Check.frames[0].status, "passed");
-const e5Hang = await runSpikeProcess(["--test", "TEST-HANG", "--req-id", "e5-hang", FIXTURE], 400);
-assert.equal(e5Hang.timedOut, true);
-console.log(`E5 PASS: fresh-process isolation verified; TEST-HANG terminated in ${e5Hang.elapsedMs.toFixed(1)}ms`);
+assert.equal(e5Check.frames.find((f) => f.event === "testResult").status, "passed");
+const e5Hang = await runSpikeProcess(["--test", "TEST-HANG", "--req-id", "e5-hang", FIXTURE], {
+  overallTimeoutMs: 10_000,
+  bodyTimeoutMs: 250,
+});
+assert.ok(e5Hang.frames.some((f) => f.event === "testStarted" && f.testId === "TEST-HANG"), "TEST-HANG must emit testStarted before timeout");
+assert.equal(e5Hang.bodyTimedOut, true);
+assert.equal(e5Hang.timedOut, false);
+assert.equal(e5Hang.signal, "SIGKILL");
+console.log(`E5 PASS: fresh-process isolation verified; TEST-HANG entered body (testStarted), ran for ${e5Hang.bodyElapsedMs.toFixed(1)}ms, killed (${e5Hang.signal}), total=${e5Hang.elapsedMs.toFixed(1)}ms`);
 
 // E6: Debugging feasibility on compiled test function via mdl/debug-protocol
 const client = new MdlDebugClient({
@@ -124,9 +159,16 @@ const client = new MdlDebugClient({
 });
 const stops = [];
 let exitedCode = null;
+let resolveExited;
+const exitedPromise = new Promise((r) => {
+  resolveExited = r;
+});
 client.onEvent((ev) => {
   if (ev.event === "stopped") stops.push(ev);
-  if (ev.event === "exited") exitedCode = ev.exitCode;
+  if (ev.event === "exited") {
+    exitedCode = ev.exitCode;
+    resolveExited(ev.exitCode);
+  }
 });
 const caps = await client.start();
 assert.equal(caps.debugSupported, true);
@@ -158,7 +200,11 @@ const localsScope = scopes.find((s) => s.name === "Locals");
 const locals = localsScope ? await client.variables(localsScope.variablesReference) : { variables: [] };
 assert.ok(locals.variables.some((v) => v.name === "X" && v.value === "21"), `Expected X=21 in DOUBLE-IT locals, got ${JSON.stringify(locals.variables)}`);
 await client.continueExecution();
-await new Promise((r) => setTimeout(r, 400));
+const naturalExit = await Promise.race([
+  exitedPromise,
+  new Promise((_, rej) => setTimeout(() => rej(new Error("Timed out waiting for natural exit")), 5_000)),
+]);
+assert.equal(naturalExit, 0);
 await client.terminate();
 console.log(`E6 PASS: breakpoint hit in TEST-ALPHA (topFrame=${stackAtBp.frames[0].name}@L${stackAtBp.frames[0].line}), stepIn -> ${topFrame.name}@L${topFrame.line}, locals=${JSON.stringify(locals.variables)}, exitCode=${exitedCode}`);
 
@@ -177,17 +223,18 @@ try {
   );
   // Cold run
   const cold = await runSpikeProcess(["--test", "TEST-TRIVIAL", "--req-id", "cold", benchFile]);
-  assert.equal(cold.frames[0].status, "passed");
+  const coldRes = cold.frames.find((f) => f.event === "testResult");
+  assert.equal(coldRes.status, "passed");
 
   const warmPerTest = [];
   for (let i = 0; i < 20; i++) {
     const r = await runSpikeProcess(["--test", "TEST-TRIVIAL", "--req-id", `w-${i}`, benchFile]);
-    assert.equal(r.frames[0].status, "passed");
+    assert.equal(r.frames.find((f) => f.event === "testResult").status, "passed");
     warmPerTest.push(r.elapsedMs);
   }
   const perTestStats = stats(warmPerTest);
   console.log("E7 BENCHMARK:");
-  console.log(`  Cold 1-test process: ${cold.elapsedMs.toFixed(1)}ms (internal exec=${cold.frames[0].durationMs}ms)`);
+  console.log(`  Cold 1-test process: ${cold.elapsedMs.toFixed(1)}ms (internal exec=${coldRes.durationMs}ms)`);
   console.log(`  Warm 1-test process (20 runs):`, JSON.stringify(perTestStats));
   console.log(`  Estimated sequential 10-test suite: ${(perTestStats.medianMs * 10).toFixed(0)}ms`);
   console.log(`  Estimated sequential 50-test suite: ${(perTestStats.medianMs * 50).toFixed(0)}ms`);
