@@ -55,6 +55,7 @@
          mdl-debug-step! mdl-with-debug-frame
          mdl-debug-locals-snapshot mdl-debug-globals-snapshot
          mdl-debug-oblists-snapshot mdl-unassigned-value?
+         current-mdl-max-allocation-elements current-mdl-max-string-length
          decl-match-max-depth)
 
 (struct mdl-source-loc (source line column attribution) #:transparent)
@@ -120,6 +121,20 @@
 (define current-mdl-globals (make-parameter (make-hasheq)))
 (define current-mdl-locals (make-parameter (list (make-hasheq))))
 (define current-mdl-read-values (make-parameter #f))
+;; Host-resource safety caps for single sized allocations (Issue #120).
+;; Prevent huge constructor requests (e.g. <ISTRING 34359738367>) from
+;; exhausting host memory and aborting the Racket VM before mdl-track-allocation!.
+(define current-mdl-max-allocation-elements (make-parameter 4194304))
+(define current-mdl-max-string-length (make-parameter 16777216))
+
+(define (mdl-check-pre-allocation! who count words-needed [limit (current-mdl-max-allocation-elements)])
+  (when (and (exact-integer? limit) (> count limit))
+    (error who "allocation length ~a exceeds host safety limit ~a" count limit))
+  ;; Reject a single request that exceeds fix-max by itself; leave cumulative
+  ;; (+ used words-needed) > fix-max to mdl-track-allocation! after GC/DIVERT-AGC.
+  (when (> words-needed fix-max)
+    (error who "storage overflow: ~a logical words needed, exceeds FIX maximum ~a"
+           words-needed fix-max)))
 
 (define (mdl-register-read-value! value)
   (define values (current-mdl-read-values))
@@ -3694,6 +3709,7 @@
 (define (mdl-ivector-build size make-element)
   (unless (and (exact-integer? size) (<= 0 size fix-max))
     (error 'mdl-ivector "IVECTOR length must be a nonnegative FIX"))
+  (mdl-check-pre-allocation! 'mdl-ivector size (+ (* 2 size) 2))
   (apply mdl-vector (for/list ([i (in-range size)]) (make-element))))
 
 ;; IVECTOR/IUVECTOR/ISTRING are ordinary SUBRs (manual 7.5.4; ILIST is not
@@ -3735,6 +3751,7 @@
 (define (mdl-iuvector-build size make-element)
   (unless (and (exact-integer? size) (<= 0 size fix-max))
     (error 'mdl-iuvector "IUVECTOR length must be a nonnegative FIX"))
+  (mdl-check-pre-allocation! 'mdl-iuvector size (+ size 2))
 ;; Validate each element as it is produced, so a non-uniform element stops
   ;; the per-element evaluation immediately (later fills never run).
   (define values
@@ -4402,17 +4419,23 @@
       (mdl-false '())))
 
 (define (mdl-string . pieces)
-  (apply string-append
-         (for/list ([piece (in-list pieces)])
-           (cond [(mdl-string? piece) (mdl-string-content piece)]
-                 [(mdl-character-code piece)
-                  (string (integer->char (mdl-character-code piece)))]
-                 [else (error 'mdl-string
-                              "STRING expects STRING or CHARACTER arguments")]))))
+  (define strs
+    (for/list ([piece (in-list pieces)])
+      (cond [(mdl-string? piece) (mdl-string-content piece)]
+            [(mdl-character-code piece)
+             (string (integer->char (mdl-character-code piece)))]
+            [else (error 'mdl-string
+                         "STRING expects STRING or CHARACTER arguments")])))
+  (define total-len (for/sum ([s (in-list strs)]) (string-length s)))
+  (mdl-check-pre-allocation! 'mdl-string total-len (+ (quotient (+ total-len 4) 5) 2)
+                             (current-mdl-max-string-length))
+  (apply string-append strs))
 
 (define (mdl-istring-build size make-character)
   (unless (and (exact-integer? size) (<= 0 size fix-max))
     (error 'mdl-istring "ISTRING length must be a nonnegative FIX"))
+  (mdl-check-pre-allocation! 'mdl-istring size (+ (quotient (+ size 4) 5) 2)
+                             (current-mdl-max-string-length))
   (define result (make-string size #\nul))
   (for ([index (in-range size)])
     (define code (mdl-character-code (make-character)))
