@@ -1,7 +1,7 @@
 # Upstream Technical-Debt Register & Backlogs — MDL-Racket
 
-**Baseline revision:** `fc09b27af2dfaac32d8c8b946606bd7bbb96c0a8` (main, post-M7.1)
-**Reconciled:** 2026-12-09 (M7.2.1 Cross-Repository Consolidation)
+**Baseline revision:** `af4f7fa42d43afe49d9c67361f420e6c21519c67` (main, post-PR #245)
+**Reconciled:** 2026-12-10 (M7.2.2 Cross-Repository Consolidation)
 
 This register consolidates open GitHub issues, security/resource-bound items, developer-tooling runtime debt, historical Zork release readiness (`#214`), and the dependency-ordered MDL language conformance backlog (`#177`). It does not close any open issue merely by documenting it.
 
@@ -17,10 +17,10 @@ This register consolidates open GitHub issues, security/resource-bound items, de
 - **Severity:** High (denial-of-service / VM abort).
 - **Threat model:** Untrusted or buggy MDL code inside a shared or IDE-managed runtime session requests a large constructor length to crash the host Racket process before logical storage accounting can intervene.
 - **Dependencies:** None (must preserve `DIVERT-AGC` / `BLOAT` schedules and `fix-max` arithmetic).
-- **Proposed correction:** Enforce `mdl-check-pre-allocation!` (checking `current-mdl-max-allocation-elements`, `current-mdl-max-string-length`, and `fix-max` logical overflow) before host allocation in all sized constructors and `mdl-string`. *(Companion PR: `fix/issue-120-pre-alloc-guard`.)*
+- **Proposed correction:** Enforce `mdl-check-pre-allocation!` (checking `current-mdl-max-allocation-elements`, `current-mdl-max-string-length`, and `fix-max` logical overflow) before host allocation in all sized constructors and `mdl-string`. **Single-allocation guard merged in `quaat/mdl-racket#245` (`af4f7fa42d43afe49d9c67361f420e6c21519c67`).** Remaining scope (parameter guard validation, allocation-path inventory, cumulative/unbounded paths such as repeated allocations and reader/parser/listener buffers) remains tracked under `#120` / M7.2.2 Workstream C.
 - **Acceptance tests:** `tests/allocation_guard_test.rkt` + bounded `ulimit -v` subprocess regression on BC and CS.
-- **Target milestone:** M7.2.1 / Pre-v0.1.0 security hardening.
-- **Disposition:** **Blocking** for shared/multi-session deployment; **Non-blocking** for single-user local Zork M4 baseline once companion PR is merged.
+- **Target milestone:** M7.2.1 (`#245` merged) / M7.2.2 Workstream C / Pre-v0.1.0 security hardening.
+- **Disposition:** **Single-allocation guard landed (`af4f7fa`)**; **Non-blocking** for single-user local Zork M4 baseline; **Remaining multi-tenant / cumulative allocation isolation** remains open under `#120`.
 
 ### TD-02 — Issue #228: Save-store ancestor symlink race
 - **GitHub Issue:** [#228](https://github.com/quaat/mdl-racket/issues/228)
