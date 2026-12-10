@@ -1,7 +1,7 @@
 # Upstream Technical-Debt Register & Backlogs — MDL-Racket
 
-**Baseline revision:** `af4f7fa42d43afe49d9c67361f420e6c21519c67` (main, post-PR #245)
-**Reconciled:** 2026-12-10 (M7.2.2 Cross-Repository Consolidation)
+**Baseline revision:** `c58943d` (`main`, post-PR #244 and #245) + `feat/m7.2.2-resource-safety` (`quaat/mdl-racket#246`)
+**Reconciled:** 2026-12-10 (M7.2.2 Cross-Repository Production Hardening)
 
 This register consolidates open GitHub issues, security/resource-bound items, developer-tooling runtime debt, historical Zork release readiness (`#214`), and the dependency-ordered MDL language conformance backlog (`#177`). It does not close any open issue merely by documenting it.
 
@@ -17,10 +17,10 @@ This register consolidates open GitHub issues, security/resource-bound items, de
 - **Severity:** High (denial-of-service / VM abort).
 - **Threat model:** Untrusted or buggy MDL code inside a shared or IDE-managed runtime session requests a large constructor length to crash the host Racket process before logical storage accounting can intervene.
 - **Dependencies:** None (must preserve `DIVERT-AGC` / `BLOAT` schedules and `fix-max` arithmetic).
-- **Proposed correction:** Enforce `mdl-check-pre-allocation!` (checking `current-mdl-max-allocation-elements`, `current-mdl-max-string-length`, and `fix-max` logical overflow) before host allocation in all sized constructors and `mdl-string`. **Single-allocation guard merged in `quaat/mdl-racket#245` (`af4f7fa42d43afe49d9c67361f420e6c21519c67`).** Remaining scope (parameter guard validation, allocation-path inventory, cumulative/unbounded paths such as repeated allocations and reader/parser/listener buffers) remains tracked under `#120` / M7.2.2 Workstream C.
+- **Proposed correction:** Enforce `mdl-check-pre-allocation!` (checking `current-mdl-max-allocation-elements`, `current-mdl-max-string-length`, and `fix-max` logical overflow) before host allocation in all sized constructors and `mdl-string`. **Single-allocation guard merged in `quaat/mdl-racket#245` (`af4f7fa42d43afe49d9c67361f420e6c21519c67`). Parameter guards and the complete allocation-path inventory are added in `quaat/mdl-racket#246` (`docs/RESOURCE-SAFETY.md`).** Remaining scope (cumulative allocation across loops, reader/parser/listener buffers, and OS-level memory isolation) remains open under `#120`.
 - **Acceptance tests:** `tests/allocation_guard_test.rkt` + bounded `ulimit -v` subprocess regression on BC and CS.
-- **Target milestone:** M7.2.1 (`#245` merged) / M7.2.2 Workstream C / Pre-v0.1.0 security hardening.
-- **Disposition:** **Single-allocation guard landed (`af4f7fa`)**; **Non-blocking** for single-user local Zork M4 baseline; **Remaining multi-tenant / cumulative allocation isolation** remains open under `#120`.
+- **Target milestone:** M7.2.1 (`#245` merged) / M7.2.2 Workstream C (`#246`) / Pre-v0.1.0 security hardening.
+- **Disposition:** **Single-allocation and parameter guards landed**; **Non-blocking** for single-user local Zork M4 baseline; **Remaining multi-tenant / cumulative allocation isolation** remains open under `#120` (see `docs/RESOURCE-SAFETY.md`).
 
 ### TD-02 — Issue #228: Save-store ancestor symlink race
 - **GitHub Issue:** [#228](https://github.com/quaat/mdl-racket/issues/228)
@@ -113,6 +113,19 @@ This register consolidates open GitHub issues, security/resource-bound items, de
 - **Target milestone:** M7.4.
 - **Disposition:** **Non-blocking**.
 
+### TD-09 — Unverified macOS hosted runtime & IDE qualification (`UNVERIFIED`)
+- **GitHub Issue:** Tracked under `mdl-vscode` M7.2.2 Workstream E and `mdl-racket#214` (`A2`).
+- **Exact defect or omission:** Hosted `macos-15` CI runners repeatedly failed to provision (`SYS-UNVERIFIED`), leaving macOS runtime/debugger/native-testing/IDE execution unverified on hosted infrastructure.
+- **Reproduction evidence:** Cancelled/failed `macos-15` provisioning runs in `mdl-vscode` M6B/M7.2.1 CI.
+- **Affected subsystem:** Hosted macOS qualification for `mdl-racket` and `mdl-vscode`.
+- **Severity:** Medium (platform coverage gap; must never be reported as verified).
+- **Threat model:** N/A (platform verification coverage).
+- **Dependencies:** Working macOS runner or physical macOS test host.
+- **Proposed correction:** Keep macOS explicitly documented as **`UNVERIFIED`** across both repositories until real macOS hosted or local runs pass without skipped checks.
+- **Acceptance tests:** Full `make test` (`mdl-racket`) and `test:real-runtime` / `test:real-testing` / VS Code smoke (`mdl-vscode`) on macOS.
+- **Target milestone:** Cross-platform qualification / `#214` `A2`.
+- **Disposition:** **Explicitly `UNVERIFIED`**; non-blocking for Linux/Windows IDE releases when documented honestly.
+
 ---
 
 ## 2. Historical Release-Readiness Assessment (#214)
@@ -120,13 +133,13 @@ This register consolidates open GitHub issues, security/resource-bound items, de
 | #214 Workstream | Status | Evidence / Remaining Work |
 |---|---|---|
 | `A1` Installation & source acquisition | **Partially verified** | `A1.1` (`#224`) & `A1.2`/`A1.6` (`#227`) merged; `A1.3` (`--name mdl-racket`), `A1.4` (`collection 'multi` scope), `A1.5` (non-clone game-dir search), `A1.7` (`define-runtime-path` packaging exclusion) pending. |
-| `A2` Racket versions & platforms (`#181`) | **Partially verified** | `#181` fixed (`#223`); Linux 8.10 BC and 9.3 CS pass `smoke`, `test-historical`, `m4-check`; CS per-prefix, DrRacket CS, Windows Zork gameplay, and macOS remain `NOT RUN`. |
+| `A2` Racket versions & platforms (`#181`) | **Partially verified** | `#181` fixed (`#223`); Linux 8.10 BC and 9.3 CS pass `smoke`, `test-historical`, `m4-check`; CS per-prefix, DrRacket CS, Windows Zork gameplay, and macOS remain `UNVERIFIED` / `NOT RUN`. |
 | `A3` CLI & DrRacket usability (`#218`) | **Partially verified** | `#218` printing fixed; launcher preflight/hints (`#229`) merged; `make test-release-usability` automated; DrRacket manual check and `--game-save-dir` UX fixes pending. |
 | `A4` Persistence documentation | **Implemented (review pending)** | `docs/USER-GUIDE.md` (`#233`) merged; final user-walkthrough verification pending. |
 | `A5` Packaging & smoke test | **Partially verified** | `make release-smoke-install` / `release-smoke-persistence` pass on 8.10 BC and 9.3 CS (`#232`); Stage F archive allowlist & license checks pending. |
-| `A6` Security & operational limits | **Partially verified** | Documented in `docs/USER-GUIDE.md`; `#120` fix in companion PR; `#228` remains open. |
+| `A6` Security & operational limits | **Partially verified** | Documented in `docs/USER-GUIDE.md` and `docs/RESOURCE-SAFETY.md`; `#120` single-allocation (`#245`) and parameter (`#246`) guards landed; cumulative allocation & `#228` remain open. |
 | `A8` Persistence robustness (`#216`) | **PASS (for slice)** | Merged (`#226`, `623391d`); recoverable save failures preserve session. |
-| `A7` Release candidate `v0.1.0-rc.1` | **BLOCKED** | Blocked on remaining `A1.3`–`A1.5`, `A1.7`, `A3`, `A5`, and `A6` (`#120`) items. |
+| `A7` Release candidate `v0.1.0-rc.1` | **BLOCKED** | Blocked on remaining `A1.3`–`A1.5`, `A1.7`, `A3`, `A5`, `#228`, and platform verification; preserves existing M4 accepted baseline intact. |
 
 ---
 

@@ -124,8 +124,17 @@
 ;; Host-resource safety caps for single sized allocations (Issue #120).
 ;; Prevent huge constructor requests (e.g. <ISTRING 34359738367>) from
 ;; exhausting host memory and aborting the Racket VM before mdl-track-allocation!.
-(define current-mdl-max-allocation-elements (make-parameter 4194304))
-(define current-mdl-max-string-length (make-parameter 16777216))
+(define (check-allocation-limit who v)
+  (unless (or (not v) (and (exact-integer? v) (> v 0)))
+    (error who "allocation limit must be #f or a positive exact integer, got ~s" v))
+  v)
+
+(define current-mdl-max-allocation-elements
+  (make-parameter 4194304
+                  (lambda (v) (check-allocation-limit 'current-mdl-max-allocation-elements v))))
+(define current-mdl-max-string-length
+  (make-parameter 16777216
+                  (lambda (v) (check-allocation-limit 'current-mdl-max-string-length v))))
 
 (define (mdl-check-pre-allocation! who count words-needed [limit (current-mdl-max-allocation-elements)])
   (when (and (exact-integer? limit) (> count limit))
